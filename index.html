@@ -206,7 +206,7 @@ section>.wrap>.lead{color:var(--ink);margin:12px 0 24px;max-width:68ch;font-size
 </header>
 
 <nav class="jump" aria-label="바로가기"><div class="wrap">
- <a href="#map">지도·일정</a><a href="#places">방문지 특징</a><a href="#lastday">마지막 날 자유시간</a><a href="#shop">쇼핑 가이드(선택)</a><a href="#prep">준비·유의</a><a href="#annex">별첨 하나투어 정보</a>
+ <a href="#map">지도·일정</a><a href="#places">방문지 특징</a><a href="#journal">여행일기</a><a href="#lastday">마지막 날 자유시간</a><a href="#shop">쇼핑 가이드(선택)</a><a href="#prep">준비·유의</a><a href="#annex">별첨 하나투어 정보</a>
 </div></nav>
 
 <style>
@@ -292,6 +292,34 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
  <div class="chips" id="daychips2" role="group" aria-label="방문지 일차 필터"></div>
  <div class="pgrid" id="pgrid"></div>
 </div></section>
+
+<style>
+#journal .jbar{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#journal .jwrite{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:999px;background:var(--accent);color:var(--bg);font-weight:700;text-decoration:none;transition:transform .18s ease}
+#journal .jwrite:hover{transform:translateY(-2px)}
+.jday{margin-top:40px}
+.jday h3{font-size:clamp(20px,2.6vw,28px);font-weight:900;letter-spacing:-.02em;margin-bottom:16px}
+.jentry{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;background:var(--surface);border-radius:14px;padding:18px;margin-bottom:16px}
+.jentry.nophoto{grid-template-columns:minmax(0,1fr)}
+@media (max-width:820px){.jentry{grid-template-columns:minmax(0,1fr)}}
+.jph{display:grid;gap:8px}
+.jbig{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;background:var(--land)}
+.jthumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px}
+.jthumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.jtx h4{margin:0 0 4px;font-size:21px;font-weight:900}
+.jmeta{margin:0 0 10px;color:var(--muted);font-size:14px;font-weight:700}
+.jtx p:not(.jmeta){margin:0 0 10px;font-size:16px}
+.jactions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.jactions .jbtn,.jactions .jlink{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--accent-soft);color:var(--accent);font:700 14px var(--font);text-decoration:none;cursor:pointer}
+.jactions .jbtn:hover,.jactions .jlink:hover{background:var(--accent);color:var(--bg)}
+.jempty{background:var(--surface);border-radius:14px;padding:24px;font-size:17px}
+</style>
+<section id="journal"><div class="wrap">
+ <div class="jbar"><h2>여행일기</h2><a class="jwrite" href="write.html">여행일기 쓰기</a></div>
+ <p class="lead">가족이 여행하며 올린 사진과 이야기가 일차별로 쌓입니다. 일기마다 스레드 글과 네이버 블로그용 원고로 이어집니다.</p>
+ <div id="jfeed"><p class="jempty">여행일기를 불러오는 중입니다.</p></div>
+</div></section>
+<script type="module" src="journal/feed.js"></script>
 
 <style>
 #lastday .hero{background:var(--gold-soft);border-radius:14px;padding:24px;margin-bottom:18px}
