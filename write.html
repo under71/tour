@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>여행일기 쓰기 · 스페인 일주 9일</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f4;--surface:#fff;--ink:#16242b;--muted:#566870;--accent:#a8233a;--accent-soft:#f6e3e6;--fir:#1d5c49;--font:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a1e;--surface:#17262c;--ink:#e8efef;--muted:#9fb0b5;--accent:#ef6a82;--accent-soft:#3a1c24;--fir:#5fc2a0;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--font);word-break:keep-all}
+main{max-width:640px;margin:0 auto;padding:clamp(24px,5vw,56px) 20px 80px}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(30px,7vw,44px);font-weight:900;letter-spacing:-.035em;line-height:1.1;margin:0}
+.top a{color:var(--muted);font-weight:700;font-size:15px}
+.lead{margin:12px 0 28px}
+form{display:grid;gap:18px}
+label{display:grid;gap:6px;font-weight:700;font-size:15px}
+input,select,textarea{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--muted) 40%,transparent);background:var(--surface);color:var(--ink);width:100%}
+textarea{min-height:160px;resize:vertical}
+.check{display:flex;align-items:center;gap:10px;font-weight:700}
+.check input{width:22px;height:22px;accent-color:var(--accent)}
+.pick{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 22px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700;cursor:pointer}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+#thumbs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+#thumbs li{position:relative}
+#thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+#thumbs .rm{position:absolute;right:4px;top:4px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font:700 13px var(--font);padding:4px 9px;cursor:pointer}
+.go{min-height:56px;border:0;border-radius:999px;background:var(--accent);color:var(--bg);font:700 18px var(--font);cursor:pointer;transition:transform .12s ease}
+.go:active{transform:scale(.98)}.go:disabled{opacity:.5}
+.ghost{border:0;background:none;color:var(--muted);font:700 15px var(--font);cursor:pointer;padding:8px}
+.status{min-height:24px;margin:0;font-weight:700}.status.ok{color:var(--fir)}.status.err{color:var(--accent)}
+section{margin-top:56px}
+h2{font-size:26px;font-weight:900;letter-spacing:-.03em;margin:0 0 14px}
+#mine{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#mine li{background:var(--surface);border-radius:14px;padding:14px 16px}
+#mine .mt{font-weight:700}#mine .ms{color:var(--muted);font-size:14px}
+#mine .mrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#mine .mrow button{border:0;border-radius:999px;background:var(--accent-soft);color:var(--accent);font:700 14px var(--font);padding:8px 14px;cursor:pointer}
+#mine .empty{color:var(--muted)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><h1>여행일기 쓰기</h1><a href="./#journal">여행일기 보기</a></div>
+
+ <div id="setup" hidden>
+  <p class="lead">여행일기는 아직 준비 중입니다. 저장 공간 연결이 끝나면 여기서 사진과 소감을 올릴 수 있습니다.</p>
+ </div>
+
+ <div id="login" hidden>
+  <p class="lead">가족 계정으로 로그인하면 사진과 소감을 올릴 수 있습니다.</p>
+  <form id="loginForm">
+   <label>이메일<input id="email" type="email" autocomplete="username" required></label>
+   <label>비밀번호<input id="pw" type="password" autocomplete="current-password" required></label>
+   <button class="go" type="submit">로그인</button>
+  </form>
+ </div>
+
+ <div id="app" hidden>
+  <p class="lead"><b id="who"></b>님, 오늘 본 것을 남겨 주세요. <button class="ghost" id="out" type="button">로그아웃</button></p>
+  <form id="form">
+   <label>일차<select id="day"></select></label>
+   <label>장소<select id="place"></select></label>
+   <label>제목<input id="title" maxlength="80" placeholder="비워 두어도 됩니다"></label>
+   <label>소감<textarea id="body" maxlength="3000"></textarea></label>
+   <div id="photosRow" style="display:grid;gap:10px">
+    <label class="pick">사진 추가<input id="pick" type="file" accept="image/*" multiple></label>
+    <ul id="thumbs"></ul><span id="count" class="status"></span>
+   </div>
+   <label class="check"><input id="threads" type="checkbox" checked>스레드에도 올리기</label>
+   <button class="go" id="go" type="submit">올리기</button>
+   <button class="ghost" id="cancel" type="button" hidden>고치기 취소</button>
+  </form>
+ </div>
+
+ <p id="status" class="status" role="status" aria-live="polite"></p>
+
+ <section id="mineWrap" hidden><h2>내가 올린 글</h2><ul id="mine"></ul></section>
+</main>
+<script type="module" src="journal/write.js"></script>
+</body>
+</html>
