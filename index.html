@@ -258,6 +258,14 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 .stops li::before{content:"";position:absolute;left:3px;top:.7em;width:7px;height:7px;border-radius:50%;background:var(--accent)}
 .meta{margin-top:16px;font-size:15px;color:var(--muted);display:grid;gap:4px}
 .meta b{color:var(--ink)}
+.legs{margin-top:16px;display:grid;gap:10px}
+.legs h4{margin:0;font-size:15px}
+.legrow{display:grid;grid-template-columns:190px 1fr;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px}
+.minimap{width:190px;height:130px;border:0;border-radius:8px;background:var(--land)}
+.legtxt{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.legtxt b{color:var(--ink)}
+.legtxt a{color:var(--accent);font-weight:600}
+@media (max-width:480px){.legrow{grid-template-columns:110px 1fr}.minimap{width:110px;height:96px}}
 .tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--fir-soft);color:var(--fir);margin-left:6px}
 </style>
 <section id="map"><div class="wrap">
@@ -617,6 +625,23 @@ var CITY={
 var LEGS={"BCN-VLC":240,"VLC-GRX":330,"GRX-RND":195,"RND-SVQ":105,"SVQ-CSG":270,"CSG-TOL":60,"TOL-MAD":60,"MAD-ZAZ":210,"ZAZ-MON":180,"MON-BCN":60};
 /* 라벨 위치 보정 [선분 위 비율, x, y]: 도시 이름과 겹치지 않게 */
 var LEGOFF={"GRX-RND":[.5,0,-12],"RND-SVQ":[.65,-20,20],"CSG-TOL":[.5,30,0],"TOL-MAD":[.5,46,4],"ZAZ-MON":[.5,0,22],"MON-BCN":[.5,36,-10]};
+/* 구글 지도 검색어(출발지·도착지). 호텔은 예정이라 도시 이름으로 검색 */
+var GQ={BCN:"Barcelona, Spain",MON:"Monestir de Montserrat, Spain",VLC:"Valencia, Spain",GRX:"Alhambra, Granada, Spain",RND:"Puente Nuevo, Ronda, Spain",SVQ:"Sevilla, Spain",CSG:"Molinos de viento, Consuegra, Spain",TOL:"Toledo, Spain",MAD:"Madrid, Spain",ZAZ:"Zaragoza, Spain"};
+var AIRQ="Aeropuerto de Barcelona-El Prat, Spain",HOTELQ="Hotel Alexandre Fira Congress, Barcelona, Spain";
+function legsOf(D){
+ var r=[];
+ if(D.d===1)r.push({a:"바르셀로나 공항",b:"호텔(예정)",qa:AIRQ,qb:HOTELQ});
+ for(var i=0;i<D.path.length-1;i++){var x=D.path[i],y=D.path[i+1];r.push({a:CITY[x].n,b:CITY[y].n,qa:GQ[x],qb:GQ[y],m:legMin(x,y)})}
+ if(D.d===8)r.push({a:"호텔(예정)",b:"바르셀로나 공항",qa:HOTELQ,qb:AIRQ});
+ return r;
+}
+function gmapLink(l){return"https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(l.qa)+"&destination="+encodeURIComponent(l.qb)+"&travelmode=driving"}
+function gmapEmbed(l){return"https://maps.google.com/maps?saddr="+encodeURIComponent(l.qa)+"&daddr="+encodeURIComponent(l.qb)+"&dirflg=d&hl=ko&output=embed"}
+function legsHtml(D){
+ var L=legsOf(D);if(!L.length)return"";
+ return'<div class="legs"><h4>버스 이동 구간 · 구글 지도</h4>'+L.map(function(l){
+  return'<div class="legrow"><iframe class="minimap" loading="lazy" referrerpolicy="no-referrer" title="'+esc(l.a+" → "+l.b)+' 미니 지도" src="'+gmapEmbed(l)+'"></iframe><div class="legtxt"><b>'+esc(l.a)+' → '+esc(l.b)+'</b>'+(l.m?'<span>🚌 약 '+fmtMin(l.m)+'</span>':'<span>🚌 시내 이동(시간은 교통에 따라 다름)</span>')+'<a href="'+gmapLink(l)+'" target="_blank" rel="noopener">구글 지도에서 길 보기 ↗</a></div></div>'}).join("")+'</div>';
+}
 function legMin(a,b){return LEGS[a+"-"+b]||0}
 function fmtMin(m){var hh=Math.floor(m/60),mm=m%60;return(hh?hh+"시간":"")+(mm?(hh?" ":"")+mm+"분":"")}
 function dayBus(D){var t=0;for(var i=0;i<D.path.length-1;i++)t+=legMin(D.path[i],D.path[i+1]);return t}
@@ -778,7 +803,7 @@ function panel(){
  }
  var D=DAYS[state.day-1];
  var stops=D.stops.map(function(s){return"<li>"+esc(s)+"</li>"}).join("");
- box.innerHTML='<div class="dayhead"><h3>'+D.d+'일차'+(D.last?'<span class="tag">자유시간 있음</span>':'')+'</h3><span class="date">'+esc(D.date)+'</span></div><div class="route">'+esc(D.route)+'</div><ul class="stops">'+stops+'</ul>'+(dayBus(D)?'<div class="meta"><span><b>이동</b> 대형 버스 약 '+fmtMin(dayBus(D))+' (정차 제외)</span></div>':'')+'<div class="meta"><span><b>숙박</b> '+esc(D.stay)+'</span><span><b>식사</b> '+esc(D.meal)+'</span></div>'+(D.last?'<div class="meta"><a href="#lastday">마지막 날 자유시간 계획 보기</a></div>':'');
+ box.innerHTML='<div class="dayhead"><h3>'+D.d+'일차'+(D.last?'<span class="tag">자유시간 있음</span>':'')+'</h3><span class="date">'+esc(D.date)+'</span></div><div class="route">'+esc(D.route)+'</div><ul class="stops">'+stops+'</ul>'+(dayBus(D)?'<div class="meta"><span><b>이동</b> 대형 버스 약 '+fmtMin(dayBus(D))+' (정차 제외)</span></div>':'')+legsHtml(D)+'<div class="meta"><span><b>숙박</b> '+esc(D.stay)+'</span><span><b>식사</b> '+esc(D.meal)+'</span></div>'+(D.last?'<div class="meta"><a href="#lastday">마지막 날 자유시간 계획 보기</a></div>':'');
 }
 var PHOTO={"성 가족 성당(사그라다 파밀리아)":"sagrada","구엘 공원":"guell","알함브라 궁전":"alhambra","알바이신 지구":"albaicin","누에보 다리":"ronda","스페인 광장":"plaza","세비야 대성당과 히랄다 탑":"giralda","콘수에그라 풍차 언덕":"consuegra","톨레도 파라도르 티타임":"toledo","마요르 광장과 마드리드 왕궁":"madrid","필라르 대성당과 필라르 광장":"pilar","몬세라트 수도원":"montserrat","까사 밀라":"mila","까사 바뜨요":"batllo","크리스마스 마켓":"market"};
 /* 방문지별 링크: 구글 지도 검색어(현지 표기), 공식 사이트(있을 때), 없으면 한국어 위키백과 */
