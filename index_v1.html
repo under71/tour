@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>¡Hola España! 스페인 여행 가이드 및 일정</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Pretendard', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <!-- Navigation -->
+    <nav class="bg-amber-600 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center space-x-3">
+                    <span class="text-2xl font-bold">🇪🇸 ¡Hola España!</span>
+                    <span class="text-sm bg-amber-700 px-2.5 py-1 rounded-full font-medium">프리미엄 스페인 투어</span>
+                </div>
+                <div class="hidden md:flex space-x-8 font-medium">
+                    <a href="#destinations" class="hover:text-amber-200 transition">주요 도시</a>
+                    <a href="#itinerary" class="hover:text-amber-200 transition">추천 일정</a>
+                    <a href="#culture" class="hover:text-amber-200 transition">여행 팁</a>
+                    <a href="#contact" class="hover:text-amber-200 transition">맞춤 견적</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="relative bg-gradient-to-r from-amber-700 to-red-600 text-white py-24 px-4 text-center">
+        <div class="max-w-4xl mx-auto">
+            <h1 class="text-4xl md:text-6xl font-extrabold mb-6 tracking-tight">태양과 열정의 나라, 스페인으로의 초대</h1>
+            <p class="text-xl md:text-2xl mb-8 text-amber-100 font-light">마드리드의 예술, 바르셀로나의 건축, 안달루시아의 정열을 만나보세요.</p>
+            <a href="#itinerary" class="bg-white text-amber-700 font-bold px-8 py-4 rounded-xl shadow-lg hover:bg-amber-50 transition transform hover:-translate-y-0.5 inline-block">여행 일정 살펴보기</a>
+        </div>
+    </header>
+
+    <!-- Destinations -->
+    <section id="destinations" class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-slate-900 mb-3">스페인 핵심 여행지</h2>
+            <p class="text-slate-600">가장 매력적인 스페인의 도시들을 완벽하게 즐기세요.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <!-- Barcelona -->
+            <div class="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition">
+                <div class="bg-amber-100 h-48 flex items-center justify-center text-6xl">🏛️</div>
+                <div class="p-6">
+                    <h3 class="text-xl font-bold mb-2 text-slate-900">바르셀로나 (Barcelona)</h3>
+                    <p class="text-slate-600 text-sm mb-4">가우디의 걸작 사그라다 파밀리아와 지중해의 해변이 숨쉬는 예술의 도시.</p>
+                    <span class="inline-block bg-amber-50 text-amber-700 text-xs px-3 py-1 rounded-full font-semibold">추천 체류: 3박 4일</span>
+                </div>
+            </div>
+            <!-- Madrid -->
+            <div class="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition">
+                <div class="bg-red-100 h-48 flex items-center justify-center text-6xl">👑</div>
+                <div class="p-6">
+                    <h3 class="text-xl font-bold mb-2 text-slate-900">마드리드 & 톨레도 (Madrid)</h3>
+                    <p class="text-slate-600 text-sm mb-4">왕궁과 세계적인 미술관 프라도, 그리고 중세의 정취가 가득한 수도권.</p>
+                    <span class="inline-block bg-red-50 text-red-700 text-xs px-3 py-1 rounded-full font-semibold">추천 체류: 3박 4일</span>
+                </div>
+            </div>
+            <!-- Andalusia -->
+            <div class="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition">
+                <div class="bg-orange-100 h-48 flex items-center justify-center text-6xl">💃</div>
+                <div class="p-6">
+                    <h3 class="text-xl font-bold mb-2 text-slate-900">안달루시아 (Seville & Granada)</h3>
+                    <p class="text-slate-600 text-sm mb-4">플라멩코의 본고장 세비야와 이슬람 건축의 진수 알람브라 궁전.</p>
+                    <span class="inline-block bg-orange-50 text-orange-700 text-xs px-3 py-1 rounded-full font-semibold">추천 체류: 4박 5일</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Itinerary Section -->
+    <section id="itinerary" class="bg-white py-16 border-y border-slate-200">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-slate-900 mb-3">스페인 일주 7박 8일 표준 일정</h2>
+                <p class="text-slate-600">가장 알차고 여유로운 스페인 핵심 일주 코스입니다.</p>
+            </div>
+            <div class="space-y-6">
+                <div class="border-l-4 border-amber-600 pl-6 py-2">
+                    <span class="text-xs font-bold text-amber-600 uppercase">Day 1 - 3</span>
+                    <h3 class="text-lg font-bold text-slate-900">바르셀로나 입성 및 가우디 투어</h3>
+                    <p class="text-slate-600 text-sm">람블라스 거리 산책, 사그라다 파밀리아 내부 관람, 구엘 공원 야경 감상.</p>
+                </div>
+                <div class="border-l-4 border-red-600 pl-6 py-2">
+                    <span class="text-xs font-bold text-red-600 uppercase">Day 4 - 5</span>
+                    <h3 class="text-lg font-bold text-slate-900">고속열차(AVE) 이동 → 마드리드 & 톨레도</h3>
+                    <p class="text-slate-600 text-sm">마드리드 왕궁, 프라도 미술관 관람 및 당일치기 중세 도시 톨레도 탐방.</p>
+                </div>
+                <div class="border-l-4 border-orange-600 pl-6 py-2">
+                    <span class="text-xs font-bold text-orange-600 uppercase">Day 6 - 8</span>
+                    <h3 class="text-lg font-bold text-slate-900">세비야 & 그라나다 안달루시아 정취</h3>
+                    <p class="text-slate-600 text-sm">세비야 대성당과 스페인 광장, 그라나다 알람브라 궁전 투어 후 마드리드 복귀 및 출국.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact / Inquiry -->
+    <section id="contact" class="py-16 max-w-3xl mx-auto px-4">
+        <div class="bg-amber-50 border border-amber-200 rounded-3xl p-8 shadow-sm">
+            <h2 class="text-2xl font-bold text-slate-900 mb-3 text-center">맞춤 여행 상담 신청</h2>
+            <p class="text-slate-600 text-center mb-8 text-sm">원하시는 일정과 인원을 남겨주시면 맞춤 견적을 보내드립니다.</p>
+            <form onsubmit="event.preventDefault(); alert('상담 신청이 정상적으로 접수되었습니다. 빠른 시일 내에 연락드리겠습니다.');" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">성함 / 연락처</label>
+                    <input type="text" required placeholder="홍길동 / 010-0000-0000" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">여행 희망 시기 및 인원</label>
+                    <input type="text" required placeholder="예: 2026년 5월 중순, 2인" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
+                </div>
+                <button type="submit" class="w-full bg-amber-600 text-white font-bold py-4 rounded-xl shadow hover:bg-amber-700 transition">무료 맞춤 견적 요청하기</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 py-8 text-center text-sm">
+        <p>&copy; 2026 ¡Hola España! All rights reserved. RS시스템 / 로뎀시스템</p>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>¡Hola España! 스페인 여행 가이드 및 일정</title>
+<meta name="description" content="바르셀로나, 마드리드, 안달루시아를 잇는 스페인 일주 일정. 일정 선택, 도시 필터, 준비물 체크리스트까지 인터랙티브 여행 가이드.">
+<meta property="og:title" content="¡Hola España! 스페인 여행 가이드">
+<meta property="og:description" content="일정을 고르고, 도시를 살펴보고, 준비물을 체크하세요.">
+<meta property="og:url" content="https://tour.lupa.kr/">
+<link rel="canonical" href="https://tour.lupa.kr/">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={darkMode:'class'}</script>
+<style>
+html{scroll-behavior:smooth}
+section[id]{scroll-margin-top:4.5rem}
+body{font-family:'Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+.reveal{opacity:0;transform:translateY(16px);transition:all .6s ease}
+.reveal.show{opacity:1;transform:none}
+.tl-dot{position:absolute;left:-9px;top:6px;width:14px;height:14px;border-radius:9999px}
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 transition-colors">
+
+<nav class="bg-amber-600 text-white shadow-lg sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-4 flex justify-between h-16 items-center">
+    <a href="#top" class="text-xl font-bold">🇪🇸 ¡Hola España!</a>
+    <div class="hidden md:flex items-center space-x-6 font-medium">
+      <a href="#destinations" class="hover:text-amber-200">주요 도시</a>
+      <a href="#itinerary" class="hover:text-amber-200">추천 일정</a>
+      <a href="#season" class="hover:text-amber-200">여행 시기</a>
+      <a href="#culture" class="hover:text-amber-200">여행 팁</a>
+      <a href="#checklist" class="hover:text-amber-200">준비물</a>
+      <a href="#faq" class="hover:text-amber-200">FAQ</a>
+      <button id="themeBtn" class="px-2 py-1 rounded hover:bg-amber-700" aria-label="다크 모드">🌓</button>
+    </div>
+    <div class="md:hidden flex items-center gap-1">
+      <button id="themeBtn2" class="p-2 rounded hover:bg-amber-700" aria-label="다크 모드">🌓</button>
+      <button id="menuBtn" class="p-2 rounded hover:bg-amber-700" aria-label="메뉴 열기">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="mobileMenu" class="hidden md:hidden bg-amber-700 px-4 pb-4 font-medium">
+    <a href="#destinations" class="block py-2">주요 도시</a><a href="#itinerary" class="block py-2">추천 일정</a>
+    <a href="#season" class="block py-2">여행 시기</a><a href="#culture" class="block py-2">여행 팁</a>
+    <a href="#checklist" class="block py-2">준비물</a><a href="#faq" class="block py-2">FAQ</a>
+  </div>
+  <div id="progress" class="h-1 bg-amber-300" style="width:0"></div>
+</nav>
+
+<header id="top" class="bg-gradient-to-r from-amber-700 to-red-600 text-white py-24 px-4 text-center">
+  <div class="max-w-4xl mx-auto">
+    <h1 class="text-4xl md:text-6xl font-extrabold mb-6">태양과 열정의 나라, 스페인으로의 초대</h1>
+    <p class="text-xl md:text-2xl mb-3 text-amber-100 font-light">마드리드의 예술, 바르셀로나의 건축, 안달루시아의 정열.</p>
+    <p class="text-amber-100 mb-8">지금 <span id="typed" class="font-bold border-r-2 pr-1"></span></p>
+    <a href="#itinerary" class="bg-white text-amber-700 font-bold px-8 py-4 rounded-xl shadow-lg hover:bg-amber-50 inline-block">여행 일정 살펴보기</a>
+  </div>
+</header>
+
+<!-- Destinations -->
+<section id="destinations" class="py-16 max-w-7xl mx-auto px-4">
+  <div class="text-center mb-8">
+    <h2 class="text-3xl font-bold mb-3">스페인 핵심 여행지</h2>
+    <p class="text-slate-600 dark:text-slate-300">관심 테마를 눌러 도시를 골라 보세요.</p>
+  </div>
+  <div id="themeFilter" class="flex flex-wrap justify-center gap-2 mb-8"></div>
+  <div id="cityGrid" class="grid grid-cols-1 md:grid-cols-3 gap-8"></div>
+</section>
+
+<!-- Itinerary -->
+<section id="itinerary" class="bg-white dark:bg-slate-800 py-16 border-y border-slate-200 dark:border-slate-700">
+  <div class="max-w-5xl mx-auto px-4">
+    <div class="text-center mb-8">
+      <h2 class="text-3xl font-bold mb-3">추천 일정</h2>
+      <p id="planDesc" class="text-slate-600 dark:text-slate-300"></p>
+    </div>
+    <div id="planTabs" class="flex flex-wrap justify-center gap-2 mb-8"></div>
+    <div class="flex justify-end gap-2 mb-4 text-sm">
+      <button id="expandAll" class="px-3 py-1 rounded border border-slate-300 dark:border-slate-600">모두 펼치기</button>
+      <button id="collapseAll" class="px-3 py-1 rounded border border-slate-300 dark:border-slate-600">모두 접기</button>
+    </div>
+    <div id="timeline" class="relative border-l-2 border-slate-300 dark:border-slate-600 ml-2 space-y-4"></div>
+  </div>
+</section>
+
+<!-- Season -->
+<section id="season" class="py-16 max-w-4xl mx-auto px-4">
+  <div class="text-center mb-8">
+    <h2 class="text-3xl font-bold mb-3">언제 가면 좋을까요?</h2>
+    <p class="text-slate-600 dark:text-slate-300">월을 선택하면 지역별 분위기를 알려 드려요.</p>
+  </div>
+  <div id="monthBar" class="grid grid-cols-6 sm:grid-cols-12 gap-2 mb-6"></div>
+  <div id="monthInfo" class="bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 rounded-2xl p-6"></div>
+</section>
+
+<!-- Tips -->
+<section id="culture" class="bg-white dark:bg-slate-800 py-16 border-y border-slate-200 dark:border-slate-700">
+  <div class="max-w-7xl mx-auto px-4">
+    <h2 class="text-3xl font-bold text-center mb-10">스페인 여행 팁</h2>
+    <div id="tipGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </div>
+</section>
+
+<!-- Checklist -->
+<section id="checklist" class="py-16 max-w-3xl mx-auto px-4">
+  <h2 class="text-3xl font-bold text-center mb-2">준비물 체크리스트</h2>
+  <p class="text-center text-slate-600 dark:text-slate-300 mb-6">체크 상태는 이 기기에 저장돼요.</p>
+  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
+    <div class="flex items-center justify-between mb-2 text-sm"><span id="ckText"></span><button id="ckReset" class="text-amber-700 dark:text-amber-300 underline">초기화</button></div>
+    <div class="h-2 bg-slate-200 dark:bg-slate-700 rounded mb-4"><div id="ckBar" class="h-2 bg-amber-600 rounded transition-all" style="width:0"></div></div>
+    <ul id="ckList" class="space-y-2"></ul>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="bg-white dark:bg-slate-800 py-16 border-y border-slate-200 dark:border-slate-700">
+  <div class="max-w-3xl mx-auto px-4">
+    <h2 class="text-3xl font-bold mb-6 text-center">자주 묻는 질문</h2>
+    <input id="faqSearch" type="search" placeholder="질문 검색" class="w-full mb-4 px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900">
+    <div id="faqList" class="space-y-3"></div>
+  </div>
+</section>
+
+<!-- Homepage link -->
+<section id="contact" class="py-16 max-w-3xl mx-auto px-4 text-center">
+  <div class="bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 rounded-3xl p-8">
+    <h2 class="text-2xl font-bold mb-3">더 궁금한 점이 있으신가요?</h2>
+    <p class="text-slate-600 dark:text-slate-300 mb-6 text-sm">로뎀시스템 홈페이지에서 더 많은 정보를 확인하세요.</p>
+    <a href="https://rothemsystem.com" target="_blank" rel="noopener" class="inline-block bg-amber-600 text-white font-bold px-8 py-4 rounded-xl shadow hover:bg-amber-700">로뎀시스템 홈페이지로 이동 →</a>
+  </div>
+</section>
+
+<footer class="bg-slate-900 text-slate-400 py-8 text-center text-sm">
+  <p>&copy; 2026 ¡Hola España! · <a class="underline" href="https://rothemsystem.com" target="_blank" rel="noopener">로뎀시스템</a></p>
+</footer>
+
+<script>
+/* ===== 데이터 (동적 렌더링 소스) ===== */
+const DATA = {
+  cities: [
+    {id:'bcn', icon:'🏛️', name:'바르셀로나 (Barcelona)', color:'amber', stay:'3박 4일', themes:['건축','해변','미식'], desc:'가우디의 걸작 사그라다 파밀리아와 지중해의 해변이 숨쉬는 예술의 도시.', spots:['사그라다 파밀리아','구엘 공원','카사 바트요','고딕 지구']},
+    {id:'mad', icon:'👑', name:'마드리드 & 톨레도 (Madrid)', color:'red', stay:'3박 4일', themes:['미술','역사','미식'], desc:'왕궁과 세계적인 미술관 프라도, 그리고 중세의 정취가 가득한 수도권.', spots:['프라도 미술관','왕궁','마요르 광장','톨레도 구시가']},
+    {id:'and', icon:'💃', name:'안달루시아 (Seville & Granada)', color:'orange', stay:'4박 5일', themes:['역사','건축','공연'], desc:'플라멩코의 본고장 세비야와 이슬람 건축의 진수 알람브라 궁전.', spots:['세비야 대성당','스페인 광장','알람브라 궁전','알바이신 지구']}
+  ],
+  plans: [
+    {id:'std', label:'표준 7박 8일', desc:'가장 알차고 여유로운 스페인 핵심 일주 코스입니다.', days:[
+      ['amber','바르셀로나 도착','저녁 도착 후 체크인, 보케리아 시장 주변 가벼운 타파스 식사.'],
+      ['amber','가우디 건축 투어','사그라다 파밀리아, 카사 바트요, 구엘 공원. 성당과 공원은 사전 예약 필수.'],
+      ['amber','고딕 지구와 지중해','고딕 지구, 피카소 미술관, 바르셀로네타 해변 산책.'],
+      ['red','고속열차(AVE) → 마드리드','약 2시간 30분 이동. 오후 왕궁과 솔 광장, 마요르 광장.'],
+      ['red','프라도 미술관 & 톨레도','오전 프라도 미술관, 오후 중세 도시 톨레도 당일 탐방.'],
+      ['orange','세비야','세비야 대성당과 히랄다 탑, 스페인 광장. 저녁 플라멩코 공연.'],
+      ['orange','그라나다 알람브라','알람브라 궁전과 헤네랄리페, 알바이신 지구 야경. 입장권은 일찍 매진.'],
+      ['orange','마드리드 복귀 → 출국','이동 후 귀국편 탑승. 항공 시간에 여유 있게 이동.']]},
+    {id:'short', label:'바르셀로나·마드리드 5박 6일', desc:'짧은 휴가로 두 대도시에 집중하는 코스입니다.', days:[
+      ['amber','바르셀로나 도착','체크인 후 람블라스 거리와 보케리아 시장 산책.'],
+      ['amber','가우디 건축 투어','사그라다 파밀리아, 카사 바트요, 구엘 공원.'],
+      ['amber','고딕 지구와 지중해','고딕 지구, 바르셀로네타 해변.'],
+      ['red','AVE → 마드리드','오후 왕궁과 마요르 광장.'],
+      ['red','프라도 미술관 & 톨레도','프라도 관람 후 톨레도 당일 여행.'],
+      ['red','마드리드 → 출국','레티로 공원 산책 후 출국.']]}
+  ],
+  months: ['1','2','3','4','5','6','7','8','9','10','11','12'].map(()=>null),
+  seasons: {
+    winter:{m:[12,1,2], t:'겨울', n:'북부와 내륙은 쌀쌀하고, 바르셀로나와 안달루시아는 비교적 온화합니다. 관광객이 적어 한적합니다. 일부 해변 시설은 쉽니다.'},
+    spring:{m:[3,4,5], t:'봄', n:'걷기 좋은 계절입니다. 4~5월 세비야는 축제 시즌이라 숙소가 일찍 찹니다. 일교차에 대비해 겉옷을 챙기세요.'},
+    summer:{m:[6,7,8], t:'여름', n:'안달루시아는 매우 덥습니다. 낮에는 실내 관람, 이른 아침과 저녁에 야외 일정을 잡는 것이 좋습니다. 해변 휴양에는 적합합니다.'},
+    autumn:{m:[9,10,11], t:'가을', n:'더위가 가라앉아 도시 여행에 좋습니다. 10월 이후로는 비 오는 날이 늘 수 있어 우산이 필요할 수 있습니다.'}
+  },
+  tips: [
+    ['🎟️','예약은 미리','사그라다 파밀리아, 알람브라, 프라도는 성수기에 현장 구매가 어렵습니다. 일정 확정 후 바로 예약하세요.'],
+    ['🕑','식사 시간','점심은 보통 14시 전후, 저녁은 21시 전후입니다. 시에스타로 오후 일부 상점이 쉴 수 있습니다.'],
+    ['👜','소매치기 주의','관광지, 지하철, 붐비는 광장에서 소지품을 앞쪽으로 메고 휴대폰을 테이블에 올려두지 마세요.'],
+    ['🔌','전압과 플러그','230V, C형(둥근 핀 2개) 플러그를 사용합니다. 한국 220V 기기는 대개 어댑터만 있으면 됩니다.'],
+    ['🚆','교통','도시 간 이동은 고속열차(AVE)가 편리합니다. 성수기에는 미리 예매하면 선택 폭이 넓습니다.'],
+    ['🌤️','여행 시기','봄(4~6월)과 가을(9~10월)이 걷기 좋습니다. 7~8월 안달루시아는 매우 덥습니다.']
+  ],
+  checklist: ['여권(유효기간 확인)','항공권·숙소 예약 확인서','사그라다 파밀리아·알람브라 입장권','해외 결제 가능한 카드','유럽형(C형) 플러그 어댑터','여행자 보험','편한 걷기용 신발','소지품 앞가방 또는 목걸이형 지갑','일교차 대비 겉옷','상비약'],
+  faq: [
+    ['비자가 필요한가요?','대한민국 여권 소지자는 단기 관광 시 무비자로 입국할 수 있습니다. 규정은 바뀔 수 있어 출발 전 외교부 해외안전여행 사이트에서 최신 내용을 확인하세요.'],
+    ['일정은 바꿀 수 있나요?','이 페이지의 일정은 예시입니다. 도시 구성과 체류일은 본인 취향에 맞게 조정해 보세요.'],
+    ['도시 간 이동은 어떻게 하나요?','바르셀로나와 마드리드 사이는 고속열차(AVE)로 약 2시간 30분 걸립니다. 마드리드에서 세비야, 그라나다도 열차나 버스로 이동할 수 있습니다.'],
+    ['혼자 가도 되나요?','가능합니다. 도시 중심가 숙소를 잡고 야간 이동을 피하면 비교적 편하게 다닐 수 있습니다.'],
+    ['팁 문화가 있나요?','필수는 아닙니다. 식당에서는 잔돈을 남기는 정도가 일반적입니다.']
+  ]
+};
+
+/* ===== 유틸 ===== */
+const $=s=>document.querySelector(s);
+const colorCls={amber:['border-amber-600','bg-amber-600'],red:['border-red-600','bg-red-600'],orange:['border-orange-600','bg-orange-600']};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ===== 다크 모드 ===== */
+function setTheme(d){document.documentElement.classList.toggle('dark',d);localStorage.setItem('tour-dark',d?'1':'0')}
+setTheme(localStorage.getItem('tour-dark')==='1'||(localStorage.getItem('tour-dark')===null&&matchMedia('(prefers-color-scheme: dark)').matches));
+['themeBtn','themeBtn2'].forEach(id=>$('#'+id).onclick=()=>setTheme(!document.documentElement.classList.contains('dark')));
+
+/* ===== 모바일 메뉴, 스크롤 진행바 ===== */
+$('#menuBtn').onclick=()=>$('#mobileMenu').classList.toggle('hidden');
+document.querySelectorAll('#mobileMenu a').forEach(a=>a.onclick=()=>$('#mobileMenu').classList.add('hidden'));
+addEventListener('scroll',()=>{const h=document.documentElement;$('#progress').style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%'},{passive:true});
+
+/* ===== 타이핑 효과 ===== */
+(function(){const words=['바르셀로나','마드리드','세비야','그라나다'];let w=0,c=0,del=false;const el=$('#typed');
+ (function tick(){const word=words[w];c+=del?-1:1;el.textContent=word.slice(0,c)+'에서 만나요';el.textContent=word.slice(0,c);
+  let t=del?60:120;if(!del&&c===word.length){del=true;t=1200}else if(del&&c===0){del=false;w=(w+1)%words.length;t=300}setTimeout(tick,t)})()})();
+
+/* ===== 도시 카드 + 테마 필터 ===== */
+const themes=['전체',...new Set(DATA.cities.flatMap(c=>c.themes))];let theme='전체';
+function renderCities(){
+  $('#themeFilter').innerHTML=themes.map(t=>`<button data-t="${t}" class="px-4 py-1.5 rounded-full text-sm font-semibold border ${t===theme?'bg-amber-600 text-white border-amber-600':'border-slate-300 dark:border-slate-600'}">${t}</button>`).join('');
+  $('#themeFilter').querySelectorAll('button').forEach(b=>b.onclick=()=>{theme=b.dataset.t;renderCities()});
+  const list=DATA.cities.filter(c=>theme==='전체'||c.themes.includes(theme));
+  $('#cityGrid').innerHTML=list.map(c=>`<div class="reveal bg-white dark:bg-slate-800 rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition">
+    <div class="bg-${c.color}-100 dark:bg-slate-700 h-40 flex items-center justify-center text-6xl">${c.icon}</div>
+    <div class="p-6"><h3 class="text-xl font-bold mb-2">${esc(c.name)}</h3>
+    <p class="text-slate-600 dark:text-slate-300 text-sm mb-3">${esc(c.desc)}</p>
+    <ul class="text-sm text-slate-500 dark:text-slate-400 mb-3 list-disc list-inside">${c.spots.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+    <span class="inline-block bg-${c.color}-50 text-${c.color}-700 text-xs px-3 py-1 rounded-full font-semibold">추천 체류: ${c.stay}</span></div></div>`).join('');
+  observe();
+}
+
+/* ===== 일정 탭 + 타임라인 ===== */
+let planId=(location.hash.match(/plan=(\w+)/)||[])[1]||'std';if(!DATA.plans.find(p=>p.id===planId))planId='std';
+function renderPlan(){
+  const p=DATA.plans.find(x=>x.id===planId);
+  $('#planDesc').textContent=p.desc;
+  $('#planTabs').innerHTML=DATA.plans.map(x=>`<button data-id="${x.id}" class="px-5 py-2 rounded-full font-semibold border ${x.id===planId?'bg-amber-600 text-white border-amber-600':'border-slate-300 dark:border-slate-600'}">${x.label}</button>`).join('');
+  $('#planTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{planId=b.dataset.id;history.replaceState(null,'','#plan='+planId);renderPlan()});
+  $('#timeline').innerHTML=p.days.map((d,i)=>`<details class="reveal relative ml-6 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-4" ${i===0?'open':''}>
+    <span class="tl-dot ${colorCls[d[0]][1]}"></span>
+    <summary class="cursor-pointer flex items-baseline gap-3"><span class="text-xs font-bold uppercase text-${d[0]}-600">Day ${i+1}</span><span class="font-bold">${esc(d[1])}</span></summary>
+    <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">${esc(d[2])}</p></details>`).join('');
+  observe();
+}
+$('#expandAll').onclick=()=>document.querySelectorAll('#timeline details').forEach(d=>d.open=true);
+$('#collapseAll').onclick=()=>document.querySelectorAll('#timeline details').forEach(d=>d.open=false);
+
+/* ===== 월별 시기 ===== */
+let month=new Date().getMonth()+1;
+function renderMonth(){
+  $('#monthBar').innerHTML=[...Array(12)].map((_,i)=>`<button data-m="${i+1}" class="py-2 rounded-lg text-sm font-semibold border ${i+1===month?'bg-amber-600 text-white border-amber-600':'border-slate-300 dark:border-slate-600'}">${i+1}월</button>`).join('');
+  $('#monthBar').querySelectorAll('button').forEach(b=>b.onclick=()=>{month=+b.dataset.m;renderMonth()});
+  const s=Object.values(DATA.seasons).find(s=>s.m.includes(month));
+  $('#monthInfo').innerHTML=`<h3 class="font-bold text-lg mb-2">${month}월 · ${s.t}</h3><p class="text-sm text-slate-700 dark:text-slate-300">${esc(s.n)}</p>`;
+}
+
+/* ===== 팁 ===== */
+$('#tipGrid').innerHTML=DATA.tips.map(t=>`<div class="reveal bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 p-6"><div class="text-3xl mb-3">${t[0]}</div><h3 class="font-bold mb-2">${t[1]}</h3><p class="text-sm text-slate-600 dark:text-slate-300">${esc(t[2])}</p></div>`).join('');
+
+/* ===== 체크리스트 (localStorage) ===== */
+let ck=JSON.parse(localStorage.getItem('tour-ck')||'{}');
+function renderCk(){
+  $('#ckList').innerHTML=DATA.checklist.map((t,i)=>`<li><label class="flex items-center gap-3 cursor-pointer"><input type="checkbox" data-i="${i}" ${ck[i]?'checked':''} class="w-5 h-5 accent-amber-600"><span class="${ck[i]?'line-through text-slate-400':''}">${esc(t)}</span></label></li>`).join('');
+  $('#ckList').querySelectorAll('input').forEach(c=>c.onchange=()=>{ck[c.dataset.i]=c.checked;localStorage.setItem('tour-ck',JSON.stringify(ck));renderCk()});
+  const n=DATA.checklist.filter((_,i)=>ck[i]).length;
+  $('#ckText').textContent=`${n} / ${DATA.checklist.length} 완료`;$('#ckBar').style.width=(n/DATA.checklist.length*100)+'%';
+}
+$('#ckReset').onclick=()=>{ck={};localStorage.removeItem('tour-ck');renderCk()};
+
+/* ===== FAQ 검색 ===== */
+function renderFaq(q=''){
+  const l=DATA.faq.filter(f=>(f[0]+f[1]).includes(q));
+  $('#faqList').innerHTML=l.length?l.map(f=>`<details class="bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-4"><summary class="font-semibold cursor-pointer">${esc(f[0])}</summary><p class="mt-2 text-sm text-slate-600 dark:text-slate-300">${esc(f[1])}</p></details>`).join(''):'<p class="text-center text-slate-500">검색 결과가 없습니다.</p>';
+}
+$('#faqSearch').oninput=e=>renderFaq(e.target.value.trim());
+
+/* ===== 스크롤 등장 효과 ===== */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('show');io.unobserve(e.target)}}),{threshold:.1});
+function observe(){document.querySelectorAll('.reveal:not(.show)').forEach(el=>io.observe(el))}
+
+renderCities();renderPlan();renderMonth();renderCk();renderFaq();observe();
+</script>
+</body>
+</html>
