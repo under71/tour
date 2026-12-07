@@ -229,6 +229,17 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 .lbl.dim{fill:var(--muted);font-weight:500}
 .cityhit{cursor:pointer;outline:none}
 .cityhit .hit{fill:transparent}
+.pin{transition:r .25s ease}
+.pin.on{transform-box:fill-box;transform-origin:center;animation:pinpop .45s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pinpop{from{transform:scale(.3)}}
+.seg.draw{stroke-dasharray:1;animation:segdraw 1s cubic-bezier(.45,.1,.25,1) both}
+@keyframes segdraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.ripple{fill:none;stroke:var(--accent);stroke-width:3;transform-box:fill-box;transform-origin:center;animation:ripple .8s ease-out forwards;pointer-events:none}
+@keyframes ripple{from{transform:scale(.4);opacity:.9}to{transform:scale(3.2);opacity:0}}
+#daypanel.swap>*{animation:swapin .45s cubic-bezier(.2,.7,.2,1) both}
+#daypanel.swap>*:nth-child(2){animation-delay:.05s}#daypanel.swap>*:nth-child(3){animation-delay:.1s}#daypanel.swap>*:nth-child(4){animation-delay:.15s}#daypanel.swap>*:nth-child(5){animation-delay:.2s}
+@keyframes swapin{from{opacity:0;transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){.ripple{display:none}}
 .cityhit:hover .pin{stroke:var(--accent)}
 .cityhit:hover .lbl{fill:var(--accent)}
 .cityhit:focus-visible .hit{fill:none;stroke:var(--accent);stroke-width:3}
@@ -268,7 +279,11 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 .pl p{margin:0;font-size:16px}
 .pl .tip{font-size:15px;background:var(--fir-soft);color:var(--ink);border-radius:8px;padding:8px 10px}
 .pl .tip b{color:var(--fir)}
-.pl a.gm{margin-top:auto;font-size:14px;font-weight:700}
+.pl .links{margin-top:auto;padding-top:6px;display:flex;flex-wrap:wrap;gap:8px}
+.pl a.gm{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:14px;font-weight:700;text-decoration:none;transition:background-color .18s ease,color .18s ease,transform .12s ease}
+.pl a.gm::after{content:"↗";margin-left:6px;font-weight:400}
+.pl a.gm:hover{background:var(--accent);color:var(--bg)}
+.pl a.gm:active{transform:scale(.96)}
 .empty{color:var(--muted);padding:20px;background:var(--surface);border-radius:12px}
 </style>
 <section id="places"><div class="wrap">
@@ -664,7 +679,7 @@ function drawMap(){
   var p=D.path.map(function(k){var q=cityXY(k);return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ");
   if(sel===0||sel!==D.d)gSeg.appendChild(el("polyline",{"class":cls,points:p}));
  });
- if(sel){var D=DAYS[sel-1];if(D.path.length>1){var p2=D.path.map(function(k){var q=cityXY(k);return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ");gSeg.appendChild(el("polyline",{"class":"seg on",points:p2}))}}
+ if(sel){var D=DAYS[sel-1];if(D.path.length>1){var p2=D.path.map(function(k){var q=cityXY(k);return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ");gSeg.appendChild(el("polyline",{"class":"seg on draw",points:p2,pathLength:1}))}}
  var active={};
  if(sel===0){Object.keys(CITY).forEach(function(k){active[k]=1})}else{DAYS[sel-1].pins.forEach(function(k){active[k]=1})}
  Object.keys(CITY).forEach(function(k){
@@ -674,16 +689,19 @@ function drawMap(){
   g.appendChild(el("circle",{cx:q[0],cy:q[1],r:24,"class":"hit"}));
   g.appendChild(el("circle",{cx:q[0],cy:q[1],r:on?9:6,"class":"pin"+(on?" on":"")}));
   g.appendChild(el("text",{x:q[0]+c.dx,y:q[1]+c.dy,"class":"lbl"+(on?"":" dim"),"text-anchor":c.a==="end"?"end":"start"},c.n));
-  g.addEventListener("click",function(){cityPick(days)});
-  g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();cityPick(days)}});
+  g.addEventListener("click",function(){cityPick(days,k)});
+  g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();cityPick(days,k)}});
   gPin.appendChild(g);
  });
 }
 /* 도시를 누르면 그 도시가 들어 있는 일차를 연다. 같은 도시를 다시 누르면 다음 일차로 넘어간다(바르셀로나 1→2→7→8일차) */
-function cityPick(days){
+function cityPick(days,k){
  if(!days.length)return;
  var i=days.indexOf(state.day);
  setDay(days[(i+1)%days.length]);
+ var q=cityXY(k),r=el("circle",{cx:q[0],cy:q[1],r:12,"class":"ripple"});
+ r.addEventListener("animationend",function(){r.remove()});
+ gPin.appendChild(r);
  if(matchMedia("(max-width:820px)").matches){
   $("daypanel").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"nearest"});
  }
@@ -707,18 +725,46 @@ function panel(){
  box.innerHTML='<div class="dayhead"><h3>'+D.d+'일차'+(D.last?'<span class="tag">자유시간 있음</span>':'')+'</h3><span class="date">'+esc(D.date)+'</span></div><div class="route">'+esc(D.route)+'</div><ul class="stops">'+stops+'</ul><div class="meta"><span><b>숙박</b> '+esc(D.stay)+'</span><span><b>식사</b> '+esc(D.meal)+'</span></div>'+(D.last?'<div class="meta"><a href="#lastday">마지막 날 자유시간 계획 보기</a></div>':'');
 }
 var PHOTO={"성 가족 성당(사그라다 파밀리아)":"sagrada","구엘 공원":"guell","알함브라 궁전":"alhambra","알바이신 지구":"albaicin","누에보 다리":"ronda","스페인 광장":"plaza","세비야 대성당과 히랄다 탑":"giralda","콘수에그라 풍차 언덕":"consuegra","톨레도 파라도르 티타임":"toledo","마요르 광장과 마드리드 왕궁":"madrid","필라르 대성당과 필라르 광장":"pilar","몬세라트 수도원":"montserrat","까사 밀라":"mila","까사 바뜨요":"batllo","크리스마스 마켓":"market"};
+/* 방문지별 링크: 구글 지도 검색어(현지 표기), 공식 사이트(있을 때), 없으면 한국어 위키백과 */
+var LINK={
+ "성 가족 성당(사그라다 파밀리아)":["Basílica de la Sagrada Família, Barcelona","https://sagradafamilia.org/"],
+ "구엘 공원":["Park Güell, Barcelona","https://parkguell.barcelona/"],
+ "발렌시아(숙박)":["Valencia, Spain","https://www.visitvalencia.com/"],
+ "알함브라 궁전":["Alhambra, Granada","https://www.alhambra-patronato.es/"],
+ "알바이신 지구":["Mirador de San Nicolás, Granada","","알바이신"],
+ "누에보 다리":["Puente Nuevo, Ronda","https://www.turismoderonda.es/"],
+ "론다 투우장":["Plaza de Toros de Ronda","https://www.rmcr.org/"],
+ "스페인 광장":["Plaza de España, Sevilla","https://www.visitsevilla.es/"],
+ "세비야 대성당과 히랄다 탑":["Catedral de Sevilla","https://www.catedraldesevilla.es/"],
+ "플라멩코 공연":["Flamenco tablao Sevilla","","플라멩코"],
+ "콘수에그라 풍차 언덕":["Molinos de Consuegra","https://www.consuegra.es/"],
+ "톨레도 대성당과 산토 토메 교회":["Catedral Primada de Toledo","https://catedralprimada.es/"],
+ "톨레도 파라도르 티타임":["Parador de Toledo","https://paradores.es/es/parador-de-toledo"],
+ "프라도 미술관":["Museo del Prado, Madrid","https://www.museodelprado.es/"],
+ "마요르 광장과 마드리드 왕궁":["Palacio Real de Madrid","https://www.patrimonionacional.es/visita/palacio-real-de-madrid"],
+ "필라르 대성당과 필라르 광장":["Basílica del Pilar, Zaragoza","","필라르 성모 대성당"],
+ "몬세라트 수도원":["Monasterio de Montserrat","https://www.montserratvisita.com/"],
+ "몬세라트 케이블카":["Aeri de Montserrat","https://www.aeridemontserrat.com/"],
+ "까사 밀라":["Casa Milà, Barcelona","https://www.lapedrera.com/"],
+ "까사 바뜨요":["Casa Batlló, Barcelona","https://www.casabatllo.es/"],
+ "크리스마스 마켓":["Fira de Santa Llúcia, Barcelona","https://firadesantallucia.cat/"],
+ "람블라스 거리와 보께리아 시장":["Mercat de la Boqueria, Barcelona","https://www.boqueria.barcelona/"],
+ "고딕지구와 카탈루냐 광장":["Barri Gòtic, Barcelona","https://www.barcelonaturisme.com/"]
+};
 function cards(){
  var g=$("pgrid");g.innerHTML="";
  var list=PLACES.filter(function(p){return state.day===0||p.d===state.day});
  if(!list.length){g.appendChild(h("div","empty",state.day===1?"1일차는 이동일이라 방문지가 없습니다.":(state.day===9?"9일차는 귀국일이라 방문지가 없습니다.":"등록된 방문지가 없습니다.")));return}
  list.forEach(function(p){
-  var q="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.n+" "+p.c);
+  var L=LINK[p.n]||[p.n+" "+p.c,"",p.n];
+  var q="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(L[0]);
+  var info=L[1]?'<a class="gm" href="'+L[1]+'" target="_blank" rel="noopener">공식 사이트</a>':'<a class="gm" href="https://ko.wikipedia.org/w/index.php?search='+encodeURIComponent(L[2]||p.n)+'" target="_blank" rel="noopener">위키백과</a>';
   var ph=PHOTO[p.n]?'<img class="ph" src="assets/'+PHOTO[p.n]+'.jpg" alt="'+esc(p.c+' '+p.n)+'" loading="lazy" decoding="async" width="960" height="640">':'';
-  var c=h("article","pl",ph+'<div class="row"><span class="dn">'+p.d+'일차</span><span>'+esc(p.c)+'</span></div><h3>'+esc(p.n)+'</h3><p>'+esc(p.t)+'</p><div class="tip"><b>팁</b> '+esc(p.tip)+'</div><a class="gm" href="'+q+'" target="_blank" rel="noopener">구글 지도에서 보기</a>');
+  var c=h("article","pl",ph+'<div class="row"><span class="dn">'+p.d+'일차</span><span>'+esc(p.c)+'</span></div><h3>'+esc(p.n)+'</h3><p>'+esc(p.t)+'</p><div class="tip"><b>팁</b> '+esc(p.tip)+'</div><div class="links"><a class="gm" href="'+q+'" target="_blank" rel="noopener">구글 지도</a>'+info+'</div>');
   g.appendChild(c);
  });
 }
-function setDay(d){state.day=d;chipSet($("daychips"));chipSet($("daychips2"));drawMap();panel();cards()}
+function setDay(d){state.day=d;chipSet($("daychips"));chipSet($("daychips2"));drawMap();panel();cards();var b=$("daypanel");b.classList.remove("swap");void b.offsetWidth;b.classList.add("swap")}
 
 /* ---------- 바르셀로나 지도와 코스 ---------- */
 var BW=560,BH=700,LON0=2.135,LON1=2.205,LAT0=41.347,LAT1=41.427;
