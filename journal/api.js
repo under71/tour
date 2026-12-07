@@ -1,31 +1,21 @@
-// Supabase 연결. 브라우저에는 anon 키만 있고, 권한은 DB 정책이 지킨다.
+// Supabase 연결. 브라우저에는 anon 키만 있고, 이 주소를 아는 사람은 누구나 쓰고 올릴 수 있다.
+// 지우기는 DB 쪽에서 막혀 있다(대표님이 Supabase 대시보드에서 직접 지운다).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { removeEntry } from './remove.js';
 
 export const configured = !SUPABASE_URL.includes('YOUR-PROJECT');
 const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const BUCKET = 'trip-photos';
-let me = null;
 
-export async function signIn(email, password) {
-  const { error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) throw new Error('로그인하지 못했습니다. 이메일과 비밀번호를 확인하세요.');
-  me = null;
-  return currentUser();
+// 로그인이 없어 "내가 올린 글"은 이 브라우저만 기억하는 식별자로 가린다(신원 확인이 아니다).
+function deviceId() {
+  let id = localStorage.getItem('tj_device');
+  if (!id) { id = crypto.randomUUID(); localStorage.setItem('tj_device', id); }
+  return id;
 }
-export async function signOut() { me = null; await sb.auth.signOut(); }
-
-export async function currentUser() {
-  if (!sb) return null;
-  if (me) return me;
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) return null;
-  const email = session.user.email;
-  const { data } = await sb.from('family').select('name').eq('email', email).maybeSingle();
-  me = { email, name: data?.name || null }; // name이 없으면 가족 명단에 없는 계정
-  return me;
-}
+export function savedName() { return localStorage.getItem('tj_name') || ''; }
+export function saveName(name) { localStorage.setItem('tj_name', name); }
+export function myId() { return deviceId(); }
 
 export async function uploadPhoto(entryId, n, blob) {
   const path = `${entryId}/${n}.jpg`;
@@ -34,9 +24,8 @@ export async function uploadPhoto(entryId, n, blob) {
   return path;
 }
 
-export async function saveEntry(entry) {
-  const u = await currentUser();
-  const row = { ...entry, author_email: u.email, author_name: u.name, updated_at: new Date().toISOString() };
+export async function saveEntry(entry, name) {
+  const row = { ...entry, author_email: deviceId(), author_name: name, updated_at: new Date().toISOString() };
   const { error } = await sb.from('entries').upsert(row);
   if (error) throw new Error('글을 저장하지 못했습니다: ' + error.message);
 }
@@ -56,12 +45,4 @@ export async function requestThreads(id, action = 'post') {
   const { data, error } = await sb.functions.invoke('post-to-threads', { body: { id, action } });
   if (error) throw new Error(error.message);
   return data;
-}
-
-export function deleteEntry(entry, alsoThreads) {
-  return removeEntry(entry, alsoThreads, {
-    threads: id => requestThreads(id, 'delete'),
-    deleteRow: async id => { const { error } = await sb.from('entries').delete().eq('id', id); if (error) throw new Error('지우지 못했습니다: ' + error.message); },
-    removePhotos: paths => sb.storage.from(BUCKET).remove(paths)
-  });
 }

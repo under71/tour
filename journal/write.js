@@ -53,18 +53,21 @@ function say(msg, kind = '') { $('status').textContent = msg; $('status').classN
 
 async function onSubmit(e) {
   e.preventDefault();
+  const name = $('name').value.trim();
+  if (!name) return say('이름(또는 애칭)을 적어 주세요.', 'err');
+  api.saveName(name);
   const f = fields();
   if (!f.body && !files.length && !editing) return say('소감이나 사진 중 하나는 있어야 합니다.', 'err');
   $('go').disabled = true;
   try {
     if (editing) {
-      await api.saveEntry({ ...editing, day: f.day, place: f.place || null, title: f.title, body: f.body });
+      await api.saveEntry({ ...editing, day: f.day, place: f.place || null, title: f.title, body: f.body }, name);
       say('고쳤습니다. 스레드에 이미 올라간 글은 그대로입니다.', 'ok'); editing = null; resetForm();
     } else {
       let done = 0;
       const tracked = { ...api, uploadPhoto: async (...a) => { const p = await api.uploadPhoto(...a); say(`사진 ${++done}/${files.length} 올리는 중`); return p; } };
       say(files.length ? `사진 0/${files.length} 올리는 중` : '올리는 중');
-      const r = await submitEntry({ ...f, files }, tracked, upDraft, resize);
+      const r = await submitEntry({ ...f, files }, { ...tracked, saveEntry: entry => tracked.saveEntry(entry, name) }, upDraft, resize);
       await formDraft.clear(); resetForm();
       let msg = '올렸습니다.';
       if (r.skipped) msg += ` 사진 ${r.skipped}장은 형식을 읽지 못해 빠졌습니다(JPEG로 저장 후 다시 올려 주세요).`;
@@ -80,8 +83,8 @@ async function onSubmit(e) {
 function resetForm() { $('title').value = ''; $('body').value = ''; files = []; showFiles(); $('go').textContent = '올리기'; $('cancel').hidden = true; $('photosRow').hidden = false; }
 
 async function listMine() {
-  const u = await api.currentUser(); const all = await api.listEntries();
-  const mine = all.filter(e => e.author_email === u.email).reverse();
+  const id = api.myId(); const all = await api.listEntries();
+  const mine = all.filter(e => e.author_email === id).reverse();
   const ul = $('mine'); ul.innerHTML = mine.length ? '' : '<li class="empty">아직 올린 글이 없습니다.</li>';
   mine.forEach(e => {
     const li = document.createElement('li');
@@ -95,22 +98,12 @@ async function listMine() {
       $('photosRow').hidden = true; $('go').textContent = '고친 내용 저장'; $('cancel').hidden = false; $('body').focus(); });
     if (e.threads_status !== 'posted') b('스레드에 올리기', async () => {
       say('스레드에 올리는 중'); try { const r = await api.requestThreads(e.id); say(r.status === 'posted' ? '스레드에 올라갔습니다.' : '스레드 게시 실패: ' + (r.error || ''), r.status === 'posted' ? 'ok' : 'err'); } catch (x) { say('스레드 게시 실패: ' + x.message, 'err'); } listMine(); });
-    b('지우기', async () => {
-      if (!confirm('이 글과 사진을 지울까요? 되돌릴 수 없습니다.')) return;
-      const also = e.threads_media_id ? confirm('스레드에 올라간 글도 함께 지울까요?') : false;
-      try { await api.deleteEntry(e, also); say('지웠습니다.', 'ok'); } catch (x) { say(x.message, 'err'); } listMine();
-    });
     li.append(t, st, row); ul.append(li);
   });
 }
 
 async function showApp() {
-  const u = await api.currentUser();
-  $('login').hidden = !!u; $('app').hidden = !u;
-  $('mineWrap').hidden = !(u && u.name);
-  if (!u) return;
-  if (!u.name) { $('app').hidden = true; $('login').hidden = false; say('이 계정은 가족 명단에 없어 글을 올릴 수 없습니다.', 'err'); return; }
-  $('who').textContent = u.name;
+  $('name').value = api.savedName();
   const d = await formDraft.load();
   if (d) { $('day').value = d.day; fillPlaces(); $('place').value = d.place || ''; $('title').value = d.title; $('body').value = d.body; $('threads').checked = d.threads; files = d.files || []; showFiles();
     say('올리다 멈춘 글이 있습니다. [올리기]를 누르면 이어서 올립니다.'); }
@@ -119,9 +112,11 @@ async function showApp() {
 
 async function init() {
   if (!api.configured) { $('setup').hidden = false; $('mineWrap').hidden = true; return; }
+  $('app').hidden = false; $('mineWrap').hidden = false;
   fillDays();
   $('day').onchange = () => { fillPlaces(); saveForm(); };
   ['place', 'title', 'body', 'threads'].forEach(id => $(id).addEventListener('change', saveForm));
+  $('name').addEventListener('change', () => api.saveName($('name').value.trim()));
   $('pick').onchange = e => {
     const add = [...e.target.files]; e.target.value = '';
     if (files.length + add.length > MAX) say(`사진은 한 번에 ${MAX}장까지입니다. 앞의 ${MAX - files.length}장만 넣었습니다.`, 'err');
@@ -129,12 +124,6 @@ async function init() {
   };
   $('form').onsubmit = onSubmit;
   $('cancel').onclick = () => { editing = null; resetForm(); say(''); };
-  $('loginForm').onsubmit = async e => {
-    e.preventDefault(); say('');
-    try { await api.signIn($('email').value.trim(), $('pw').value); $('pw').value = ''; showApp(); } catch (x) { say(x.message, 'err'); }
-  };
-  // 휴대폰을 같이 쓸 때 다음 사람이 앞사람의 쓰던 글을 이어 올리지 않게 로그아웃할 때 임시 저장을 지운다.
-  $('out').onclick = async () => { await formDraft.clear(); await upDraft.clear(); files = []; showFiles(); await api.signOut(); showApp(); };
   showApp();
 }
 init();

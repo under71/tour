@@ -54,18 +54,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <p class="lead">여행일기는 아직 준비 중입니다. 저장 공간 연결이 끝나면 여기서 사진과 소감을 올릴 수 있습니다.</p>
  </div>
 
- <div id="login" hidden>
-  <p class="lead">가족 계정으로 로그인하면 사진과 소감을 올릴 수 있습니다.</p>
-  <form id="loginForm">
-   <label>이메일<input id="email" type="email" autocomplete="username" required></label>
-   <label>비밀번호<input id="pw" type="password" autocomplete="current-password" required></label>
-   <button class="go" type="submit">로그인</button>
-  </form>
- </div>
-
  <div id="app" hidden>
-  <p class="lead"><b id="who"></b>님, 오늘 본 것을 남겨 주세요. <button class="ghost" id="out" type="button">로그아웃</button></p>
+  <p class="lead">이 주소를 아는 가족이면 누구나 사진과 소감을 올릴 수 있습니다. 올린 글은 지울 수 없으니, 지울 일이 있으면 대표님에게 말해 주세요.</p>
   <form id="form">
+   <label>이름(또는 애칭)<input id="name" maxlength="20" placeholder="예: 아빠" required></label>
    <label>일차<select id="day"></select></label>
    <label>장소<select id="place"></select></label>
    <label>제목<input id="title" maxlength="80" placeholder="비워 두어도 됩니다"></label>
