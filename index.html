@@ -9,6 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>
 /* 레이아웃: 상단 요약 -> 지도+일차 선택 -> 방문지 카드 -> 마지막 날 자유시간 */
 :root{--bg:#f3f5f4;--surface:#fff;--ink:#16242b;--muted:#566870;--line:#d6dedd;--accent:#a8233a;--accent-soft:#f6e3e6;--fir:#1d5c49;--fir-soft:#dcebe5;--gold:#9a6a12;--gold-soft:#f6ecd5;--sea:#dfeaf0;--land:#e9eee9;--font:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
@@ -30,7 +32,7 @@ h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}a{color:var(--accent)}
 .no-webgl #scene{display:none!important}
 
 /* 무대: 화면에 고정된 한 장, 스크롤이 장면을 넘긴다 */
-#stagewrap{position:relative;z-index:2;height:660vh;padding:0;margin:0}
+#stagewrap{position:relative;z-index:2;height:100svh;padding:0;margin:0}
 #stagewrap .pin{position:sticky;top:0;height:100svh;overflow:hidden}
 .no-webgl #stagewrap{height:auto}
 .no-webgl #stagewrap .pin{position:relative;height:auto;padding:80px 0 20px}
@@ -97,7 +99,7 @@ h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}a{color:var(--accent)}
 .jfallback b{flex:0 0 96px;color:var(--accent)}
 
 @media (max-width:760px){
-  #stagewrap{height:620vh}
+  #stagewrap{height:100svh}
   .hcopy{top:auto;bottom:auto;padding:0 var(--pad);width:auto;left:0;right:0;
     top:calc(var(--pad) + 6px);transform:none}
   .hcopy h1{font-size:clamp(32px,9vw,42px)}
@@ -148,7 +150,7 @@ h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}a{color:var(--accent)}
    <h2>열한 개의 지점,<br>아홉 개의 날</h2>
   </div>
   <div class="jcard" id="jcard" aria-live="polite"></div>
-  <p class="shint" id="shint">스크롤하면 빛이 경로를 따라갑니다</p>
+  <p class="shint" id="shint">빛이 서울에서 스페인 일주 경로를 따라갑니다</p>
 
   <ol class="jfallback" id="jfallback">
    <li><b>1일차 12/16</b><span>인천 → 바르셀로나 도착 · 호텔</span></li>
@@ -183,6 +185,7 @@ nav.jump .wrap{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;padding-bott
 @media (max-width:600px){nav.jump .wrap{flex-wrap:nowrap;overflow-x:auto}nav.jump a{font-size:13px;padding:5px 10px}}
 nav.jump a{white-space:nowrap;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;padding:7px 14px;border-radius:99px;background:var(--surface);transition:background-color .18s ease,color .18s ease}
 nav.jump a:hover{background:var(--accent);color:var(--bg)}
+nav.jump a.home{background:var(--accent);color:var(--bg)}
 nav.jump a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 section{padding:clamp(72px,10vw,140px) 0 0}
 section>.wrap>h2{font-size:clamp(26px,4vw,42px);font-weight:900;letter-spacing:-.03em}
@@ -206,7 +209,7 @@ section>.wrap>.lead{color:var(--ink);margin:12px 0 24px;max-width:68ch;font-size
 </header>
 
 <nav class="jump" aria-label="바로가기"><div class="wrap">
- <a href="#map">지도·일정</a><a href="#places">방문지 특징</a><a href="#journal">여행일기</a><a href="#lastday">마지막 날 자유시간</a><a href="#shop">쇼핑 가이드(선택)</a><a href="#prep">준비·유의</a><a href="#annex">별첨 하나투어 정보</a>
+ <a class="home" href="./" aria-label="홈으로(처음 화면)">⌂ 홈</a><a href="#map">지도·일정</a><a href="#places">방문지 특징</a><a href="#journal">여행일기</a><a href="#lastday">마지막 날 자유시간</a><a href="#shop">쇼핑 가이드(선택)</a><a href="#prep">준비·유의</a><a href="#annex">별첨 하나투어 정보</a>
 </div></nav>
 
 <style>
@@ -344,6 +347,12 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 .tl h4{margin:0 0 2px;font-size:16px}
 .tl p{margin:0;font-size:15px;color:var(--muted)}
 .tl .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--bg);font-size:13px;font-weight:700;margin-right:6px}
+.bleaf{height:min(70vh,620px);border-radius:12px;background:var(--land);z-index:0}
+.bleaf .leaflet-control-attribution{font-size:11px}
+.bnum{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font:700 14px var(--font);border:2px solid #fff}
+.leaflet-tooltip.blab{background:var(--surface);color:var(--ink);border:0;font:700 13px var(--font);padding:3px 8px;border-radius:999px}
+.leaflet-tooltip.blab.dim{color:var(--muted);font-weight:500}
+.leaflet-tooltip.blab::before{display:none}
 .bmap .water{fill:var(--sea)}
 .bmap .bg{fill:var(--land)}
 .bmap .dot{fill:var(--muted);opacity:.7}
@@ -377,8 +386,9 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
    <div class="card"><ol class="tl" id="tl"></ol></div>
   </div>
   <div>
-   <svg class="map bmap" id="bcnmap" viewBox="0 0 560 700" role="img" aria-label="바르셀로나 중심가 개략 지도"></svg>
-   <p class="maplegend">바르셀로나 중심가 개략도입니다. 거리와 위치는 대략적이니 길 찾기는 지도 앱을 쓰세요.</p>
+   <div id="bcnleaf" class="bleaf" role="region" aria-label="바르셀로나 중심가 지도, 손가락 두 개로 확대·축소"></div>
+   <svg class="map bmap" id="bcnmap" viewBox="0 0 560 700" role="img" aria-label="바르셀로나 중심가 개략 지도" hidden></svg>
+   <p class="maplegend">지도를 확대·축소하고 끌어서 볼 수 있습니다(휴대폰은 두 손가락). 번호는 고른 코스의 순서입니다. 길 찾기는 지도 앱을 쓰세요.</p>
   </div>
  </div>
 
@@ -799,8 +809,23 @@ var BW=560,BH=700,LON0=2.135,LON1=2.205,LAT0=41.347,LAT1=41.427;
 function BXY(lon,lat){return[(lon-LON0)/(LON1-LON0)*BW,(LAT1-lat)/(LAT1-LAT0)*BH]}
 var bsvg=$("bcnmap");
 var SEA=[[2.172,41.347],[2.176,41.362],[2.183,41.370],[2.190,41.376],[2.197,41.384],[2.205,41.395],[2.205,41.347]];
-var cur=0;
+var cur=0,lmap=null,llayer=null;
+/* 확대·축소 지도(Leaflet + OpenStreetMap 타일, 출처 표기 필수). 라이브러리를 못 불러오면 예전 개략도(SVG)로 그린다. */
 function drawB(){
+ if(window.L){if(!lmap){lmap=L.map("bcnleaf",{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:false,zoomSnap:.5});
+   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(lmap);
+   lmap.on("click focus",function(){lmap.scrollWheelZoom.enable()});lmap.on("mouseout blur",function(){lmap.scrollWheelZoom.disable()});
+   llayer=L.layerGroup().addTo(lmap);}
+  llayer.clearLayers();var C=COURSES[cur],used={};C.steps.forEach(function(s){used[s.k]=1});
+  Object.keys(BP).forEach(function(k){if(used[k])return;
+   L.circleMarker([BP[k].lat,BP[k].lon],{radius:5,color:"#8a959a",fillColor:"#8a959a",fillOpacity:.9,weight:1}).bindTooltip(BP[k].n,{permanent:true,direction:"right",className:"blab dim",offset:[6,0]}).addTo(llayer)});
+  var ll=C.steps.map(function(s){return[BP[s.k].lat,BP[s.k].lon]});
+  var acc=getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()||"#a8233a";
+  L.polyline(ll,{color:acc,weight:4,dashArray:"8 6",opacity:.9}).addTo(llayer);
+  C.steps.forEach(function(s,i){L.marker(ll[i],{icon:L.divIcon({className:"",html:'<span class="bnum">'+(i+1)+'</span>',iconSize:[28,28],iconAnchor:[14,14]}),keyboard:false,title:(i+1)+". "+BP[s.k].n}).bindTooltip(BP[s.k].n,{permanent:true,direction:"right",className:"blab",offset:[14,0]}).addTo(llayer)});
+  lmap.fitBounds(L.latLngBounds(ll),{padding:[48,48],maxZoom:16});
+  return}
+ $("bcnleaf").hidden=true;bsvg.hidden=false;
  bsvg.innerHTML="";
  bsvg.appendChild(el("rect",{x:0,y:0,width:BW,height:BH,"class":"bg"}));
  bsvg.appendChild(el("polygon",{"class":"water",points:SEA.map(function(p){var q=BXY(p[0],p[1]);return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ")}));
@@ -853,7 +878,7 @@ function calc(){
 $("tStart").addEventListener("input",calc);$("tEnd").addEventListener("input",calc);
 
 /* ---------- 시작 ---------- */
-setDay(0);tabs();drawTL();drawB();calc();
+setDay(0);tabs();drawTL();if(window.L)drawB();else addEventListener("load",drawB);calc();
 document.querySelectorAll('a[href="#shop"]').forEach(function(a){a.addEventListener("click",function(){$("shopd").open=true})});
 })();
 </script>
@@ -1293,12 +1318,14 @@ function boot(){
 
   /* ---------- 스크롤 ---------- */
   let p = 0, last = 0, onScreen = true;
+  /* 스크롤로 한 단계씩 넘기지 않고 저절로 재생한다: 첫 10초 제목+지구본, 이어서 26초 스페인 경로, 5초 멈춘 뒤 처음부터 */
+  const T_HERO = 10000, T_ROUTE = 26000, T_HOLD = 5000;
+  let tStart = performance.now();
   function target(){
-    const r = wrap.getBoundingClientRect();
-    const pr = pin.getBoundingClientRect();
-    const span = Math.max(1, r.height - pr.height);
-    onScreen = pr.bottom > 0;
-    return clamp(-r.top/span, 0, 1);
+    onScreen = pin.getBoundingClientRect().bottom > 0;
+    let e = performance.now() - tStart;
+    if (e > T_HERO + T_ROUTE + T_HOLD){ tStart = performance.now(); p = 0; e = 0; }
+    return e < T_HERO ? 0.14 * e / T_HERO : Math.min(1, 0.14 + 0.86 * (e - T_HERO) / T_ROUTE);
   }
 
   /* ---------- 프레임 ---------- */
