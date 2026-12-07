@@ -227,6 +227,11 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 .pin.on{fill:var(--accent);stroke:var(--accent)}
 .lbl{font:700 14px var(--font);fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:4px}
 .lbl.dim{fill:var(--muted);font-weight:500}
+.cityhit{cursor:pointer;outline:none}
+.cityhit .hit{fill:transparent}
+.cityhit:hover .pin{stroke:var(--accent)}
+.cityhit:hover .lbl{fill:var(--accent)}
+.cityhit:focus-visible .hit{fill:none;stroke:var(--accent);stroke-width:3}
 .maplegend{font-size:13px;color:var(--muted);margin:8px 2px 0}
 .dayhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .dayhead h3{font-size:20px;font-weight:900}
@@ -241,11 +246,11 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 </style>
 <section id="map"><div class="wrap">
  <h2>지도와 일차별 일정</h2>
- <p class="lead">일차를 누르면 지도의 이동 구간과 그날의 방문지가 바뀝니다. 선은 도시를 직선으로 이은 개략 경로이고, 실제 버스 경로와는 다릅니다.</p>
+ <p class="lead">지도에서 도시를 누르거나 일차를 고르면 그날의 이동 구간과 방문지가 펼쳐집니다. 선은 도시를 직선으로 이은 개략 경로이고, 실제 버스 경로와는 다릅니다.</p>
  <div class="chips" id="daychips" role="group" aria-label="일차 선택"></div>
  <div class="mapgrid">
   <div>
-   <svg class="map" id="spainmap" viewBox="0 0 760 620" role="img" aria-label="스페인 일주 이동 경로 지도"></svg>
+   <svg class="map" id="spainmap" viewBox="0 0 760 620" role="group" aria-label="스페인 일주 이동 경로 지도. 도시를 누르면 그 도시의 일정이 열립니다"></svg>
    <p class="maplegend">붉은 선과 점이 선택한 일차입니다. 바르셀로나는 1일차 도착, 8일차 마지막 날, 중간 숙박지로 세 번 등장합니다.</p>
   </div>
   <div class="card" id="daypanel" aria-live="polite"></div>
@@ -664,9 +669,24 @@ function drawMap(){
  if(sel===0){Object.keys(CITY).forEach(function(k){active[k]=1})}else{DAYS[sel-1].pins.forEach(function(k){active[k]=1})}
  Object.keys(CITY).forEach(function(k){
   var c=CITY[k],q=cityXY(k),on=!!active[k];
-  gPin.appendChild(el("circle",{cx:q[0],cy:q[1],r:on?9:6,"class":"pin"+(on?" on":"")}));
-  gPin.appendChild(el("text",{x:q[0]+c.dx,y:q[1]+c.dy,"class":"lbl"+(on?"":" dim"),"text-anchor":c.a==="end"?"end":"start"},c.n));
+  var days=DAYS.filter(function(D){return D.pins.indexOf(k)>=0}).map(function(D){return D.d});
+  var g=el("g",{"class":"cityhit",role:"button",tabindex:"0","aria-label":c.n+" 일정 보기 ("+days.join(", ")+"일차)"});
+  g.appendChild(el("circle",{cx:q[0],cy:q[1],r:24,"class":"hit"}));
+  g.appendChild(el("circle",{cx:q[0],cy:q[1],r:on?9:6,"class":"pin"+(on?" on":"")}));
+  g.appendChild(el("text",{x:q[0]+c.dx,y:q[1]+c.dy,"class":"lbl"+(on?"":" dim"),"text-anchor":c.a==="end"?"end":"start"},c.n));
+  g.addEventListener("click",function(){cityPick(days)});
+  g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();cityPick(days)}});
+  gPin.appendChild(g);
  });
+}
+/* 도시를 누르면 그 도시가 들어 있는 일차를 연다. 같은 도시를 다시 누르면 다음 일차로 넘어간다(바르셀로나 1→2→7→8일차) */
+function cityPick(days){
+ if(!days.length)return;
+ var i=days.indexOf(state.day);
+ setDay(days[(i+1)%days.length]);
+ if(matchMedia("(max-width:820px)").matches){
+  $("daypanel").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"nearest"});
+ }
 }
 
 /* ---------- 일차 선택 ---------- */
@@ -679,7 +699,7 @@ function panel(){
  var box=$("daypanel");
  if(state.day===0){
   var items=DAYS.map(function(D){return'<li><b>'+D.d+'일차 '+esc(D.date)+'</b> '+esc(D.route)+'</li>'}).join("");
-  box.innerHTML='<div class="dayhead"><h3>전체 일정</h3><span class="date">7박 9일</span></div><div class="route">바르셀로나에서 출발해 바르셀로나로 돌아옵니다</div><ul class="stops">'+items+'</ul><div class="meta"><span>일차를 누르면 그날의 방문지와 숙박지를 볼 수 있습니다.</span></div>';
+  box.innerHTML='<div class="dayhead"><h3>전체 일정</h3><span class="date">7박 9일</span></div><div class="route">바르셀로나에서 출발해 바르셀로나로 돌아옵니다</div><ul class="stops">'+items+'</ul><div class="meta"><span>지도의 도시나 일차를 누르면 그날의 방문지와 숙박지를 볼 수 있습니다. 바르셀로나처럼 여러 번 들르는 도시는 다시 누를 때마다 다음 일차로 넘어갑니다.</span></div>';
   return;
  }
  var D=DAYS[state.day-1];
