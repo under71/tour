@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 3D 웹 트렌드 컨셉 랩 — Awwwards · FWA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600&family=Syne:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ground: #0B101B;
+      --surface: #131B2E;
+      --surface-soft: rgba(19, 27, 46, 0.72);
+      --ink: #EDF2F8;
+      --muted: #9BA8C2;
+      --line: rgba(155, 168, 194, 0.18);
+      --accent: #5EEAD4;
+      --accent-ink: #071917;
+      --display: "Syne", "Noto Sans KR", sans-serif;
+      --body: "Noto Sans KR", "Plus Jakarta Sans", sans-serif;
+      --step-0: clamp(0.95rem, 0.92rem + 0.25vw, 1.0625rem);
+      --step-1: clamp(1.15rem, 1.05rem + 0.5vw, 1.4rem);
+      --step-2: clamp(1.6rem, 1.3rem + 1.4vw, 2.35rem);
+      --step-3: clamp(2.25rem, 1.55rem + 3.2vw, 4.25rem);
+      --space: clamp(1.25rem, 1rem + 2vw, 2.75rem);
+      --radius: 10px;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--ground);
+    }
+
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--body);
+      font-size: var(--step-0);
+      line-height: 1.65;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Full-bleed 3D canvas layer */
+    #scene-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: auto;
+      background: radial-gradient(circle at 72% 38%, rgba(45, 78, 130, 0.28), rgba(11, 16, 27, 0.96) 64%);
+    }
+
+    #scene-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #scene-canvas:active {
+      cursor: grabbing;
+    }
+
+    .page-layer {
+      position: relative;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .page-layer a,
+    .page-layer button,
+    .page-layer section,
+    .page-layer header,
+    .page-layer footer {
+      pointer-events: auto;
+    }
+
+    .container {
+      width: min(1160px, 100% - 2.5rem);
+      margin-inline: auto;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(11, 16, 27, 0.72);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 68px;
+      gap: 1rem;
+    }
+
+    .brand {
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+      padding: 0.6rem 0.9rem;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      border-radius: var(--radius);
+      transition: color 0.2s ease, background-color 0.2s ease;
+    }
+
+    nav a:hover,
+    nav a:focus-visible {
+      color: var(--ink);
+      background: rgba(237, 242, 248, 0.06);
+      outline: none;
+    }
+
+    nav a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Hero */
+    .hero {
+      min-height: calc(100vh - 68px);
+      display: grid;
+      align-items: center;
+      padding-block: clamp(3rem, 6vw, 5.5rem);
+      pointer-events: none;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: var(--space);
+      align-items: end;
+    }
+
+    .hero-copy {
+      pointer-events: auto;
+      max-width: 580px;
+    }
+
+    h1, h2, h3 {
+      font-family: var(--display);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      margin: 0;
+      text-wrap: balance;
+    }
+
+    h1 {
+      font-size: var(--step-3);
+      margin-bottom: 1.25rem;
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: clamp(1rem, 0.96rem + 0.35vw, 1.15rem);
+      max-width: 52ch;
+      margin: 0 0 2rem;
+      text-wrap: pretty;
+    }
+
+    /* Mode switcher */
+    .mode-panel {
+      background: var(--surface-soft);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .mode-heading {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 0 0 0.75rem;
+      font-weight: 500;
+    }
+
+    .mode-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: rgba(11, 16, 27, 0.65);
+      color: var(--ink);
+      font-family: var(--body);
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 0.65rem 1rem;
+      min-height: 44px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .mode-btn:hover {
+      border-color: rgba(94, 234, 212, 0.55);
+    }
+
+    .mode-btn[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .mode-caption {
+      margin: 0.85rem 0 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+      min-height: 2.8em;
+    }
+
+    .interaction-hint {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    /* Stagger reveal for hero only */
+    .reveal {
+      animation: reveal 0.85s var(--ease-out) backwards;
+      animation-delay: calc(var(--i, 0) * 90ms);
+    }
+
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal {
+        animation: none;
+      }
+      html {
+        scroll-behavior: auto;
+      }
+    }
+
+    /* Content sections */
+    .content-band {
+      background: linear-gradient(180deg, rgba(11, 16, 27, 0) 0%, rgba(11, 16, 27, 0.92) 8%, #0B101B 18%);
+      padding-top: clamp(4rem, 7vw, 6.5rem);
+      padding-bottom: clamp(4rem, 7vw, 6rem);
+    }
+
+    section + section {
+      margin-top: clamp(4rem, 7vw, 6rem);
+    }
+
+    .section-head {
+      margin-bottom: 2rem;
+      max-width: 64ch;
+    }
+
+    .section-head h2 {
+      font-size: var(--step-2);
+      margin-bottom: 0.75rem;
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    /* Comparison table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      min-width: 640px;
+    }
+
+    th, td {
+      padding: 1rem 1.15rem;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    thead th {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(11, 16, 27, 0.45);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .site-name {
+      font-weight: 700;
+      color: var(--ink);
+      display: block;
+    }
+
+    .studio-name {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* Techniques grid */
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    .tech-item {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .tech-num {
+      font-family: var(--display);
+      font-size: 0.9rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .tech-item h3 {
+      font-size: var(--step-1);
+      line-height: 1.25;
+    }
+
+    .tech-item p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .tech-why {
+      margin-top: auto;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--line);
+      font-size: 0.88rem;
+      color: var(--ink);
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      background: #080C15;
+      padding-block: 2rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    @media (max-width: 860px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        align-items: start;
+      }
+      .hero {
+        min-height: auto;
+        padding-top: 2.5rem;
+        padding-bottom: 3rem;
+      }
+      .tech-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .container {
+        width: min(1160px, 100% - 1.5rem);
+      }
+      nav a {
+        padding: 0.5rem 0.65rem;
+        font-size: 0.85rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="scene-wrap" aria-hidden="true">
+    <canvas id="scene-canvas"></canvas>
+  </div>
+
+  <div class="page-layer">
+    <header>
+      <div class="container header-inner">
+        <a class="brand" href="#top">AETHER 2026</a>
+        <nav aria-label="주요 섹션">
+          <a href="#trends">수상작 비교</a>
+          <a href="#techniques">적용 기법</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <h1 class="reveal" style="--i: 0">가볍게 움직이고, 빛으로 반응하는 2026 3D 웹</h1>
+            <p class="lead reveal" style="--i: 1">
+              2026년 Awwwards와 FWA 수상작들은 무거운 3D 씬을 나열하는 대신, 단일 히어로 오브젝트의 물리 관성, 커서 리빌 조명, 그리고 WebGPU·GLSL 셰이더로 즉각적인 촉각 경험을 만듭니다.
+            </p>
+
+            <div class="mode-panel reveal" style="--i: 2">
+              <p class="mode-heading">라이브 셰이더 · 머티리얼 전환</p>
+              <div class="mode-buttons" role="group" aria-label="3D 렌더링 모드 선택">
+                <button type="button" class="mode-btn" data-mode="glass" aria-pressed="true">물리 관성 · 굴절</button>
+                <button type="button" class="mode-btn" data-mode="reveal" aria-pressed="false">커서 리빌 조명</button>
+                <button type="button" class="mode-btn" data-mode="shader" aria-pressed="false">GLSL 셰이더 웨이브</button>
+              </div>
+              <p class="mode-caption" id="mode-caption">
+                Oryzo·Igloo 계열의 물리 머티리얼과 감쇠 관성입니다. 캔버스를 드래그하면 무게감 있게 회전하고 서서히 멈춥니다.
+              </p>
+            </div>
+
+            <p class="interaction-hint reveal" style="--i: 3">
+              화면을 드래그해 모놀리스를 회전시키고, 마우스를 움직이거나 아래로 스크롤해 Z축 카메라 이동을 확인해 보세요.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div class="content-band">
+        <div class="container">
+          <section id="trends" aria-labelledby="trends-title">
+            <div class="section-head">
+              <h2 id="trends-title">2026 Awwwards · FWA 주요 3D 사례</h2>
+              <p>
+                최근 1년간 주목받은 수상작 4편에서 공통으로 나타나는 방향은 명확합니다. 초기 로딩을 해치지 않으면서도, 사용자의 미세한 입력(스크롤·커서·드래그)에 물리적으로 반응하는 설계입니다.
+              </p>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">프로젝트 / 스튜디오</th>
+                    <th scope="col">수상 이력</th>
+                    <th scope="col">핵심 3D 기법</th>
+                    <th scope="col">설계 의도</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      <span class="site-name">Oryzo</span>
+                      <span class="studio-name">Lusion</span>
+                    </td>
+                    <td>Awwwards SOTM (2026.04) · Developer Award</td>
+                    <td>단일 히어로 오브젝트 물리 관성, Z축 깊이 스크롤</td>
+                    <td>2D 레이어 슬라이딩 대신 실제 공간감과 무게감을 전달</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <span class="site-name">IVRESS</span>
+                      <span class="studio-name">Utsubo</span>
+                    </td>
+                    <td>FWA SOTM (2026.05) · CSSDA</td>
+                    <td>WebGPURenderer + WebGL 폴백, TSL 통합 셰이더</td>
+                    <td>단일 코드베이스로 차세대 그래픽과 호환성을 동시에 확보</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <span class="site-name">Hubtown</span>
+                      <span class="studio-name">Unseen Studio</span>
+                    </td>
+                    <td>Awwwards SOTD (2026.06)</td>
+                    <td>어두운 반사 지형 위 3D 모놀리스, 커서 리빌 조명</td>
+                    <td>커서 이동만으로 지오메트리와 빛의 디테일을 탐색하게 유도</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <span class="site-name">Cartier Watches &amp; Wonders</span>
+                      <span class="studio-name">Immersive Garden</span>
+                    </td>
+                    <td>Awwwards SOTD (2026) · CSSDA</td>
+                    <td>GLSL 커스텀 셰이더, 스크롤 기반 3D 공간 전환</td>
+                    <td>브랜드 스토리를 6개의 독립된 3D 공간으로 자연스럽게 연결</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="techniques" aria-labelledby="techniques-title">
+            <div class="section-head">
+              <h2 id="techniques-title">이 페이지에 적용한 3가지 기법과 이유</h2>
+              <p>
+                위 사례에서 검증된 기법 중 외부 무거운 모델 파일 없이 단일 HTML에서 60fps로 안정적으로 구동되는 세 가지를 조합했습니다.
+              </p>
+            </div>
+
+            <div class="tech-grid">
+              <article class="tech-item">
+                <span class="tech-num">01</span>
+                <h3>감쇠 물리 관성과 Z축 스크롤</h3>
+                <p>
+                  드래그 입력을 각속도(velocity)로 누적하고 매 프레임 감쇠(damping)를 적용했습니다. 페이지 스크롤은 카메라의 Z축 위치와 시야각에 부드럽게 보간(lerp)됩니다.
+                </p>
+                <div class="tech-why">
+                  <strong>채택 이유:</strong> 오브젝트가 즉시 멈추지 않고 무게감 있게 반응해야 사용자가 3D 공간을 실제 물체처럼 인식합니다.
+                </div>
+              </article>
+
+              <article class="tech-item">
+                <span class="tech-num">02</span>
+                <h3>커서 리빌 포인트 라이트</h3>
+                <p>
+                  마우스 좌표를 3D 공간의 광원 위치로 실시간 투영해 모놀리스 표면의 스페큘러 반사와 와이어프레임 윤곽을 드러냅니다.
+                </p>
+                <div class="tech-why">
+                  <strong>채택 이유:</strong> 클릭을 강요하지 않아도 포인터를 움직이는 순간 화면이 살아 있다는 피드백을 즉시 줄 수 있습니다.
+                </div>
+              </article>
+
+              <article class="tech-item">
+                <span class="tech-num">03</span>
+                <h3>절차적 GLSL 프레넬 · 변위 셰이더</h3>
+                <p>
+                  외부 텍스처나 대형 glTF 대신 버텍스·프래그먼트 셰이더로 표면 파동과 가장자리 프레넬 발광을 GPU에서 직접 계산합니다.
+                </p>
+                <div class="tech-why">
+                  <strong>채택 이유:</strong> 초기 다운로드 용량을 최소화하면서도 모바일과 데스크톱 모두에서 선명한 광학 질감을 유지할 수 있습니다.
+                </div>
+              </article>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="container footer-inner">
+        <span>AETHER 2026 — 3D Web Trend Concept Lab</span>
+        <span>Three.js WebGL · Custom GLSL · Responsive 60fps</span>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+    const canvas = document.getElementById('scene-canvas');
+    const modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
+    const modeCaption = document.getElementById('mode-caption');
+
+    const CAPTIONS = {
+      glass: 'Oryzo·Igloo 계열의 물리 머티리얼과 감쇠 관성입니다. 캔버스를 드래그하면 무게감 있게 회전하고 서서히 멈춥니다.',
+      reveal: 'Hubtown 스타일의 커서 리빌 조명입니다. 마우스를 움직이면 어두운 모놀리스의 구조와 반사광이 따라 드러납니다.',
+      shader: 'Cartier·IVRESS 계열의 커스텀 GLSL 셰이더입니다. GPU에서 실시간 표면 파동과 프레넬 광택을 계산합니다.'
+    };
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    } catch (err) {
+      renderer = null;
+    }
+
+    if (renderer) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x0B101B, 0.085);
+
+      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 0.2, 6.2);
+
+      // Lighting
+      const ambient = new THREE.AmbientLight(0x8CA6DB, 0.65);
+      scene.add(ambient);
+
+      const keyLight = new THREE.DirectionalLight(0xEDF2F8, 1.8);
+      keyLight.position.set(4, 5, 4);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x5EEAD4, 1.4);
+      rimLight.position.set(-5, -2, -3);
+      scene.add(rimLight);
+
+      const cursorLight = new THREE.PointLight(0x5EEAD4, 4.5, 11, 1.5);
+      cursorLight.position.set(2.2, 1.0, 2.8);
+      scene.add(cursorLight);
+
+      // Group positioned on the right for desktop editorial balance
+      const rig = new THREE.Group();
+      scene.add(rig);
+
+      const updateRigLayout = () => {
+        if (window.innerWidth > 860) {
+          rig.position.set(1.75, 0.05, 0);
+          rig.scale.setScalar(1.0);
+        } else {
+          rig.position.set(0, 0.55, -0.8);
+          rig.scale.setScalar(0.78);
+        }
+      };
+      updateRigLayout();
+
+      // Core geometry: sculpted icosahedron monolith
+      const coreGeo = new THREE.IcosahedronGeometry(1.38, 4);
+
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0x1E3254,
+        metalness: 0.18,
+        roughness: 0.12,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
+        iridescence: 0.85,
+        iridescenceIOR: 1.35,
+        reflectivity: 0.95
+      });
+
+      const revealMat = new THREE.MeshStandardMaterial({
+        color: 0x0F172A,
+        metalness: 0.85,
+        roughness: 0.22,
+        flatShading: true
+      });
+
+      const shaderUniforms = {
+        uTime: { value: 0 },
+        uMouse: { value: new THREE.Vector2(0, 0) },
+        uAccent: { value: new THREE.Color(0x5EEAD4) },
+        uBase: { value: new THREE.Color(0x162442) }
+      };
+
+      const shaderMat = new THREE.ShaderMaterial({
+        uniforms: shaderUniforms,
+        vertexShader: `
+          uniform float uTime;
+          uniform vec2 uMouse;
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          varying float vWave;
+
+          void main() {
+            vNormal = normalize(normalMatrix * normal);
+            float wave = sin(position.x * 2.6 + uTime * 1.4) * cos(position.y * 2.4 + uTime * 1.1) * 0.11;
+            wave += sin(position.z * 3.0 - uTime * 1.6 + uMouse.x * 2.0) * 0.05;
+            vWave = wave;
+            vec3 displaced = position + normal * wave;
+            vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
+            vViewPos = -mvPosition.xyz;
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uAccent;
+          uniform vec3 uBase;
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          varying float vWave;
+
+          void main() {
+            vec3 viewDir = normalize(vViewPos);
+            float fresnel = pow(1.0 - max(dot(normalize(vNormal), viewDir), 0.0), 2.6);
+            vec3 color = mix(uBase, uAccent, fresnel * 0.9 + clamp(vWave * 2.8, 0.0, 0.35));
+            gl_FragColor = vec4(color, 1.0);
+          }
+        `
+      });
+
+      const coreMesh = new THREE.Mesh(coreGeo, glassMat);
+      rig.add(coreMesh);
+
+      // Architectural wireframe shell (highlighted in reveal mode)
+      const wireGeo = new THREE.IcosahedronGeometry(1.52, 2);
+      const wireMat = new THREE.MeshBasicMaterial({
+        color: 0x5EEAD4,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.14
+      });
+      const wireMesh = new THREE.Mesh(wireGeo, wireMat);
+      rig.add(wireMesh);
+
+      // Orbital ring
+      const ringGeo = new THREE.TorusGeometry(2.15, 0.014, 16, 120);
+      const ringMat = new THREE.MeshStandardMaterial({
+        color: 0x9BA8C2,
+        metalness: 0.8,
+        roughness: 0.25
+      });
+      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+      ringMesh.rotation.x = Math.PI * 0.36;
+      ringMesh.rotation.y = -0.25;
+      rig.add(ringMesh);
+
+      // Subtle spatial grid particles
+      const count = 180;
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const radius = 2.6 + Math.random() * 4.5;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        pos[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+        pos[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+        pos[i * 3 + 2] = radius * Math.cos(phi);
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const pMat = new THREE.PointsMaterial({
+        color: 0x9BA8C2,
+        size: 0.032,
+        transparent: true,
+        opacity: 0.55
+      });
+      const points = new THREE.Points(pGeo, pMat);
+      rig.add(points);
+
+      // Mode switching
+      let activeMode = 'glass';
+      const setMode = (mode) => {
+        activeMode = mode;
+        modeButtons.forEach((btn) => {
+          btn.setAttribute('aria-pressed', btn.dataset.mode === mode ? 'true' : 'false');
+        });
+        modeCaption.textContent = CAPTIONS[mode];
+
+        if (mode === 'glass') {
+          coreMesh.material = glassMat;
+          wireMat.opacity = 0.14;
+          cursorLight.intensity = 4.5;
+        } else if (mode === 'reveal') {
+          coreMesh.material = revealMat;
+          wireMat.opacity = 0.38;
+          cursorLight.intensity = 9.5;
+        } else {
+          coreMesh.material = shaderMat;
+          wireMat.opacity = 0.08;
+          cursorLight.intensity = 3.2;
+        }
+      };
+
+      modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+      });
+
+      // Pointer inertia & cursor reveal state
+      let isDragging = false;
+      let prevX = 0;
+      let prevY = 0;
+      let velX = 0;
+      let velY = 0;
+      const pointer = { x: 0.25, y: 0.1 };
+
+      window.addEventListener('pointermove', (e) => {
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+        if (isDragging) {
+          const dx = e.clientX - prevX;
+          const dy = e.clientY - prevY;
+          velY = dx * 0.0045;
+          velX = dy * 0.0045;
+          prevX = e.clientX;
+          prevY = e.clientY;
+        }
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+
+      window.addEventListener('pointerup', () => {
+        isDragging = false;
+      });
+
+      // Scroll-driven Z-axis camera depth
+      let scrollProgress = 0;
+      const updateScroll = () => {
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        scrollProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      };
+      window.addEventListener('scroll', updateScroll, { passive: true });
+      updateScroll();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        updateRigLayout();
+      });
+
+      const clock = new THREE.Clock();
+      const animate = () => {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        shaderUniforms.uTime.value = reducedMotion ? 0 : t;
+        shaderUniforms.uMouse.value.set(pointer.x, pointer.y);
+
+        // Physics inertia decay
+        if (!reducedMotion) {
+          coreMesh.rotation.y += 0.003 + velY;
+          coreMesh.rotation.x += 0.0012 + velX;
+          wireMesh.rotation.y -= 0.0018 - velY * 0.6;
+          wireMesh.rotation.x += velX * 0.6;
+          ringMesh.rotation.z = t * 0.14;
+          points.rotation.y = t * 0.04;
+        }
+        velX *= 0.94;
+        velY *= 0.94;
+
+        // Cursor-tracking reveal light
+        const targetLX = rig.position.x + pointer.x * 2.8;
+        const targetLY = rig.position.y + pointer.y * 2.2;
+        cursorLight.position.x += (targetLX - cursorLight.position.x) * 0.1;
+        cursorLight.position.y += (targetLY - cursorLight.position.y) * 0.1;
+
+        // Z-axis scroll choreography
+        const targetZ = 6.2 - scrollProgress * 1.9;
+        const targetY = 0.2 - scrollProgress * 0.9;
+        camera.position.z += (targetZ - camera.position.z) * 0.07;
+        camera.position.y += (targetY - camera.position.y) * 0.07;
+        camera.lookAt(rig.position.x * 0.45, rig.position.y - scrollProgress * 0.35, 0);
+
+        renderer.render(scene, camera);
+      };
+
+      animate();
+    } else {
+      modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          modeButtons.forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+          modeCaption.textContent = CAPTIONS[btn.dataset.mode];
+        });
+      });
+    }
+  </script>
+</body>
+</html>

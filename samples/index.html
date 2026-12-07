@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D 웹 샘플 모음 | 로뎀시스템</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{--bg:#08070c;--card:#12111a;--line:#26232f;--ink:#efe6d8;--muted:#9a93a6;--accent:#ff9a3c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:64px 24px 96px}
+  .eyebrow{font-size:12px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase;margin:0 0 18px}
+  h1{font-size:clamp(28px,4vw,44px);line-height:1.2;margin:0 0 14px;letter-spacing:-.02em}
+  .lead{color:var(--muted);font-size:15px;line-height:1.7;margin:0 0 48px;max-width:640px}
+  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+  a.card{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 24px 22px;transition:.2s ease}
+  a.card:hover{border-color:var(--accent);transform:translateY(-3px)}
+  .num{font-size:12px;letter-spacing:.18em;color:var(--accent);margin-bottom:14px}
+  .name{font-size:20px;font-weight:700;margin:0 0 8px;letter-spacing:-.01em}
+  .desc{font-size:13.5px;line-height:1.65;color:var(--muted);margin:0 0 18px}
+  .tag{display:inline-block;font-size:11px;letter-spacing:.1em;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+  .back{margin:56px 0 0}
+  .back a{color:var(--accent);text-decoration:none;font-size:14px}
+  footer{margin-top:64px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Internal review — 2026</p>
+  <h1>3D 웹 샘플 모음</h1>
+  <p class="lead">같은 요청을 네 갈래로 만든 결과입니다. 각 페이지는 바로 열립니다(Three.js·폰트는 CDN에서 불러오므로 인터넷 필요). 실제 적용본은 맨 아래 스페인 여행 v4입니다.</p>
+  <div class="grid">
+    <a class="card" href="./gpt-yeoun.html">
+      <div class="num">01 — GPT</div>
+      <h2 class="name">여운</h2>
+      <p class="desc">가상의 리스닝 오브제 브랜드 소개. 큰 명조 헤드라인과 보랏빛 조형물, 카피 중심. <b>완전 자립형</b>이라 오프라인에서도 3D가 돕니다.</p>
+      <span class="tag">BRAND INTRO</span>
+    </a>
+    <a class="card" href="./gemini-trends.html">
+      <div class="num">02 — GEMINI</div>
+      <h2 class="name">2026 3D 웹 트렌드</h2>
+      <p class="desc">수상 사례로 본 2026년 3D 기법 조사 + 컨셉 페이지. 물리 관성·커서 리빌·GLSL 셰이더를 버튼으로 바꿔 비교합니다.</p>
+      <span class="tag">RESEARCH + CONCEPT</span>
+    </a>
+    <a class="card" href="./claude-east.html">
+      <div class="num">03 — CLAUDE</div>
+      <h2 class="name">동쪽으로</h2>
+      <p class="desc">리스본에서 교토로 가는 5개 도시 시네마틱 3D 여행 경로. 이번 작업의 기준이 된 '3번째 형태'입니다.</p>
+      <span class="tag">CINEMATIC 3D ROUTE</span>
+    </a>
+    <a class="card" href="./spark-aurora.html">
+      <div class="num">04 — SPARK</div>
+      <h2 class="name">AURORA ROUTE</h2>
+      <p class="desc">점으로 그린 지구본과 오로라 셰이더 위를 서울→교토→다낭→이스탄불→레이캬비크로 따라가는 3D 쇼케이스.</p>
+      <span class="tag">INTERACTIVE SHOWCASE</span>
+    </a>
+    <a class="card" href="../" style="border-color:var(--accent)">
+      <div class="num">LIVE — TOUR.LUPA.KR</div>
+      <h2 class="name">¡Hola España! v4</h2>
+      <p class="desc">위 기법을 실제 스페인 여행 사이트에 적용한 결과. 점묘 이베리아 반도 위로 5개 도시를 스크롤 비행합니다.</p>
+      <span class="tag">PRODUCTION</span>
+    </a>
+  </div>
+  <p class="back"><a href="../">← 스페인 여행 사이트로</a></p>
+  <footer>© 2026 로뎀시스템 · 검토용 페이지입니다.</footer>
+</div>
+</body>
+</html>

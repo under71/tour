@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>해가 지는 곳에서 해가 뜨는 곳까지 — 리스본에서 교토까지</title>
+<meta name="description" content="리스본에서 교토까지, 다섯 도시를 잇는 동쪽으로의 여행. 스크롤을 내리면 지구 위의 경로를 따라갑니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ground: #0b1322;      /* 새벽 전의 남색 */
+  --ground-2: #13203a;
+  --ink: #edf0f4;
+  --muted: #a3afc0;       /* ground 대비 약 8:1 */
+  --line: rgba(163, 175, 192, 0.22);
+  --accent: #ffb547;      /* 해 뜨는 쪽의 호박색 */
+  --display: "Gowun Batang", "Nanum Myeongjo", "AppleMyungjo", serif;
+  --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --step--1: clamp(0.82rem, 0.8rem + 0.1vw, 0.9rem);
+  --step-0: clamp(1rem, 0.95rem + 0.25vw, 1.1rem);
+  --step-2: clamp(1.9rem, 1.4rem + 2.2vw, 3.2rem);
+  --step-3: clamp(2.4rem, 1.5rem + 4vw, 5.2rem);
+  --space: clamp(1.25rem, 0.8rem + 2vw, 3rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--ground); color: var(--ink);
+  font: var(--step-0)/1.7 var(--body);
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+#scene {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh;
+  display: block; z-index: 0; touch-action: pan-y;
+  background: radial-gradient(120% 90% at 70% 40%, var(--ground-2) 0%, var(--ground) 60%);
+}
+.veil {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, rgba(11,19,34,0.86) 0%, rgba(11,19,34,0.45) 34%, rgba(11,19,34,0) 55%);
+}
+header.brand {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 5;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: calc(env(safe-area-inset-top) + 18px) var(--space) 18px;
+  font-size: var(--step--1); color: var(--muted); pointer-events: none;
+}
+header.brand strong { font-family: var(--display); font-weight: 700; color: var(--ink); font-size: 1.05rem; letter-spacing: -0.01em; }
+#legmeter { font-variant-numeric: tabular-nums; }
+#legmeter b { color: var(--accent); font-weight: 600; }
+
+nav.rail {
+  position: fixed; right: max(14px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%);
+  z-index: 5; display: flex; flex-direction: column; gap: 4px;
+}
+nav.rail a {
+  display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+  min-height: 44px; min-width: 44px; padding: 0 6px;
+  color: var(--muted); text-decoration: none; font-size: var(--step--1);
+}
+nav.rail a span.lbl { opacity: 0; transform: translateX(6px); transition: opacity .3s, transform .3s var(--ease-out); }
+nav.rail a:hover span.lbl, nav.rail a:focus-visible span.lbl, nav.rail a.on span.lbl { opacity: 1; transform: none; }
+nav.rail a i {
+  width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--muted); display: block;
+  transition: background .3s, border-color .3s, transform .3s var(--ease-out);
+}
+nav.rail a.on { color: var(--ink); }
+nav.rail a.on i { background: var(--accent); border-color: var(--accent); transform: scale(1.35); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+main { position: relative; z-index: 2; }
+section.chap {
+  min-height: 100vh; min-height: 100svh;
+  display: grid; align-content: center;
+  padding: 18vh var(--space);
+}
+.panel { max-width: 30rem; }
+.num {
+  font-family: var(--display); color: var(--accent); font-size: 1.05rem;
+  display: flex; align-items: baseline; gap: 12px; margin-bottom: 0.6rem;
+}
+.num small { font-family: var(--body); color: var(--muted); font-size: var(--step--1); }
+h1, h2 {
+  font-family: var(--display); font-weight: 700; margin: 0 0 1rem;
+  letter-spacing: -0.03em; line-height: 1.12; word-break: keep-all; text-wrap: balance;
+}
+h1 { font-size: var(--step-3); }
+h2 { font-size: var(--step-2); }
+p { margin: 0 0 1rem; color: var(--muted); max-width: 34ch; word-break: keep-all; text-wrap: pretty; }
+p.lead { color: var(--ink); font-size: 1.12em; max-width: 30ch; }
+dl.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; margin: 1.4rem 0 0; font-size: var(--step--1); }
+dl.facts dt { color: var(--muted); }
+dl.facts dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hint { margin-top: 2.4rem; font-size: var(--step--1); color: var(--muted); display: flex; align-items: center; gap: 10px; }
+.hint::before { content: ""; width: 1px; height: 34px; background: linear-gradient(var(--accent), transparent); animation: drip 2.2s var(--ease-out) infinite; }
+@keyframes drip { 0% { transform: scaleY(0); transform-origin: top; } 60% { transform: scaleY(1); transform-origin: top; } 100% { transform: scaleY(1); opacity: 0; } }
+
+.intro h1 .rev { display: block; animation: reveal 1.1s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 120ms + 200ms); }
+@keyframes reveal { from { opacity: 0; transform: translateY(22px); } }
+@media (prefers-reduced-motion: reduce) { .intro h1 .rev, .hint::before { animation: none; } }
+
+.outro table { border-collapse: collapse; margin-top: 1.2rem; font-size: var(--step--1); font-variant-numeric: tabular-nums; width: 100%; max-width: 26rem; }
+.outro td { padding: 7px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
+.outro td:last-child { text-align: right; color: var(--ink); }
+.outro tr.total td { color: var(--ink); border-bottom: 0; padding-top: 12px; }
+.outro tr.total td:last-child { color: var(--accent); font-weight: 600; }
+.back { display: inline-flex; align-items: center; min-height: 44px; margin-top: 1.6rem; color: var(--accent); text-decoration: none; border-bottom: 1px solid currentColor; }
+
+footer { position: relative; z-index: 2; padding: 0 var(--space) calc(28px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 0.78rem; }
+
+#fallback { display: none; position: fixed; inset: auto var(--space) 24px; z-index: 6; color: var(--muted); font-size: var(--step--1); }
+.no-webgl #fallback { display: block; }
+
+@media (max-width: 768px) {
+  .veil { background: linear-gradient(0deg, rgba(11,19,34,0.94) 0%, rgba(11,19,34,0.7) 38%, rgba(11,19,34,0) 62%); }
+  section.chap { align-content: end; padding: 52vh 22px 9vh; }
+  section.intro { align-content: end; }
+  nav.rail { right: 4px; }
+  nav.rail a { min-width: 36px; }
+  nav.rail a span.lbl { display: none; }
+  p { max-width: none; }
+  header.brand { padding-left: 22px; padding-right: 22px; }
+}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="veil"></div>
+
+<header class="brand">
+  <strong>동쪽으로</strong>
+  <span id="legmeter" aria-live="off">지금까지 <b id="km">0</b> km</span>
+</header>
+
+<nav class="rail" aria-label="여행지 바로가기">
+  <a href="#start" data-i="0"><span class="lbl">출발</span><i></i></a>
+  <a href="#lisbon" data-i="1"><span class="lbl">리스본</span><i></i></a>
+  <a href="#marrakech" data-i="2"><span class="lbl">마라케시</span><i></i></a>
+  <a href="#istanbul" data-i="3"><span class="lbl">이스탄불</span><i></i></a>
+  <a href="#kathmandu" data-i="4"><span class="lbl">카트만두</span><i></i></a>
+  <a href="#kyoto" data-i="5"><span class="lbl">교토</span><i></i></a>
+  <a href="#end" data-i="6"><span class="lbl">돌아보기</span><i></i></a>
+</nav>
+
+<main>
+  <section class="chap intro" id="start">
+    <div class="panel">
+      <h1><span class="rev" style="--i:0">해가 지는 곳에서</span><span class="rev" style="--i:1">해가 뜨는 곳까지</span></h1>
+      <p class="lead">유라시아 서쪽 끝 리스본에서 출발해, 해를 마주 보며 동쪽으로 다섯 도시를 지납니다.</p>
+      <p>스크롤을 내리면 지구 위에 경로가 그려집니다.</p>
+      <div class="hint">아래로</div>
+    </div>
+  </section>
+
+  <section class="chap" id="lisbon">
+    <div class="panel">
+      <div class="num">01 <small>포르투갈</small></div>
+      <h2>리스본</h2>
+      <p class="lead">대서양을 등지고 서는 곳. 여기서부터 모든 방향이 동쪽입니다.</p>
+      <p>일곱 언덕 사이를 노란 28번 트램이 오르내리고, 저녁이면 알파마의 좁은 골목에서 파두가 흘러나옵니다.</p>
+      <dl class="facts"><dt>좌표</dt><dd data-coord="0"></dd><dt>다음까지</dt><dd data-leg="0"></dd></dl>
+    </div>
+  </section>
+
+  <section class="chap" id="marrakech">
+    <div class="panel">
+      <div class="num">02 <small>모로코</small></div>
+      <h2>마라케시</h2>
+      <p class="lead">지브롤터를 건너 남쪽으로 잠시 내려가면, 붉은 흙벽의 도시가 나옵니다.</p>
+      <p>해가 지면 제마 엘프나 광장에 노점의 연기가 오르고, 멀리 아틀라스 산맥이 마지막 빛을 받습니다.</p>
+      <dl class="facts"><dt>좌표</dt><dd data-coord="1"></dd><dt>다음까지</dt><dd data-leg="1"></dd></dl>
+    </div>
+  </section>
+
+  <section class="chap" id="istanbul">
+    <div class="panel">
+      <div class="num">03 <small>튀르키예</small></div>
+      <h2>이스탄불</h2>
+      <p class="lead">보스포루스 해협 하나를 사이에 두고 유럽과 아시아가 마주 봅니다.</p>
+      <p>페리를 타고 해협을 건너는 20분 동안, 여행은 공식적으로 아시아에 들어섭니다.</p>
+      <dl class="facts"><dt>좌표</dt><dd data-coord="2"></dd><dt>다음까지</dt><dd data-leg="2"></dd></dl>
+    </div>
+  </section>
+
+  <section class="chap" id="kathmandu">
+    <div class="panel">
+      <div class="num">04 <small>네팔</small></div>
+      <h2>카트만두</h2>
+      <p class="lead">가장 긴 구간을 날아와 해발 1,400미터의 분지에 내립니다.</p>
+      <p>맑은 아침이면 북쪽 지평선에 히말라야의 설선이 보이고, 사원의 기도 깃발이 바람에 흔들립니다.</p>
+      <dl class="facts"><dt>좌표</dt><dd data-coord="3"></dd><dt>다음까지</dt><dd data-leg="3"></dd></dl>
+    </div>
+  </section>
+
+  <section class="chap" id="kyoto">
+    <div class="panel">
+      <div class="num">05 <small>일본</small></div>
+      <h2>교토</h2>
+      <p class="lead">천 년 넘게 수도였던 도시에서 여행을 마칩니다. 해는 이제 등 뒤가 아니라 눈앞에서 뜹니다.</p>
+      <p>이른 아침의 후시미 이나리, 수천 개의 붉은 도리이 사이로 첫 햇살이 들어옵니다.</p>
+      <dl class="facts"><dt>좌표</dt><dd data-coord="4"></dd><dt>도착</dt><dd>여정의 끝</dd></dl>
+    </div>
+  </section>
+
+  <section class="chap outro" id="end">
+    <div class="panel">
+      <h2>한 장의 선으로 보면</h2>
+      <p>다섯 도시, 네 번의 이동. 지도 위에서는 짧은 호 몇 개지만, 경도로는 지구의 사분의 일을 훌쩍 넘습니다.</p>
+      <table aria-label="구간별 대권 거리">
+        <tbody id="legtable"></tbody>
+      </table>
+      <a class="back" href="#start">처음으로 돌아가기</a>
+    </div>
+  </section>
+</main>
+
+<footer>거리는 두 도시 사이의 대권(최단 경로) 거리로 계산했습니다. 지형 데이터: Natural Earth 1:110m.</footer>
+<p id="fallback">이 브라우저에서 WebGL을 쓸 수 없어 3D 지구본 없이 글만 보여 드립니다.</p>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "topojson-client": "https://cdn.jsdelivr.net/npm/topojson-client@3/+esm"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* ---------- 데이터 ---------- */
+const STOPS = [
+  { name: '리스본',   lat: 38.7223, lon: -9.1393 },
+  { name: '마라케시', lat: 31.6295, lon: -7.9811 },
+  { name: '이스탄불', lat: 41.0082, lon: 28.9784 },
+  { name: '카트만두', lat: 27.7172, lon: 85.3240 },
+  { name: '교토',     lat: 35.0116, lon: 135.7681 },
+];
+const R = 1;
+const toRad = d => d * Math.PI / 180;
+function llToVec(lat, lon, r = R) {
+  const phi = toRad(90 - lat), th = toRad(lon + 180);
+  return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th));
+}
+function haversine(a, b) {
+  const dLat = toRad(b.lat - a.lat), dLon = toRad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371.0088 * Math.asin(Math.sqrt(h));
+}
+const LEGS = STOPS.slice(0, -1).map((s, i) => haversine(s, STOPS[i + 1]));
+const TOTAL = LEGS.reduce((a, b) => a + b, 0);
+const fmt = n => Math.round(n).toLocaleString('ko-KR');
+
+/* 본문 숫자 채우기 (WebGL과 무관) */
+document.querySelectorAll('[data-coord]').forEach(el => {
+  const s = STOPS[+el.dataset.coord];
+  el.textContent = `${Math.abs(s.lat).toFixed(2)}°${s.lat >= 0 ? 'N' : 'S'}, ${Math.abs(s.lon).toFixed(2)}°${s.lon >= 0 ? 'E' : 'W'}`;
+});
+document.querySelectorAll('[data-leg]').forEach(el => { el.textContent = `${fmt(LEGS[+el.dataset.leg])} km`; });
+document.getElementById('legtable').innerHTML =
+  LEGS.map((d, i) => `<tr><td>${STOPS[i].name} → ${STOPS[i + 1].name}</td><td>${fmt(d)} km</td></tr>`).join('') +
+  `<tr class="total"><td>합계</td><td>${fmt(TOTAL)} km</td></tr>`;
+
+/* ---------- 스크롤 → 진행도 ---------- */
+const chapters = [...document.querySelectorAll('section.chap')];
+const railLinks = [...document.querySelectorAll('nav.rail a')];
+const kmEl = document.getElementById('km');
+let lastActive = -1;
+let chapTops = [];
+function measure() {
+  const maxY = document.documentElement.scrollHeight - innerHeight;
+  chapTops = chapters.map(c => Math.max(0, Math.min(maxY, c.offsetTop + c.offsetHeight / 2 - innerHeight / 2)));
+  for (let i = 1; i < chapTops.length; i++) if (chapTops[i] <= chapTops[i - 1]) chapTops[i] = chapTops[i - 1] + 1;
+}
+function scrollProgress() {
+  const y = scrollY;
+  if (y <= chapTops[0]) return 0;
+  for (let i = 0; i < chapTops.length - 1; i++) {
+    if (y < chapTops[i + 1]) return i + (y - chapTops[i]) / (chapTops[i + 1] - chapTops[i]);
+  }
+  return chapTops.length - 1;
+}
+measure();
+addEventListener('load', measure);
+
+/* ---------- WebGL ---------- */
+const canvas = document.getElementById('scene');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+} catch (e) { renderer = null; }
+if (!renderer || !renderer.getContext()) {
+  document.documentElement.classList.add('no-webgl');
+  canvas.remove();
+  const tick = () => { updateHud(scrollProgress()); requestAnimationFrame(tick); };
+  tick();
+  throw new Error('WebGL unavailable');
+}
+
+const isMobile = matchMedia('(max-width: 768px)').matches || matchMedia('(pointer: coarse)').matches;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.75 : 2));
+renderer.setClearColor(0x000000, 0);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+const globe = new THREE.Group();
+scene.add(globe);
+
+const ACCENT = new THREE.Color('#ffb547');
+
+/* 바다 구체: 아주 어두운 남색 + 가장자리 프레넬 */
+const ocean = new THREE.Mesh(
+  new THREE.SphereGeometry(R * 0.995, 96, 64),
+  new THREE.ShaderMaterial({
+    uniforms: { uSun: { value: new THREE.Vector3() } },
+    vertexShader: `varying vec3 vN; varying vec3 vW;
+      void main(){ vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform vec3 uSun; varying vec3 vN; varying vec3 vW;
+      void main(){
+        vec3 V = normalize(cameraPosition - vW);
+        float fres = pow(1. - max(dot(vN, V), 0.), 3.);
+        float day = smoothstep(-0.25, 0.6, dot(vN, normalize(uSun)));
+        vec3 night = vec3(0.035,0.06,0.11); vec3 dayc = vec3(0.07,0.12,0.21);
+        vec3 c = mix(night, dayc, day) + vec3(0.25,0.42,0.7)*fres*0.55;
+        gl_FragColor = vec4(c, 1.);
+      }`
+  })
+);
+globe.add(ocean);
+
+/* 대기 광륜 */
+const atmo = new THREE.Mesh(
+  new THREE.SphereGeometry(R * 1.18, 64, 48),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec3 vN; varying vec3 vW; void main(){ vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `varying vec3 vN; varying vec3 vW;
+      void main(){ vec3 V=normalize(cameraPosition-vW); float d = dot(vN, V); float a = pow(smoothstep(0.0, 0.62, d), 2.2) * 0.55;
+        gl_FragColor = vec4(vec3(0.36,0.58,0.95)*a, a); }`
+  })
+);
+scene.add(atmo);
+
+/* 별 */
+{
+  const n = isMobile ? 900 : 1800, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const v = new THREE.Vector3().randomDirection().multiplyScalar(18 + Math.random() * 20);
+    pos.set([v.x, v.y, v.z], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x9fb2d0, size: 0.06, sizeAttenuation: true, transparent: true, opacity: 0.55, depthWrite: false })));
+}
+
+/* 육지 점: Natural Earth 육지를 캔버스에 그린 뒤 피보나치 구 위 점을 샘플링 */
+const dotMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  uniforms: { uSize: { value: 1 }, uSun: { value: new THREE.Vector3() }, uFocus: { value: new THREE.Vector3(1, 0, 0) } },
+  vertexShader: `uniform float uSize; uniform vec3 uFocus; varying float vFace; varying float vNear; varying vec3 vN;
+    void main(){
+      vec4 w = modelMatrix*vec4(position,1.); vN = normalize(w.xyz);
+      vFace = dot(vN, normalize(cameraPosition));
+      vNear = smoothstep(0.93, 1.0, dot(vN, normalize(uFocus)));
+      vec4 mv = viewMatrix*w; gl_Position = projectionMatrix*mv;
+      gl_PointSize = uSize * (1.0 + vNear*0.6) / pow(-mv.z, 0.75);
+    }`,
+  fragmentShader: `uniform vec3 uSun; varying float vFace; varying float vNear; varying vec3 vN;
+    void main(){
+      vec2 p = gl_PointCoord - .5; float d = length(p); if (d > .5) discard;
+      float a = smoothstep(.5, .3, d) * smoothstep(-0.05, 0.25, vFace);
+      float day = smoothstep(-0.2, 0.5, dot(vN, normalize(uSun)));
+      vec3 c = mix(vec3(0.27,0.38,0.53), vec3(0.55,0.68,0.84), day);
+      c = mix(c, vec3(1.0,0.78,0.45), vNear*0.55);
+      gl_FragColor = vec4(c, a * (0.75 + vNear*0.25));
+    }`
+});
+async function buildLand() {
+  try {
+    const [{ feature }, topo] = await Promise.all([
+      import('topojson-client'),
+      fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json').then(r => r.json())
+    ]);
+    const land = feature(topo, topo.objects.land);
+    const W = 1440, H = 720, cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#fff';
+    const px = ([lon, lat]) => [(lon + 180) / 360 * W, (90 - lat) / 180 * H];
+    const drawPoly = rings => { ctx.beginPath(); rings.forEach(ring => ring.forEach((c, i) => { const [x, y] = px(c); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); })); ctx.fill('evenodd'); };
+    land.features.forEach(f => {
+      const g = f.geometry;
+      if (g.type === 'Polygon') drawPoly(g.coordinates);
+      else g.coordinates.forEach(drawPoly);
+    });
+    const img = ctx.getImageData(0, 0, W, H).data;
+    const N = isMobile ? 26000 : 42000, out = [];
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = golden * i;
+      const x = Math.cos(th) * r, z = Math.sin(th) * r;
+      const lat = Math.asin(y) * 180 / Math.PI;
+      let lon = Math.atan2(z, -x) * 180 / Math.PI - 180; if (lon < -180) lon += 360;
+      const ix = Math.min(W - 1, Math.floor((lon + 180) / 360 * W)), iy = Math.min(H - 1, Math.floor((90 - lat) / 180 * H));
+      if (img[(iy * W + ix) * 4] > 128) out.push(x * R * 1.002, y * R * 1.002, z * R * 1.002);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
+    globe.add(new THREE.Points(g, dotMat));
+  } catch (e) {
+    // 지형 데이터를 못 받으면 경위선 격자로 대신합니다
+    const mat = new THREE.LineBasicMaterial({ color: 0x3a5272, transparent: true, opacity: 0.5 });
+    for (let lat = -60; lat <= 60; lat += 20) {
+      const pts = []; for (let lon = -180; lon <= 180; lon += 4) pts.push(llToVec(lat, lon, R * 1.001));
+      globe.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+    }
+    for (let lon = -180; lon < 180; lon += 20) {
+      const pts = []; for (let lat = -90; lat <= 90; lat += 4) pts.push(llToVec(lat, lon, R * 1.001));
+      globe.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+    }
+  }
+}
+buildLand();
+
+/* 경로: 대권 위로 솟은 호를 튜브로, 셰이더로 진행도만큼만 그림 */
+const STOP_V = STOPS.map(s => llToVec(s.lat, s.lon));
+const arcMats = [], arcCurves = [];
+STOP_V.slice(0, -1).forEach((a, i) => {
+  const b = STOP_V[i + 1];
+  const ang = a.angleTo(b);
+  const lift = 0.04 + ang * 0.22;
+  const pts = [];
+  for (let k = 0; k <= 64; k++) {
+    const t = k / 64;
+    const sl = slerpDir(a, b, t);
+    pts.push(sl.multiplyScalar(R * (1.004 + Math.sin(Math.PI * t) * lift)));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  arcCurves.push(curve);
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uP: { value: 0 }, uC: { value: ACCENT } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform float uP; uniform vec3 uC; varying vec2 vUv;
+      void main(){
+        if (vUv.x > uP) discard;
+        float head = smoothstep(uP - 0.12, uP, vUv.x);
+        float edge = 1.0 - abs(vUv.y - 0.5) * 2.0;
+        vec3 c = mix(uC, vec3(1.0,0.95,0.85), head*0.6);
+        gl_FragColor = vec4(c, (0.55 + head*0.45) * smoothstep(0.0, 0.6, edge + 0.3));
+      }`
+  });
+  arcMats.push(mat);
+  globe.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.0045, 6, false), mat));
+});
+function slerpDir(a, b, t) {
+  const an = a.clone().normalize(), bn = b.clone().normalize();
+  const om = Math.acos(THREE.MathUtils.clamp(an.dot(bn), -1, 1));
+  if (om < 1e-5) return an;
+  const s = Math.sin(om);
+  return an.multiplyScalar(Math.sin((1 - t) * om) / s).add(bn.multiplyScalar(Math.sin(t * om) / s));
+}
+
+/* 여행자: 호의 머리에 붙은 빛 */
+const glowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,240,215,1)'); g.addColorStop(0.25, 'rgba(255,181,71,0.75)'); g.addColorStop(1, 'rgba(255,181,71,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+const traveler = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+traveler.scale.setScalar(0.07);
+globe.add(traveler);
+
+/* 여행지 표식: 바닥 고리 + 빛기둥 */
+const markers = STOP_V.map(v => {
+  const grp = new THREE.Group();
+  const n = v.clone().normalize();
+  grp.position.copy(n.clone().multiplyScalar(R * 1.003));
+  grp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.012, 0.016, 40),
+    new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+  const pulse = new THREE.Mesh(new THREE.RingGeometry(0.014, 0.017, 40),
+    new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
+  const beamGeo = new THREE.CylinderGeometry(0.0016, 0.0016, 1, 6, 1, true);
+  beamGeo.rotateX(Math.PI / 2); beamGeo.translate(0, 0, 0.5);
+  const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  beam.scale.set(1, 1, 0.0001);
+  grp.add(ring, pulse, beam);
+  globe.add(grp);
+  return { grp, ring, pulse, beam };
+});
+
+/* ---------- 카메라 키프레임 ---------- */
+// 0: 출발(멀리서 경로 전체의 서쪽 끝), 1~5: 각 도시, 6: 돌아보기(경로 전체)
+const routeMid = STOP_V.reduce((a, v) => a.add(v), new THREE.Vector3()).normalize();
+const KEYS = [
+  { dir: slerpDir(routeMid, STOP_V[0], 0.35).add(new THREE.Vector3(0, 0.18, 0)).normalize(), dist: 4.3, wide: true },
+  ...STOP_V.map(v => ({ dir: v.clone().normalize().add(new THREE.Vector3(0, -0.12, 0)).normalize(), dist: 2.05 })),
+  { dir: routeMid.clone().add(new THREE.Vector3(0, 0.1, 0)).normalize(), dist: 3.6, wide: true },
+];
+const sunDir = llToVec(20, 150).normalize().add(new THREE.Vector3(0.3, 0.4, 0)).normalize();
+ocean.material.uniforms.uSun.value.copy(sunDir);
+dotMat.uniforms.uSun.value.copy(sunDir);
+
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const camDir = new THREE.Vector3(), lookTarget = new THREE.Vector3();
+function cameraAt(p) {
+  const i = Math.min(Math.floor(p), KEYS.length - 2), f = ease(THREE.MathUtils.clamp(p - i, 0, 1));
+  const a = KEYS[i], b = KEYS[i + 1];
+  camDir.copy(slerpDir(a.dir, b.dir, f));
+  // 구간 가운데서 살짝 물러났다가 다시 다가감 → 비행하는 느낌
+  const travelAng = a.dir.angleTo(b.dir);
+  const bump = Math.sin(Math.PI * f) * Math.min(0.9, travelAng * 0.75);
+  const da = a.dist * (a.wide ? wideMul : 1), db = b.dist * (b.wide ? wideMul : 1);
+  const dist = THREE.MathUtils.lerp(da, db, f) + bump;
+  return { dir: camDir, dist };
+}
+
+/* ---------- 크기 & 화면 오프셋(데스크톱: 지구본을 오른쪽, 모바일: 위쪽) ---------- */
+let W = 0, H = 0, mobileLayout = false, wideMul = 1;
+function resize() {
+  W = innerWidth; H = innerHeight;
+  mobileLayout = W <= 768;
+  wideMul = Math.max(1, Math.min(1.7, 0.78 / (W / H)));
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  camera.fov = mobileLayout ? 46 : 36;
+  if (mobileLayout) camera.setViewOffset(W, H, 0, H * 0.2, W, H);
+  else camera.setViewOffset(W, H, -W * 0.16, 0, W, H);
+  camera.updateProjectionMatrix();
+  dotMat.uniforms.uSize.value = (mobileLayout ? 4.2 : 4.6) * renderer.getPixelRatio() * (H / 900);
+  measure();
+}
+addEventListener('resize', resize);
+resize();
+
+/* ---------- HUD ---------- */
+function updateHud(p) {
+  const active = Math.round(p);
+  if (active !== lastActive) {
+    railLinks.forEach((a, i) => { a.classList.toggle('on', i === active); a.toggleAttribute('aria-current', i === active); });
+    lastActive = active;
+  }
+  let km = 0;
+  for (let i = 0; i < LEGS.length; i++) km += LEGS[i] * THREE.MathUtils.clamp(p - 1 - i, 0, 1);
+  kmEl.textContent = fmt(km);
+}
+
+/* ---------- 루프 ---------- */
+let pSmooth = scrollProgress();
+const clock = new THREE.Clock();
+let running = true;
+document.addEventListener('visibilitychange', () => { running = !document.hidden; if (running) { clock.getDelta(); requestAnimationFrame(frame); } });
+
+function frame() {
+  if (!running) return;
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const target = scrollProgress();
+  pSmooth += (target - pSmooth) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 5.5));
+  if (Math.abs(target - pSmooth) < 1e-4) pSmooth = target;
+  const p = pSmooth;
+
+  // 지구는 아주 천천히 숨 쉬듯 흔들림만 (경로 고정 위해 회전 없음)
+  const { dir, dist } = cameraAt(p);
+  const sway = reduceMotion ? 0 : 0.012;
+  camera.position.copy(dir).multiplyScalar(dist);
+  camera.position.x += Math.sin(t * 0.25) * sway * dist;
+  camera.position.y += Math.cos(t * 0.21) * sway * dist;
+  lookTarget.set(0, 0, 0);
+  camera.lookAt(lookTarget);
+  dotMat.uniforms.uFocus.value.copy(dir);
+
+  // 경로 진행: 구간 i는 p ∈ [i+1, i+2] 동안 그려짐
+  let head = null;
+  arcMats.forEach((m, i) => {
+    const prog = THREE.MathUtils.clamp((p - 1 - i - 0.08) / 0.84, 0, 1);
+    const e = ease(prog);
+    m.uniforms.uP.value = p >= KEYS.length - 1.5 ? 1 : e;
+    if (prog > 0 && prog < 1) head = arcCurves[i].getPointAt(e);
+  });
+  traveler.visible = !!head;
+  if (head) { traveler.position.copy(head); traveler.scale.setScalar(0.06 + Math.sin(t * 6) * 0.008); }
+
+  // 표식
+  markers.forEach((mk, i) => {
+    const near = Math.max(0, 1 - Math.abs(p - (i + 1)) * 1.6);
+    const reached = p >= i + 0.6 ? 1 : 0;
+    mk.ring.material.opacity = 0.35 + reached * 0.55;
+    const k = ((t * 0.6 + i * 0.2) % 1);
+    mk.pulse.scale.setScalar(1 + k * (1.6 + near * 1.2));
+    mk.pulse.material.opacity = (1 - k) * (0.25 + near * 0.6) * (reduceMotion ? 0 : 1);
+    mk.beam.scale.z = 0.0001 + near * 0.16;
+    mk.beam.material.opacity = near * 0.85;
+    const s = 1 + near * 0.6; mk.ring.scale.setScalar(s);
+  });
+
+  updateHud(p);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,1691 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>AURORA ROUTE — 3D 인터랙티브 쇼케이스</title>
+<meta name="description" content="밤의 지형 위로 이어지는 다섯 도시의 궤적. WebGL로 매 프레임 그려지는 인터랙티브 3D 여정 쇼케이스." />
+<meta name="theme-color" content="#050a11" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050a11'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%2357f2b0' stroke-width='2'/%3E%3C/svg%3E" />
+
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="preconnect" href="https://unpkg.com" crossorigin />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<style>
+  :root{
+    --bg:#050a11;
+    --bg-2:#070d16;
+    --ink:#eef3f7;
+    --muted:#a6b8c6;
+    --dim:#7b8f9e;
+    --green:#57f2b0;
+    --green-deep:#1fb98a;
+    --violet:#9b7bff;
+    --line:rgba(150,190,215,.14);
+    --pad:clamp(20px,5vw,64px);
+    --max:1320px;
+    --ease:cubic-bezier(.2,.8,.2,1);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  html:not(.no-webgl){scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+    font-weight:400;
+    line-height:1.6;
+    letter-spacing:-0.01em;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(1100px 700px at 78% -10%, rgba(87,242,176,.10), transparent 62%),
+      radial-gradient(900px 620px at 12% 108%, rgba(155,123,255,.10), transparent 60%),
+      var(--bg);
+  }
+  img,canvas{display:block;max-width:100%}
+  a{color:inherit;text-decoration:none}
+  h1,h2,h3,p,dl,dd,ol{margin:0;padding:0}
+  ol,ul{list-style:none}
+  :focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:4px}
+
+  .skip{
+    position:fixed;top:10px;left:10px;z-index:200;
+    padding:10px 16px;border-radius:10px;
+    background:var(--ink);color:#04121a;font-weight:700;font-size:.85rem;
+    transform:translateY(-160%);transition:transform .2s var(--ease);
+  }
+  .skip:focus{transform:none}
+
+  .scrollbar{
+    position:fixed;top:0;left:0;right:0;height:2px;z-index:120;
+    background:rgba(120,160,190,.10);
+  }
+  .scrollbar > span{
+    display:block;height:100%;width:0%;
+    background:linear-gradient(90deg,var(--green),var(--violet));
+    box-shadow:0 0 14px rgba(87,242,176,.55);
+  }
+
+  header.site{
+    position:fixed;top:0;left:0;right:0;z-index:110;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:18px var(--pad);
+    transition:background .4s var(--ease),backdrop-filter .4s var(--ease),padding .4s var(--ease),border-color .4s;
+    border-bottom:1px solid transparent;
+  }
+  header.site.is-scrolled{
+    padding-top:12px;padding-bottom:12px;
+    background:rgba(5,10,17,.62);
+    -webkit-backdrop-filter:blur(18px) saturate(1.2);
+    backdrop-filter:blur(18px) saturate(1.2);
+    border-bottom-color:rgba(150,190,215,.10);
+  }
+  .brand{display:flex;align-items:center;gap:11px;font-weight:700;letter-spacing:.14em;font-size:.78rem}
+  .brand .mark{
+    width:20px;height:20px;border-radius:50%;
+    border:1px solid rgba(87,242,176,.55);
+    position:relative;flex:none;
+  }
+  .brand .mark::after{
+    content:"";position:absolute;inset:4px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,var(--green),rgba(87,242,176,.15) 70%);
+    box-shadow:0 0 12px rgba(87,242,176,.55);
+  }
+  .brand b{font-weight:700;color:var(--ink)}
+  .brand span{color:var(--dim);font-weight:500;letter-spacing:.2em}
+  nav.top{display:flex;align-items:center;gap:28px;font-size:.82rem;color:var(--muted)}
+  nav.top a{position:relative;padding:6px 0;transition:color .25s}
+  nav.top a::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+    background:linear-gradient(90deg,var(--green),var(--violet));
+    transform:scaleX(0);transform-origin:left;transition:transform .35s var(--ease);
+  }
+  nav.top a:hover{color:var(--ink)}
+  nav.top a:hover::after{transform:scaleX(1)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:10px;
+    padding:13px 22px;border-radius:999px;border:1px solid rgba(87,242,176,.35);
+    background:rgba(87,242,176,.06);color:var(--ink);
+    font-size:.84rem;font-weight:600;letter-spacing:-0.01em;
+    transition:background .3s var(--ease),border-color .3s var(--ease),transform .3s var(--ease),box-shadow .3s;
+    cursor:pointer;
+  }
+  .btn:hover{background:rgba(87,242,176,.13);border-color:rgba(87,242,176,.65);transform:translateY(-1px);box-shadow:0 12px 30px -14px rgba(87,242,176,.6)}
+  .btn .arw{transition:transform .3s var(--ease)}
+  .btn:hover .arw{transform:translateX(3px)}
+  .btn.solid{
+    background:linear-gradient(120deg,var(--green),#6fe6c4 45%,var(--violet));
+    color:#04121a;border-color:transparent;font-weight:700;
+  }
+  .btn.solid:hover{box-shadow:0 18px 44px -18px rgba(87,242,176,.9);background:linear-gradient(120deg,#6ff8c0,#8beed3 45%,#ab8dff)}
+  header.site .btn{padding:10px 18px;font-size:.78rem}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;
+    min-height:100svh;
+    display:flex;flex-direction:column;justify-content:center;
+    padding:120px var(--pad) 90px;
+    overflow:hidden;
+    isolation:isolate;
+  }
+  #heroCanvas{
+    position:absolute;inset:0;width:100%;height:100%;
+    z-index:0;pointer-events:none;
+  }
+  .hero-glow{
+    position:absolute;z-index:1;width:520px;height:520px;left:0;top:0;
+    transform:translate(-50%,-50%);
+    background:radial-gradient(circle,rgba(87,242,176,.10),rgba(155,123,255,.05) 45%,transparent 68%);
+    pointer-events:none;opacity:0;transition:opacity .8s;
+    mix-blend-mode:screen;
+  }
+  .hero.has-pointer .hero-glow{opacity:1}
+  .hero-inner{
+    position:relative;z-index:2;
+    width:100%;max-width:var(--max);margin:0 auto;
+  }
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:10px;
+    font-size:.72rem;letter-spacing:.28em;text-transform:uppercase;
+    color:var(--green);
+  }
+  .eyebrow::before{
+    content:"";width:26px;height:1px;background:linear-gradient(90deg,var(--green),transparent);
+  }
+  .eyebrow em{font-style:normal;color:var(--dim);letter-spacing:.22em}
+  h1.hero-title{
+    margin:26px 0 0;
+    font-size:clamp(2.45rem,7.4vw,6.1rem);
+    font-weight:800;
+    line-height:1.03;
+    letter-spacing:-0.045em;
+    text-wrap:balance;
+  }
+  h1.hero-title .grad{
+    background:linear-gradient(104deg,#d9fff0 0%,var(--green) 34%,#8fe7ff 62%,var(--violet) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    -webkit-text-fill-color:transparent;
+  }
+  .hero-lead{
+    margin-top:26px;max-width:34em;
+    font-size:clamp(.95rem,1.2vw,1.08rem);
+    color:var(--muted);line-height:1.85;
+    text-wrap:pretty;
+  }
+  .hero-meta{
+    margin-top:38px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;
+    font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);
+  }
+  .hero-meta span{display:inline-flex;align-items:center;gap:9px}
+  .hero-meta span::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--green);opacity:.8}
+  .hero-meta span:first-child::before{display:none}
+  .hero-meta strong{color:var(--ink);font-weight:600;letter-spacing:.06em}
+
+  .cue{
+    position:absolute;left:var(--pad);bottom:34px;z-index:2;
+    display:flex;align-items:center;gap:14px;
+    font-size:.68rem;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);
+  }
+  .cue i{
+    display:block;width:1px;height:54px;position:relative;overflow:hidden;
+    background:rgba(150,190,215,.18);
+  }
+  .cue i::after{
+    content:"";position:absolute;left:0;top:-60%;width:1px;height:60%;
+    background:linear-gradient(180deg,transparent,var(--green));
+    animation:cue 2.4s var(--ease) infinite;
+  }
+  @keyframes cue{
+    0%{top:-60%}
+    60%,100%{top:100%}
+  }
+  .hero-corner{
+    position:absolute;right:var(--pad);bottom:34px;z-index:2;
+    text-align:right;font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);
+  }
+  .hero-corner b{display:block;color:var(--muted);font-weight:500;letter-spacing:.14em}
+
+  /* ---------- ROUTE ---------- */
+  .route{position:relative;height:520vh}
+  .route-sticky{
+    position:sticky;top:0;height:100svh;overflow:hidden;
+    background:var(--bg);
+  }
+  #routeCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  .route-veil{
+    position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:
+      linear-gradient(180deg,rgba(5,10,17,.86) 0%,rgba(5,10,17,0) 22%,rgba(5,10,17,0) 62%,rgba(5,10,17,.9) 100%),
+      radial-gradient(120% 90% at 50% 40%,transparent 40%,rgba(5,10,17,.55) 100%);
+  }
+  .route-ui{position:absolute;inset:0;z-index:2;pointer-events:none}
+  .route-head{
+    position:absolute;left:var(--pad);top:clamp(96px,13vh,140px);
+    max-width:min(520px,54vw);
+  }
+  .route-head .eyebrow{color:var(--muted)}
+  .route-head h2{
+    margin-top:14px;font-size:clamp(1.25rem,2.1vw,1.75rem);font-weight:700;
+    letter-spacing:-0.035em;line-height:1.35;color:var(--ink);
+  }
+  .route-head p{
+    margin-top:10px;font-size:.86rem;line-height:1.75;color:var(--dim);max-width:30em;
+  }
+  .counter{
+    display:flex;align-items:baseline;gap:8px;justify-content:flex-end;
+    font-variant-numeric:tabular-nums;
+    font-weight:700;letter-spacing:-0.03em;
+  }
+  .counter .now{font-size:clamp(2.1rem,3.4vw,3rem);color:var(--ink);line-height:1}
+  .counter .tot{font-size:.82rem;color:var(--dim);font-weight:500;letter-spacing:.1em}
+  .counter .cap{
+    display:block;margin-top:8px;font-size:.62rem;letter-spacing:.24em;
+    text-transform:uppercase;color:var(--dim);text-align:right;
+  }
+  .counter-wrap{
+    position:absolute;right:var(--pad);top:clamp(96px,13vh,140px);
+    text-align:right;
+  }
+
+  .rail{
+    position:absolute;right:var(--pad);top:50%;transform:translateY(-50%);
+    display:flex;flex-direction:column;gap:18px;
+    font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;
+  }
+  .rail li{
+    display:flex;align-items:center;justify-content:flex-end;gap:12px;
+    color:rgba(166,184,198,.42);transition:color .45s var(--ease);
+    text-shadow:0 1px 12px rgba(0,0,0,.8);
+  }
+  .rail li i{
+    display:block;width:22px;height:1px;background:currentColor;opacity:.55;
+    transition:width .45s var(--ease),opacity .45s;
+  }
+  .rail li.is-active{color:var(--ink)}
+  .rail li.is-active i{width:46px;opacity:1;background:linear-gradient(90deg,transparent,var(--green))}
+  .rail li.passed{color:rgba(166,184,198,.72)}
+
+  .route-cards{position:absolute;left:var(--pad);bottom:clamp(26px,7vh,76px);width:min(430px,calc(100% - var(--pad)*2))}
+  .route-card{
+    position:absolute;left:0;bottom:0;
+    width:100%;
+    padding:24px 26px 22px;
+    border-radius:18px;
+    border:1px solid rgba(150,190,215,.16);
+    background:linear-gradient(158deg,rgba(12,22,32,.86),rgba(6,11,18,.74));
+    -webkit-backdrop-filter:blur(16px) saturate(1.15);
+    backdrop-filter:blur(16px) saturate(1.15);
+    box-shadow:0 26px 70px -40px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.05);
+    opacity:0;visibility:hidden;
+    transform:translateY(20px) scale(.985);
+    transition:opacity .5s var(--ease),transform .7s var(--ease),visibility .5s linear;
+  }
+  .route-card.is-active{opacity:1;visibility:visible;transform:none}
+  .rc-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .rc-idx{
+    font-size:.66rem;letter-spacing:.24em;color:var(--green);
+    padding:4px 9px;border-radius:999px;border:1px solid rgba(87,242,176,.28);
+    background:rgba(87,242,176,.07);
+  }
+  .rc-en{font-size:.66rem;letter-spacing:.24em;color:var(--dim);text-transform:uppercase}
+  .route-card h3{
+    margin-top:16px;font-size:clamp(1.6rem,2.6vw,2.05rem);font-weight:700;
+    letter-spacing:-0.04em;line-height:1.1;
+  }
+  .route-card h3 small{
+    display:inline-block;margin-left:10px;font-size:.62rem;font-weight:500;
+    letter-spacing:.2em;color:var(--dim);vertical-align:middle;text-transform:uppercase;
+  }
+  .route-card p{margin-top:10px;font-size:.9rem;line-height:1.75;color:var(--muted)}
+  .rc-meta{
+    margin-top:18px;padding-top:16px;border-top:1px solid rgba(150,190,215,.12);
+    display:flex;gap:28px;
+  }
+  .rc-meta dt{font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
+  .rc-meta dd{margin-top:4px;font-size:.9rem;font-weight:600;color:var(--ink);letter-spacing:-0.01em;font-variant-numeric:tabular-nums}
+  .rc-meta dd em{font-style:normal;font-size:.66rem;color:var(--dim);font-weight:400;margin-left:3px;letter-spacing:.1em}
+
+  /* ---------- ABOUT ---------- */
+  .about{position:relative;padding:clamp(90px,14vh,160px) var(--pad);z-index:1}
+  .about-inner{max-width:var(--max);margin:0 auto}
+  .about-grid{
+    display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(30px,6vw,90px);
+    align-items:center;
+  }
+  .about-copy h2{
+    margin-top:22px;font-size:clamp(1.9rem,3.9vw,3.15rem);font-weight:800;
+    letter-spacing:-0.045em;line-height:1.16;text-wrap:balance;
+  }
+  .about-copy h2 .grad{
+    background:linear-gradient(100deg,var(--green),#9fe9ff 55%,var(--violet));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    -webkit-text-fill-color:transparent;
+  }
+  .about-copy p{margin-top:22px;font-size:.98rem;line-height:1.9;color:var(--muted);max-width:33em}
+  .about-copy p + p{margin-top:14px;color:var(--dim);font-size:.92rem}
+
+  .depth{
+    position:relative;height:clamp(340px,44vw,480px);
+    perspective:1500px;
+    --mx:0;--my:0;--sy:0;--rx:0;--ry:0;
+  }
+  .depth-inner{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;justify-content:center;
+    padding:0 8% 0 2%;
+    transform-style:preserve-3d;
+    transform:rotateX(calc(5deg + var(--rx) * 1deg)) rotateY(calc(-9deg + var(--ry) * 1deg));
+    transition:transform .6s var(--ease);
+  }
+  .dp{position:relative;flex:none;border-radius:20px;will-change:transform;transition:transform .5s var(--ease)}
+  .dp-back{
+    position:absolute;inset:2% 2% 6% 0;border-radius:24px;
+    border:1px solid rgba(150,190,215,.10);
+    background:
+      radial-gradient(80% 90% at 76% 4%, rgba(155,123,255,.17), transparent 62%),
+      linear-gradient(160deg, rgba(16,28,42,.5), rgba(7,12,20,.2));
+    transform:translate3d(calc(var(--mx) * -10px), calc(var(--my) * -8px - var(--sy) * -22px), -80px);
+  }
+  .dp-back::after{
+    content:"";position:absolute;inset:0;border-radius:24px;
+    background:linear-gradient(118deg,transparent 42%,rgba(87,242,176,.14) 50%,transparent 58%);
+    opacity:.7;
+  }
+  .dp-mid{
+    width:62%;margin-left:4%;padding:22px 24px 20px;
+    border:1px solid rgba(150,190,215,.14);border-radius:18px;
+    background:linear-gradient(160deg,rgba(13,24,36,.92),rgba(7,12,20,.82));
+    box-shadow:0 30px 60px -30px rgba(0,0,0,.9);
+    transform:translate3d(calc(var(--mx) * 12px), calc(var(--my) * 10px - var(--sy) * -56px), 0px);
+  }
+  .dp-tag{font-size:.58rem;letter-spacing:.22em;color:var(--green);text-transform:uppercase}
+  .dp-route{display:flex;align-items:center;gap:10px;margin:20px 0 16px}
+  .dp-route .dot{
+    width:7px;height:7px;border-radius:50%;flex:none;
+    background:var(--green);box-shadow:0 0 12px rgba(87,242,176,.8);
+  }
+  .dp-route .dot:last-child{background:var(--violet);box-shadow:0 0 12px rgba(155,123,255,.8)}
+  .dp-route i{
+    flex:1;height:1px;
+    background:linear-gradient(90deg,rgba(87,242,176,.6),rgba(155,123,255,.55));
+    position:relative;overflow:hidden;
+  }
+  .dp-route i::after{
+    content:"";position:absolute;top:-1px;left:-40%;width:40%;height:3px;border-radius:2px;
+    background:var(--green);filter:blur(1px);
+    animation:travel 3.6s linear infinite;
+  }
+  @keyframes travel{to{left:110%}}
+  .dp-nums{display:flex;align-items:baseline;gap:9px}
+  .dp-nums strong{font-size:1.6rem;font-weight:700;letter-spacing:-0.04em;font-variant-numeric:tabular-nums}
+  .dp-nums small{font-size:.58rem;letter-spacing:.12em;color:var(--dim);white-space:nowrap}
+
+  .dp-front{
+    width:54%;margin-left:24%;margin-top:18px;
+    padding:18px 20px 16px;border-radius:16px;
+    border:1px solid rgba(150,190,215,.2);
+    background:linear-gradient(150deg,rgba(18,30,44,.96),rgba(9,15,24,.93));
+    box-shadow:0 40px 80px -40px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.06);
+    transform:translate3d(calc(var(--mx) * 26px), calc(var(--my) * 20px - var(--sy) * -104px), 80px);
+  }
+  .dp-label{font-size:.54rem;letter-spacing:.26em;color:var(--dim);text-transform:uppercase}
+  .dp-front strong{
+    display:block;margin-top:7px;font-size:.98rem;font-weight:700;letter-spacing:-0.02em;
+  }
+  .dp-bar{margin-top:14px;height:3px;border-radius:2px;background:rgba(150,190,215,.16);overflow:hidden}
+  .dp-bar span{
+    display:block;height:100%;width:62%;border-radius:2px;
+    background:linear-gradient(90deg,var(--green),var(--violet));
+    box-shadow:0 0 12px rgba(87,242,176,.6);
+  }
+  .dp-meta{display:flex;justify-content:space-between;margin-top:9px;font-size:.56rem;letter-spacing:.12em;color:var(--dim)}
+  .chip{
+    position:absolute;padding:7px 12px;border-radius:999px;
+    font-size:.56rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);
+    border:1px solid rgba(150,190,215,.18);
+    background:rgba(10,18,28,.78);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    white-space:nowrap;
+  }
+  .chip-1{top:4%;right:4%;transform:translate3d(calc(var(--mx) * 18px), calc(var(--my) * 14px - var(--sy) * -52px), 140px);color:var(--green)}
+  .chip-2{bottom:11%;left:1%;transform:translate3d(calc(var(--mx) * 12px), calc(var(--my) * 10px - var(--sy) * -34px), 50px)}
+  .chip-3{top:37%;right:3%;transform:translate3d(calc(var(--mx) * 16px), calc(var(--my) * 12px - var(--sy) * -62px), 165px);color:#c8b8ff}
+
+  .features{
+    margin-top:clamp(56px,9vw,96px);
+    display:grid;grid-template-columns:repeat(4,1fr);
+    border-top:1px solid var(--line);
+  }
+  .features li{
+    padding:28px 24px 6px 0;
+    border-right:1px solid var(--line);
+  }
+  .features li:last-child{border-right:0}
+  .features .no{
+    display:block;font-size:.62rem;letter-spacing:.24em;color:var(--green);
+    font-variant-numeric:tabular-nums;
+  }
+  .features h3{margin-top:14px;font-size:1rem;font-weight:700;letter-spacing:-0.03em}
+  .features p{margin-top:8px;font-size:.83rem;line-height:1.75;color:var(--dim)}
+
+  /* ---------- CTA ---------- */
+  .cta{
+    position:relative;z-index:1;
+    padding:clamp(90px,15vh,170px) var(--pad) clamp(60px,9vh,90px);
+    text-align:center;
+    overflow:hidden;
+  }
+  .cta::before{
+    content:"";position:absolute;left:50%;top:0;width:min(900px,120%);height:520px;
+    transform:translateX(-50%);
+    background:radial-gradient(ellipse at 50% 0%,rgba(87,242,176,.16),transparent 65%);
+    pointer-events:none;
+  }
+  .cta-inner{position:relative;max-width:800px;margin:0 auto}
+  .cta h2{
+    margin-top:24px;
+    font-size:clamp(2rem,5.4vw,4.1rem);font-weight:800;line-height:1.1;letter-spacing:-0.05em;
+    text-wrap:balance;
+  }
+  .cta p{margin:24px auto 0;max-width:31em;font-size:.98rem;line-height:1.9;color:var(--muted)}
+  .cta-actions{margin-top:38px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+  footer{
+    position:relative;z-index:1;
+    padding:28px var(--pad) 40px;
+    border-top:1px solid var(--line);
+    display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between;
+    font-size:.7rem;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;
+  }
+  footer .fnote{text-transform:none;letter-spacing:0;font-size:.74rem;color:rgba(123,143,158,.8)}
+
+  /* ---------- NO WEBGL FALLBACK ---------- */
+  .no-webgl #heroCanvas,.no-webgl #routeCanvas{display:none}
+  .no-webgl .route{height:auto}
+  .no-webgl .route-sticky{position:relative;height:auto;padding:88px var(--pad) 64px;overflow:visible}
+  .no-webgl .route-ui{position:static}
+  .no-webgl .route-veil{display:none}
+  .no-webgl .route-head{position:static;max-width:none;margin-bottom:28px}
+  .no-webgl .route-head p:not(.eyebrow){display:block;max-width:44em}
+  .no-webgl .counter-wrap,.no-webgl .rail{display:none}
+  .no-webgl .route-cards{position:static;width:100%;max-width:560px;display:grid;gap:14px}
+  .no-webgl .route-card{position:static;opacity:1;visibility:visible;transform:none}
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width:1024px){
+    .features{grid-template-columns:repeat(2,1fr)}
+    .features li:nth-child(2){border-right:0}
+    .features li:nth-child(1),.features li:nth-child(2){border-bottom:1px solid var(--line)}
+  }
+  @media (max-width:900px){
+    .about-grid{grid-template-columns:1fr;gap:44px}
+    .depth{order:-1;height:clamp(330px,58vw,420px)}
+    nav.top{display:none}
+    .rail{display:none}
+  }
+  @media (max-width:680px){
+    :root{--pad:20px}
+    .hero{padding-top:104px;padding-bottom:104px;justify-content:center}
+    h1.hero-title{font-size:clamp(2.2rem,10.4vw,3.2rem);margin-top:20px;line-height:1.06}
+    .hero-lead{margin-top:18px;font-size:.9rem;line-height:1.8;max-width:100%}
+    .hero-meta{margin-top:24px;gap:8px 16px;font-size:.64rem;letter-spacing:.12em}
+    .cue{bottom:26px}
+    .cue i{height:42px}
+    .hero-corner{display:none}
+    header.site{padding:14px var(--pad)}
+    .brand{font-size:.7rem}
+    header.site .btn{display:none}
+
+    .route-head{top:102px;max-width:calc(100% - 100px)}
+    .route-head p:not(.eyebrow){display:none}
+    .route-head h2{font-size:1.12rem;line-height:1.3}
+    .route-head .eyebrow{font-size:.58rem;letter-spacing:.18em}
+    .counter-wrap{top:100px}
+    .counter .now{font-size:1.7rem}
+    .route-cards{bottom:24px}
+    .route-card{padding:20px 20px 22px;border-radius:16px}
+    .route-card h3{font-size:1.5rem}
+    .route-card h3 small{display:none}
+    .route-card p{font-size:.84rem;line-height:1.7}
+    .rc-meta{gap:20px;margin-top:14px;padding-top:13px}
+    .rc-meta dd{font-size:.84rem}
+    .route-card p{-webkit-line-clamp:3;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+
+    .depth-inner{padding:0 4% 0 2%}
+    .dp-mid{width:72%;margin-left:2%;padding:18px 18px 16px}
+    .dp-nums strong{font-size:1.4rem}
+    .dp-nums small{font-size:.54rem}
+    .dp-front{width:64%;margin-left:16%;margin-top:14px;padding:16px 16px 14px}
+    .dp-front strong{font-size:.9rem}
+    .chip{padding:6px 10px;font-size:.52rem}
+    .chip-1{right:2%;top:4%}
+    .chip-2{display:none}
+    .chip-3{right:2%;top:auto;bottom:6%}
+    .about{padding-top:72px}
+    .features{grid-template-columns:1fr;border-top:0}
+    .features li{
+      padding:20px 0;
+      border-right:0;border-top:1px solid var(--line);
+      display:grid;grid-template-columns:44px 1fr;gap:0 14px;
+    }
+    .features li .no{grid-row:1 / span 2;padding-top:3px}
+    .features h3{margin-top:0}
+    .features p{margin-top:6px;grid-column:2}
+    .cta{padding-top:80px}
+    footer{flex-direction:column;align-items:flex-start;gap:10px}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{
+      animation-duration:.001ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.001ms !important;
+    }
+    .cue i::after{display:none}
+    .dp-route i::after{display:none}
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<noscript>
+  <style>
+    #heroCanvas,#routeCanvas{display:none}
+    .route{height:auto}
+    .route-sticky{position:relative;height:auto;padding:88px 20px 64px;overflow:visible}
+    .route-ui{position:static}
+    .route-veil{display:none}
+    .route-head{position:static;max-width:none;margin-bottom:28px}
+    .counter-wrap,.rail{display:none}
+    .route-cards{position:static;width:100%;max-width:560px;display:grid;gap:14px}
+    .route-card{position:static;opacity:1;visibility:visible;transform:none}
+  </style>
+</noscript>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<div class="scrollbar" aria-hidden="true"><span id="scrollbarFill"></span></div>
+
+<header class="site" id="siteHeader">
+  <a class="brand" href="#top" aria-label="AURORA ROUTE — 처음으로">
+    <span class="mark" aria-hidden="true"></span>
+    <b>AURORA</b><span>ROUTE</span>
+  </a>
+  <nav class="top" aria-label="주요 섹션">
+    <a href="#route">여정</a>
+    <a href="#about">소개</a>
+    <a href="#cta">문의</a>
+  </nav>
+  <a class="btn" href="#route">여정 시작하기 <span class="arw" aria-hidden="true">→</span></a>
+</header>
+
+<main id="main">
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <canvas id="heroCanvas" role="img" aria-label="밤하늘 위에 떠 있는 점들의 지구본과 궤도 링. 마우스 움직임에 반응해 천천히 회전합니다."></canvas>
+    <div class="hero-glow" id="heroGlow" aria-hidden="true"></div>
+
+    <div class="hero-inner">
+      <p class="eyebrow">Interactive 3D Showcase <em>— 2026</em></p>
+      <h1 class="hero-title" id="hero-title">
+        밤하늘을 잇는<br /><span class="grad">다섯 개의 도시</span>
+      </h1>
+      <p class="hero-lead">
+        이미지 한 장 없이, 매 프레임 계산되는 빛과 지형. 스크롤을 내리면 카메라가 밤의 능선을 따라
+        움직이고, 다섯 도시가 순서대로 다가옵니다.
+      </p>
+      <div class="hero-meta">
+        <span><strong>05</strong> 도시</span>
+        <span><strong>04</strong> 구간</span>
+        <span><strong>16,440</strong> km</span>
+        <span>WebGL · Three.js</span>
+      </div>
+    </div>
+
+    <div class="cue" aria-hidden="true"><i></i><span>스크롤하여 출발</span></div>
+    <div class="hero-corner" aria-hidden="true">
+      <b>37.5665° N · 126.9780° E</b>
+      SEOUL DEPARTURE
+    </div>
+  </section>
+
+  <section class="route" id="route" aria-labelledby="route-title">
+    <div class="route-sticky">
+      <canvas id="routeCanvas" role="img" aria-label="밤의 지형 위로 이어지는 빛의 경로. 스크롤에 따라 카메라가 다섯 도시를 차례로 지나갑니다."></canvas>
+      <div class="route-veil" aria-hidden="true"></div>
+
+      <div class="route-ui">
+        <div class="route-head">
+          <p class="eyebrow">The Route <em>— 5 Cities</em></p>
+          <h2 id="route-title">다섯 도시, 하나의 궤적</h2>
+          <p>서울에서 레이캬비크까지. 스크롤이 곧 이동입니다. 카메라가 지형을 따라 흐르고, 각 지점에서 도시가 열립니다.</p>
+        </div>
+
+        <div class="counter-wrap">
+          <div class="counter" aria-hidden="true">
+            <span class="now" id="counterNow">01</span>
+            <span class="tot">/ 05</span>
+          </div>
+          <span class="cap">구간</span>
+        </div>
+
+        <ol class="rail" aria-hidden="true">
+          <li data-rail="0"><span>Seoul</span><i></i></li>
+          <li data-rail="1"><span>Kyoto</span><i></i></li>
+          <li data-rail="2"><span>Da Nang</span><i></i></li>
+          <li data-rail="3"><span>Istanbul</span><i></i></li>
+          <li data-rail="4"><span>Reykjavík</span><i></i></li>
+        </ol>
+
+        <div class="route-cards">
+          <article class="route-card is-active" data-city="0">
+            <div class="rc-top"><span class="rc-idx">01</span><span class="rc-en">Seoul · KR</span></div>
+            <h3>서울 <small>Departure</small></h3>
+            <p>모든 궤적의 시작. 강 위로 번지는 불빛이 첫 좌표가 됩니다. 이 도시의 밤은 아직 꺼지지 않았습니다.</p>
+            <dl class="rc-meta">
+              <div><dt>이동</dt><dd>출발</dd></div>
+              <div><dt>누적 거리</dt><dd>0<em>km</em></dd></div>
+              <div><dt>현지 시각</dt><dd>21:40</dd></div>
+            </dl>
+          </article>
+
+          <article class="route-card" data-city="1">
+            <div class="rc-top"><span class="rc-idx">02</span><span class="rc-en">Kyoto · JP</span></div>
+            <h3>교토 <small>Leg 01</small></h3>
+            <p>천 개의 등불이 켜진 골목. 시간이 반 박자 느리게 흐르는 도시에서, 여정은 처음으로 속도를 잃습니다.</p>
+            <dl class="rc-meta">
+              <div><dt>이동</dt><dd>1시간 45분</dd></div>
+              <div><dt>거리</dt><dd>960<em>km</em></dd></div>
+              <div><dt>현지 시각</dt><dd>22:25</dd></div>
+            </dl>
+          </article>
+
+          <article class="route-card" data-city="2">
+            <div class="rc-top"><span class="rc-idx">03</span><span class="rc-en">Da Nang · VN</span></div>
+            <h3>다낭 <small>Leg 02</small></h3>
+            <p>새벽의 파도와 등불이 만나는 해안. 리듬이 가장 따뜻한 지점에서, 밤의 색이 초록으로 바뀝니다.</p>
+            <dl class="rc-meta">
+              <div><dt>이동</dt><dd>5시간 10분</dd></div>
+              <div><dt>거리</dt><dd>3,190<em>km</em></dd></div>
+              <div><dt>현지 시각</dt><dd>01:35</dd></div>
+            </dl>
+          </article>
+
+          <article class="route-card" data-city="3">
+            <div class="rc-top"><span class="rc-idx">04</span><span class="rc-en">Istanbul · TR</span></div>
+            <h3>이스탄불 <small>Leg 03</small></h3>
+            <p>두 대륙이 마주 보는 물길. 하루에 두 번 빛이 바뀌는 도시에서, 동쪽의 밤이 서쪽의 저녁과 겹칩니다.</p>
+            <dl class="rc-meta">
+              <div><dt>이동</dt><dd>11시간 20분</dd></div>
+              <div><dt>거리</dt><dd>7,530<em>km</em></dd></div>
+              <div><dt>현지 시각</dt><dd>19:05</dd></div>
+            </dl>
+          </article>
+
+          <article class="route-card" data-city="4">
+            <div class="rc-top"><span class="rc-idx">05</span><span class="rc-en">Reykjavík · IS</span></div>
+            <h3>레이캬비크 <small>Arrival</small></h3>
+            <p>오로라가 가장 가까운 밤. 여정이 끝나는 자리이자, 다음 궤적이 시작되는 좌표입니다.</p>
+            <dl class="rc-meta">
+              <div><dt>이동</dt><dd>8시간 05분</dd></div>
+              <div><dt>총 거리</dt><dd>16,440<em>km</em></dd></div>
+              <div><dt>현지 시각</dt><dd>22:10</dd></div>
+            </dl>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="about" id="about" aria-labelledby="about-title">
+    <div class="about-inner">
+      <div class="about-grid">
+        <div class="about-copy">
+          <p class="eyebrow">About the Experience</p>
+          <h2 id="about-title">화면이 아니라,<br /><span class="grad">공간을 걷는 느낌.</span></h2>
+          <p>
+            AURORA ROUTE는 텍스처 한 장 없이 만들어집니다. 지형의 격자, 경로의 빛, 배경의 오로라는 모두
+            GPU에서 실시간으로 계산되고, 스크롤은 그 공간을 통과하는 카메라의 움직임이 됩니다.
+          </p>
+          <p>
+            화려함보다 중요한 건 리듬입니다. 60fps를 지키고, 모션을 줄인 환경에서는 조용한 정적 화면으로
+            물러서는 것까지가 설계의 일부입니다.
+          </p>
+        </div>
+
+        <div class="depth" id="depth" aria-hidden="true">
+          <div class="depth-inner">
+            <div class="dp dp-back"></div>
+            <div class="dp dp-mid">
+              <span class="dp-tag">Leg 01 · 960 km</span>
+              <div class="dp-route"><span class="dot"></span><i></i><span class="dot"></span></div>
+              <div class="dp-nums"><strong>01:45</strong><small>SEOUL → KYOTO</small></div>
+            </div>
+            <div class="dp dp-front">
+              <span class="dp-label">Now boarding</span>
+              <strong>SEOUL → KYOTO</strong>
+              <div class="dp-bar"><span></span></div>
+              <div class="dp-meta"><span>35.0116° N</span><span>135.7681° E</span></div>
+            </div>
+            <span class="chip chip-1">60 FPS</span>
+            <span class="chip chip-2">WebGL 2</span>
+            <span class="chip chip-3">No Images</span>
+          </div>
+        </div>
+      </div>
+
+      <ol class="features">
+        <li>
+          <span class="no">01</span>
+          <h3>실시간 셰이더</h3>
+          <p>배경의 오로라와 지형의 격자는 매 프레임 GPU에서 계산됩니다. 같은 화면은 두 번 그려지지 않습니다.</p>
+        </li>
+        <li>
+          <span class="no">02</span>
+          <h3>스크롤 시네마토그래피</h3>
+          <p>lerp 스무딩으로 카메라가 목표 지점을 부드럽게 따라갑니다. 급한 스크롤에도 시야는 흔들리지 않습니다.</p>
+        </li>
+        <li>
+          <span class="no">03</span>
+          <h3>접근성 우선</h3>
+          <p>키보드 스크롤, 충분한 텍스트 대비, 모션 축소 설정에서의 정적 폴백까지 기본값으로 설계했습니다.</p>
+        </li>
+        <li>
+          <span class="no">04</span>
+          <h3>화면에 맞춰</h3>
+          <p>390px 모바일부터 와이드 데스크톱까지. 입자 수와 픽셀 밀도가 기기에 맞춰 자동으로 조정됩니다.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="cta" id="cta" aria-labelledby="cta-title">
+    <div class="cta-inner">
+      <p class="eyebrow" style="justify-content:center">Next Route</p>
+      <h2 id="cta-title">다음 궤적은<br />당신의 것입니다.</h2>
+      <p>여정 소개부터 인터랙티브 프로토타입까지, 같은 방식으로 함께 만들 수 있습니다.</p>
+      <div class="cta-actions">
+        <a class="btn solid" href="mailto:hello@aurora-route.kr">여정 설계 문의하기 <span class="arw" aria-hidden="true">→</span></a>
+        <a class="btn" href="#route">경로 다시 걷기</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>AURORA ROUTE — Interactive 3D Showcase</span>
+  <span class="fnote">샘플 페이지 · 모든 그래픽은 실시간으로 생성됩니다 · 2026</span>
+</footer>
+
+<script>
+  window.setTimeout(function () {
+    if (!window.__AURORA) document.documentElement.classList.add('no-webgl');
+  }, 6000);
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* ------------------------------------------------------------------ */
+/*  환경 판단                                                          */
+/* ------------------------------------------------------------------ */
+const root = document.documentElement;
+const reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+const PRM = reduceMQ.matches;
+const coarse = window.matchMedia('(pointer: coarse)').matches;
+const isSmall = () => window.innerWidth < 780;
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => t * t * (3 - 2 * t);
+
+const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+let hasPointer = false;
+window.addEventListener('pointermove', (e) => {
+  pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.ty = -((e.clientY / window.innerHeight) * 2 - 1);
+  if (!hasPointer) {
+    hasPointer = true;
+    document.querySelector('.hero')?.classList.add('has-pointer');
+  }
+  const glow = document.getElementById('heroGlow');
+  if (glow) glow.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%,-50%)`;
+}, { passive: true });
+
+/* ------------------------------------------------------------------ */
+/*  공용: 풀스크린 배경 셰이더                                          */
+/* ------------------------------------------------------------------ */
+const NOISE_GLSL = `
+float hash21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p){
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 5; i++){ v += a * vnoise(p); p = p * 2.03 + 17.3; a *= 0.5; }
+  return v;
+}
+`;
+
+function makeBackdrop(frag, uniforms) {
+  const scene = new THREE.Scene();
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: frag,
+    depthTest: false,
+    depthWrite: false
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  return { scene, cam, mat };
+}
+
+const HERO_BG_FRAG = `
+precision highp float;
+uniform float uTime;
+uniform vec2 uRes;
+uniform vec2 uMouse;
+uniform float uMotion;
+varying vec2 vUv;
+${NOISE_GLSL}
+void main(){
+  vec2 uv = vUv;
+  float aspect = uRes.x / max(uRes.y, 1.0);
+  vec2 p = vec2(uv.x * aspect, uv.y);
+  float t = uTime * 0.035 * uMotion;
+
+  vec3 col = mix(vec3(0.014, 0.026, 0.043), vec3(0.022, 0.048, 0.062), smoothstep(0.0, 1.0, uv.y));
+
+  // 세로로 늘어선 커튼 형태
+  vec2 q = vec2(p.x * 1.75 + sin(p.y * 1.9 + t * 2.6) * 0.22, p.y * 0.95 - t * 0.42);
+  float n1 = fbm(q * 1.3 + vec2(0.0, t * 0.35));
+  float bandMask = 0.20 + 0.72 * smoothstep(0.05, 0.90, uv.y);
+  float bands = smoothstep(0.42, 0.82, n1) * bandMask;
+
+  float n2 = fbm(q * 2.1 + vec2(3.1, -t * 0.85));
+  float veins = pow(smoothstep(0.46, 0.86, n2), 2.0);
+
+  col += vec3(0.10, 0.64, 0.50) * bands * 0.78;
+  col += vec3(0.16, 0.92, 0.74) * pow(bands, 3.2) * 0.30;
+  col += vec3(0.30, 0.22, 0.70) * veins * 0.30 * smoothstep(0.95, 0.05, uv.y);
+  col += vec3(0.55, 0.96, 0.84) * pow(bands * veins, 1.5) * 0.26;
+
+  vec2 m = uMouse * 0.5 + 0.5;
+  float md = length((uv - m) * vec2(aspect, 1.0));
+  col += vec3(0.12, 0.46, 0.38) * exp(-md * 3.4) * 0.16 * uMotion;
+
+  float vig = smoothstep(1.30, 0.20, length((uv - 0.5) * vec2(1.12, 1.0)));
+  col *= 0.52 + 0.72 * vig;
+  col += (hash21(uv * uRes + fract(uTime)) - 0.5) * 0.020;
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const ROUTE_BG_FRAG = `
+precision highp float;
+uniform float uTime;
+uniform vec2 uRes;
+uniform float uMotion;
+varying vec2 vUv;
+${NOISE_GLSL}
+void main(){
+  vec2 uv = vUv;
+  float aspect = uRes.x / max(uRes.y, 1.0);
+  float t = uTime * 0.02 * uMotion;
+
+  vec3 col = mix(vec3(0.012, 0.030, 0.045), vec3(0.030, 0.018, 0.045), smoothstep(0.0, 1.0, uv.y));
+  col = mix(col, vec3(0.035, 0.075, 0.085), pow(1.0 - uv.y, 3.0) * 0.55);
+
+  // 상단 오로라 띠
+  vec2 q = vec2(uv.x * 2.2 * aspect, uv.y * 2.4 - t * 1.2);
+  float n = fbm(q * 1.6 + vec2(t * 0.6, 0.0));
+  float aur = smoothstep(0.42, 0.86, n) * smoothstep(0.15, 0.95, uv.y);
+  col += vec3(0.08, 0.48, 0.36) * aur * 0.80;
+  col += vec3(0.28, 0.20, 0.58) * pow(aur, 2.0) * 0.48;
+
+  // 지평선 안개
+  float hz = exp(-abs(uv.y - 0.62) * 9.0);
+  col += vec3(0.06, 0.20, 0.20) * hz * 0.20;
+
+  float vig = smoothstep(1.25, 0.15, length((uv - 0.5) * vec2(1.05, 1.0)));
+  col *= 0.55 + 0.60 * vig;
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+/* ------------------------------------------------------------------ */
+/*  HERO 씬                                                            */
+/* ------------------------------------------------------------------ */
+class HeroScene {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    this.renderer.setClearColor(0x050a11, 1);
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+    this.camera.position.set(0, 0, 6.4);
+
+    this.bg = makeBackdrop(HERO_BG_FRAG, {
+      uTime: { value: 0 },
+      uRes: { value: new THREE.Vector2(1, 1) },
+      uMouse: { value: new THREE.Vector2(0, 0) },
+      uMotion: { value: PRM ? 0 : 1 }
+    });
+    this.bgMat = this.bg.mat;
+
+    this.group = new THREE.Group();
+    this.scene.add(this.group);
+
+    const R = 1.6;
+    const count = isSmall() ? 1200 : (coarse ? 1900 : 3000);
+    this.buildGlobe(R, count);
+    this.buildAtmosphere(R);
+    this.buildRings(R);
+    this.buildDust();
+
+    this.mouse = new THREE.Vector2(0, 0);
+    this.smoothMouse = new THREE.Vector2(0, 0);
+    this.time = 0;
+    this.layout();
+  }
+
+  buildGlobe(R, count) {
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    const siz = new Float32Array(count);
+    const pha = new Float32Array(count);
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    const cA = new THREE.Color(0x57f2b0);
+    const cB = new THREE.Color(0x9b7bff);
+    const cC = new THREE.Color(0xbfe9ff);
+
+    for (let i = 0; i < count; i++) {
+      const y = 1 - (i / (count - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y));
+      const th = golden * i;
+      const jitter = 0.985 + Math.random() * 0.03;
+      pos[i * 3] = Math.cos(th) * r * R * jitter;
+      pos[i * 3 + 1] = y * R * jitter;
+      pos[i * 3 + 2] = Math.sin(th) * r * R * jitter;
+
+      const t = Math.random();
+      const c = t < 0.55 ? cA.clone().lerp(cC, Math.random() * 0.6)
+                : (t < 0.88 ? cB.clone().lerp(cC, Math.random() * 0.35) : cC);
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      siz[i] = 0.9 + Math.random() * 1.9;
+      pha[i] = Math.random();
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(siz, 1));
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(pha, 1));
+
+    this.globeMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+        uOpacity: { value: 1 }
+      },
+      vertexShader: `
+        attribute vec3 aColor;
+        attribute float aSize;
+        attribute float aPhase;
+        uniform float uTime;
+        uniform float uPixelRatio;
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main(){
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float tw = 0.55 + 0.45 * sin(uTime * 1.1 + aPhase * 6.2831);
+          gl_PointSize = aSize * (8.6 / max(-mv.z, 0.001)) * uPixelRatio;
+          vColor = aColor;
+          vAlpha = 0.42 + 0.58 * tw;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vAlpha;
+        uniform float uOpacity;
+        void main(){
+          float d = length(gl_PointCoord - 0.5);
+          if (d > 0.5) discard;
+          float a = smoothstep(0.5, 0.02, d);
+          gl_FragColor = vec4(vColor, a * a * vAlpha * uOpacity);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+
+    this.globe = new THREE.Points(geo, this.globeMat);
+    this.group.add(this.globe);
+  }
+
+  buildAtmosphere(R) {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color(0x2fd8a6) }, uPow: { value: 4.6 }, uOpacity: { value: 0.20 } },
+      vertexShader: `
+        varying vec3 vN; varying vec3 vV;
+        void main(){
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vN = normalize(mat3(modelMatrix) * normal);
+          vV = normalize(cameraPosition - wp.xyz);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vN; varying vec3 vV;
+        uniform vec3 uColor; uniform float uPow; uniform float uOpacity;
+        void main(){
+          float rim = 1.0 - clamp(abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0);
+          float f = pow(rim, uPow);
+          gl_FragColor = vec4(uColor, f * uOpacity);
+        }
+      `,
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    this.atmo = new THREE.Mesh(new THREE.SphereGeometry(R * 1.03, 48, 32), mat);
+    this.group.add(this.atmo);
+  }
+
+  buildRings(R) {
+    this.rings = [];
+    const specs = [
+      { r: R * 1.22, tilt: [1.24, 0.12, 0.2], color: 0x57f2b0, op: 0.26, w: 0.0035 },
+      { r: R * 1.40, tilt: [1.42, -0.4, -0.28], color: 0x9b7bff, op: 0.18, w: 0.003 },
+      { r: R * 1.58, tilt: [0.72, 0.55, 0.9], color: 0x8fe8ff, op: 0.10, w: 0.002 }
+    ];
+    for (const s of specs) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: s.color, transparent: true, opacity: s.op,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
+      const mesh = new THREE.Mesh(new THREE.TorusGeometry(s.r, s.w, 4, 220), mat);
+      mesh.rotation.set(s.tilt[0], s.tilt[1], s.tilt[2]);
+      this.group.add(mesh);
+      this.rings.push({ mesh, base: s.op, speed: 0.04 + Math.random() * 0.05 });
+    }
+  }
+
+  buildDust() {
+    const n = isSmall() ? 260 : 620;
+    const pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const r = 5 + Math.random() * 9;
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(2 * Math.random() - 1);
+      pos[i * 3] = r * Math.sin(ph) * Math.cos(th) * 0.9;
+      pos[i * 3 + 1] = r * Math.cos(ph) * 0.5;
+      pos[i * 3 + 2] = -Math.abs(r * Math.sin(ph) * Math.sin(th)) - 1.5;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    this.dust = new THREE.Points(geo, new THREE.PointsMaterial({
+      color: 0x9fd8ea, size: 0.026, transparent: true, opacity: 0.42,
+      depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
+    }));
+    this.scene.add(this.dust);
+  }
+
+  layout() {
+    const w = this.canvas.clientWidth || window.innerWidth;
+    const h = this.canvas.clientHeight || window.innerHeight;
+    const small = w < 780;
+
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+
+    const bgU = this.bgMat.uniforms;
+    bgU.uRes.value.set(w, h);
+
+    if (small) {
+      // 모바일: 텍스트 뒤 배경 레이어로 물러난다
+      this.camera.fov = 52;
+      this.group.position.set(0, -0.05, -2.4);
+      this.group.scale.setScalar(1.45);
+      this.globeMat.uniforms.uOpacity.value = 0.26;
+      this.rings.forEach(r => { r.mesh.material.opacity = r.base * 0.38; });
+    } else {
+      this.camera.fov = 45;
+      this.group.position.set(2.3, 0.02, 0);
+      this.group.scale.setScalar(clamp(w / 1440, 0.92, 1.06));
+      this.globeMat.uniforms.uOpacity.value = 1;
+      this.rings.forEach(r => { r.mesh.material.opacity = r.base; });
+    }
+    this.camera.updateProjectionMatrix();
+    this.globeMat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2);
+  }
+
+  frame(t, dt) {
+    if (!PRM) this.time += dt;
+    const u = this.bgMat.uniforms;
+    u.uTime.value = this.time;
+
+    this.smoothMouse.x = lerp(this.smoothMouse.x, pointer.tx, 0.05);
+    this.smoothMouse.y = lerp(this.smoothMouse.y, pointer.ty, 0.05);
+    u.uMouse.value.set(this.smoothMouse.x, this.smoothMouse.y);
+
+    this.group.rotation.y = this.time * 0.045 + this.smoothMouse.x * 0.22;
+    this.group.rotation.x = lerp(this.group.rotation.x, -this.smoothMouse.y * 0.16, 0.06);
+    this.group.position.y += Math.sin(this.time * 0.5) * 0.0012;
+
+    this.globe.rotation.y = this.time * 0.02;
+    this.globeMat.uniforms.uTime.value = this.time;
+
+    this.rings.forEach((r, i) => {
+      r.mesh.rotation.z += 0.0006 * (i % 2 ? -1 : 1);
+      r.mesh.rotation.y = r.mesh.rotation.y + 0.0004;
+    });
+
+    if (this.dust) this.dust.rotation.y = this.time * 0.01;
+
+    this.renderer.autoClear = true;
+    this.renderer.render(this.bg.scene, this.bg.cam);
+    this.renderer.autoClear = false;
+    this.renderer.clearDepth();
+    this.renderer.render(this.scene, this.camera);
+    this.renderer.autoClear = true;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  ROUTE 씬                                                           */
+/* ------------------------------------------------------------------ */
+const CITIES = [
+  { name: 'Seoul',     x: 0,   z: 0 },
+  { name: 'Kyoto',     x: -9,  z: -30 },
+  { name: 'Da Nang',   x: 11,  z: -62 },
+  { name: 'Istanbul',  x: -6,  z: -96 },
+  { name: 'Reykjavik', x: 4,   z: -128 }
+];
+
+function terrainH(x, z) {
+  return Math.sin(x * 0.09) * 1.1
+       + Math.cos(z * 0.075) * 1.3
+       + Math.sin(x * 0.05 + z * 0.06) * 1.8
+       + Math.sin(x * 0.021 + 2.1) * Math.cos(z * 0.017 - 1.3) * 3.0;
+}
+
+class RouteScene {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    this.renderer.setClearColor(0x050a11, 1);
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 500);
+    this.camera.position.set(0, 7, 8);
+
+    this.bg = makeBackdrop(ROUTE_BG_FRAG, {
+      uTime: { value: 0 },
+      uRes: { value: new THREE.Vector2(1, 1) },
+      uMotion: { value: PRM ? 0 : 1 }
+    });
+
+    this.time = 0;
+    this.progress = 0;
+    this.progressSmooth = 0;
+    this.camOff = new THREE.Vector2(0, 0);
+    this.lookAt = new THREE.Vector3(0, 2, -10);
+
+    this.buildTerrain();
+    this.buildCurve();
+    this.buildPath();
+    this.buildMarkers();
+    this.buildStars();
+    this.layout();
+  }
+
+  buildTerrain() {
+    const segX = isSmall() ? 64 : 96;
+    const segZ = isSmall() ? 110 : 168;
+    const geo = new THREE.PlaneGeometry(260, 420, segX, segZ);
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(0, 0, -110);
+
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      pos.setY(i, terrainH(x, z));
+    }
+    geo.computeVertexNormals();
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uFogColor: { value: new THREE.Color(0x081521) },
+        uNear: { value: { value: 30 } },
+        uTime: { value: 0 }
+      },
+      vertexShader: `
+        varying vec3 vW;
+        varying float vH;
+        void main(){
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vW = wp.xyz;
+          vH = position.y;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        precision highp float;
+        varying vec3 vW;
+        varying float vH;
+        uniform vec3 uFogColor;
+        uniform float uTime;
+
+        void main(){
+          float dist = length(vW - cameraPosition);
+
+          vec3 base = mix(vec3(0.020, 0.040, 0.058), vec3(0.030, 0.105, 0.115), smoothstep(-3.0, 5.5, vH));
+          vec3 col = base;
+
+          // 지형 격자 (거리 기반 안티에일리어싱)
+          vec2 g = vW.xz * 0.22;
+          vec2 f = abs(fract(g) - 0.5);
+          float aa = clamp(0.010 + dist * 0.0011, 0.008, 0.075);
+          float lx = smoothstep(0.5 - aa, 0.5, f.x);
+          float lz = smoothstep(0.5 - aa, 0.5, f.y);
+          float line = max(lx, lz);
+          col += vec3(0.16, 0.86, 0.70) * line * 0.42 * smoothstep(9.0, 2.0, dist);
+          col += vec3(0.10, 0.42, 0.44) * line * 0.22 * smoothstep(120.0, 20.0, dist);
+
+          // 능선 하이라이트
+          col += vec3(0.14, 0.46, 0.40) * smoothstep(1.5, 6.0, vH) * 0.34;
+
+          float fog = smoothstep(45.0, 220.0, dist);
+          col = mix(col, uFogColor, fog);
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    this.terrain = new THREE.Mesh(geo, mat);
+    this.terrain.position.y = 0;
+    this.scene.add(this.terrain);
+  }
+
+  buildCurve() {
+    const pts = CITIES.map(c => new THREE.Vector3(c.x, terrainH(c.x, c.z) + 2.6, c.z));
+    this.waypoints = pts;
+    this.curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.35);
+    this.curve.arcLengthDivisions = 600;
+    this.length = this.curve.getLength();
+  }
+
+  buildPath() {
+    const segs = isSmall() ? 420 : 700;
+
+    // 외곽 헤일로
+    const haloGeo = new THREE.TubeGeometry(this.curve, segs, 0.22, 8, false);
+    const haloMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uA: { value: new THREE.Color(0x57f2b0) }, uB: { value: new THREE.Color(0x9b7bff) } },
+      vertexShader: `varying vec2 vUv; varying float vD; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `
+        precision highp float;
+        varying vec2 vUv; varying float vD;
+        uniform float uTime; uniform vec3 uA; uniform vec3 uB;
+        void main(){
+          float u = vUv.x;
+          float flow = 0.5 + 0.5 * sin(u * 42.0 - uTime * 2.4);
+          float pulse = pow(flow, 6.0);
+          vec3 col = mix(uA, uB, u);
+          float near = smoothstep(2.5, 9.0, vD);
+          gl_FragColor = vec4(col, (0.022 + 0.060 * pulse) * near);
+        }
+      `,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    this.haloMat = haloMat;
+
+    // 코어 라인
+    const coreGeo = new THREE.TubeGeometry(this.curve, segs, 0.055, 6, false);
+    const coreMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uA: { value: new THREE.Color(0x8bffd6) }, uB: { value: new THREE.Color(0xc0a6ff) } },
+      vertexShader: `varying vec2 vUv; varying float vD; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `
+        precision highp float;
+        varying vec2 vUv; varying float vD;
+        uniform float uTime; uniform vec3 uA; uniform vec3 uB;
+        void main(){
+          float u = vUv.x;
+          float flow = 0.5 + 0.5 * sin(u * 46.0 - uTime * 2.8);
+          float pulse = pow(flow, 10.0);
+          vec3 col = mix(uA, uB, u);
+          float near = smoothstep(2.0, 10.0, vD);
+          float a = (0.42 + 1.15 * pulse) * near;
+          gl_FragColor = vec4(col * (0.75 + 1.9 * pulse), a);
+        }
+      `,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    this.coreMat = coreMat;
+
+    this.scene.add(new THREE.Mesh(haloGeo, haloMat));
+    this.scene.add(new THREE.Mesh(coreGeo, coreMat));
+  }
+
+  buildMarkers() {
+    this.markers = [];
+    const beamGeo = new THREE.CylinderGeometry(0.03, 0.18, 9, 10, 1, true);
+    beamGeo.translate(0, 4.5, 0);
+
+    const ringGeo = new THREE.RingGeometry(1.15, 1.3, 64);
+    ringGeo.rotateX(-Math.PI / 2);
+
+    for (const p of this.waypoints) {
+      const g = new THREE.Group();
+      g.position.copy(p);
+
+      const beamMat = new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: new THREE.Color(0x57f2b0) }, uActive: { value: 0 } },
+        vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+        fragmentShader: `
+          precision highp float;
+          varying vec2 vUv;
+          uniform vec3 uColor; uniform float uActive;
+          void main(){
+            float a = pow(1.0 - vUv.y, 2.2) * (0.10 + 0.42 * uActive);
+            gl_FragColor = vec4(uColor, a);
+          }
+        `,
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+      });
+      const beam = new THREE.Mesh(beamGeo, beamMat);
+      beam.position.set(0, -2.1, 0);
+
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0x57f2b0, transparent: true, opacity: 0.2,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.set(0, -2.35, 0);
+
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: 0xd8fff0, transparent: true, opacity: 0.9,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), coreMat);
+      core.position.set(0, 0, 0);
+
+      const glowMat = new THREE.SpriteMaterial({
+        color: 0x57f2b0, transparent: true, opacity: 0.55,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+        map: makeGlowTexture()
+      });
+      const glow = new THREE.Sprite(glowMat);
+      glow.scale.setScalar(3.4);
+
+      g.add(beam, ring, core, glow);
+      g.userData = { beamMat, ringMat, coreMat, glowMat, ring, beam, glow };
+      this.scene.add(g);
+      this.markers.push(g);
+    }
+  }
+
+  buildStars() {
+    const n = isSmall() ? 320 : 700;
+    const pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 300;
+      pos[i * 3 + 1] = 20 + Math.random() * 90;
+      pos[i * 3 + 2] = 60 - Math.random() * 380;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xcfe6f2, size: 0.55, transparent: true, opacity: 0.55,
+      depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
+    });
+    this.stars = new THREE.Points(geo, mat);
+    this.scene.add(this.stars);
+  }
+
+  layout() {
+    const w = this.canvas.clientWidth || window.innerWidth;
+    const h = this.canvas.clientHeight || window.innerHeight;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.fov = w < 780 ? 62 : 55;
+    this.camera.updateProjectionMatrix();
+    this.bg.mat.uniforms.uRes.value.set(w, h);
+  }
+
+  updateCamera(p) {
+    const u = clamp(0.012 + p * 0.958, 0, 1);
+    const pt = this.curve.getPoint(u);
+    const tan = this.curve.getTangentAt(u);
+    const flat = new THREE.Vector3(tan.x, 0, tan.z).normalize();
+
+    const small = this.canvas.clientWidth < 780;
+    const back = small ? 8.8 : 9.4;
+    const up = small ? 5.7 : 5.4;
+
+    const target = pt.clone().addScaledVector(flat, -back).add(new THREE.Vector3(0, up, 0));
+    target.y = Math.max(target.y, terrainH(target.x, target.z) + 3.4);
+
+    const la = pt.clone().addScaledVector(flat, small ? 12 : 16).add(new THREE.Vector3(0, small ? 0.6 : 1.1, 0));
+
+    // 마우스 시차 (모션 축소 시 비활성)
+    if (!PRM) {
+      this.camOff.x = lerp(this.camOff.x, pointer.tx * 1.0, 0.045);
+      this.camOff.y = lerp(this.camOff.y, pointer.ty * 0.55, 0.045);
+      target.x += this.camOff.x;
+      target.y += this.camOff.y;
+    }
+
+    if (this._init) {
+      this.camera.position.lerp(target, 0.085);
+      this.lookAt.lerp(la, 0.075);
+    } else {
+      this.camera.position.copy(target);
+      this.lookAt.copy(la);
+      this._init = true;
+    }
+    this.camera.lookAt(this.lookAt);
+  }
+
+  frame(t, dt, progress) {
+    if (!PRM) this.time += dt;
+    this.progress = progress;
+
+    const k = PRM ? 1 : 0.075;
+    this.progressSmooth = lerp(this.progressSmooth, this.progress, k);
+    if (Math.abs(this.progressSmooth - this.progress) < 0.0002) this.progressSmooth = this.progress;
+
+    this.updateCamera(this.progressSmooth);
+
+    this.bg.mat.uniforms.uTime.value = this.time;
+    this.haloMat.uniforms.uTime.value = this.time;
+    this.coreMat.uniforms.uTime.value = this.time;
+
+    // 웨이포인트 활성도
+    const n = this.waypoints.length;
+    for (let i = 0; i < n; i++) {
+      const ti = i / (n - 1);
+      const d = Math.abs(this.progressSmooth - ti);
+      const active = clamp(1 - d / 0.085, 0, 1);
+      const ud = this.markers[i].userData;
+      const pulse = 0.5 + 0.5 * Math.sin(this.time * 2.4 - i);
+
+      ud.beamMat.uniforms.uActive.value = active;
+      ud.ringMat.opacity = 0.12 + active * 0.55 + pulse * 0.06;
+      ud.coreMat.opacity = 0.55 + active * 0.45;
+      ud.glowMat.opacity = 0.28 + active * 0.55;
+      ud.glow.scale.setScalar(3.0 + active * 1.6 + pulse * 0.3);
+      this.markers[i].userData.ring.scale.setScalar(1 + pulse * 0.04 * active);
+    }
+
+    this.renderer.autoClear = true;
+    this.renderer.render(this.bg.scene, this.bg.cam);
+    this.renderer.autoClear = false;
+    this.renderer.clearDepth();
+    this.renderer.render(this.scene, this.camera);
+    this.renderer.autoClear = true;
+  }
+}
+
+function makeGlowTexture() {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.25, 'rgba(200,255,235,0.55)');
+  g.addColorStop(0.6, 'rgba(120,240,200,0.12)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/* ------------------------------------------------------------------ */
+/*  부트                                                               */
+/* ------------------------------------------------------------------ */
+const heroCanvas = document.getElementById('heroCanvas');
+const routeCanvas = document.getElementById('routeCanvas');
+const routeEl = document.getElementById('route');
+const header = document.getElementById('siteHeader');
+const barFill = document.getElementById('scrollbarFill');
+const counterNow = document.getElementById('counterNow');
+const railItems = [...document.querySelectorAll('.rail li')];
+const cards = [...document.querySelectorAll('.route-card')];
+
+let hero = null, route = null;
+let heroVisible = true, routeVisible = false;
+let activeIndex = -1;
+
+try {
+  hero = new HeroScene(heroCanvas);
+  route = new RouteScene(routeCanvas);
+  root.classList.remove('no-webgl');
+} catch (err) {
+  console.warn('WebGL 초기화 실패, 정적 폴백으로 전환합니다.', err);
+  root.classList.add('no-webgl');
+}
+
+function readRouteProgress() {
+  const rect = routeEl.getBoundingClientRect();
+  const total = routeEl.offsetHeight - window.innerHeight;
+  if (total <= 0) return 0;
+  return clamp(-rect.top / total, 0, 1);
+}
+
+function syncUI(p) {
+  const n = CITIES.length;
+  const idx = clamp(Math.round(p * (n - 1)), 0, n - 1);
+  if (idx !== activeIndex) {
+    activeIndex = idx;
+    cards.forEach((c, i) => c.classList.toggle('is-active', i === idx));
+    railItems.forEach((li, i) => {
+      li.classList.toggle('is-active', i === idx);
+      li.classList.toggle('passed', i < idx);
+    });
+    counterNow.textContent = String(idx + 1).padStart(2, '0');
+  }
+}
+
+/* 스크롤 처리 (rAF 스로틀) */
+let scrollQueued = false;
+let lastProgress = 0;
+
+function onScroll() {
+  if (scrollQueued) return;
+  scrollQueued = true;
+  requestAnimationFrame(() => {
+    scrollQueued = false;
+    const y = window.scrollY || window.pageYOffset;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = max > 0 ? clamp(y / max, 0, 1) : 0;
+    if (barFill) barFill.style.width = (ratio * 100).toFixed(2) + '%';
+    if (header) header.classList.toggle('is-scrolled', y > 40);
+
+    lastProgress = readRouteProgress();
+    syncUI(lastProgress);
+
+    if (PRM && route && routeVisible) route.frame(0, 0, lastProgress);
+    if (PRM && hero && heroVisible) hero.frame(0, 0);
+  });
+}
+window.addEventListener('scroll', onScroll, { passive: true });
+
+/* 가시성 */
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver((entries) => {
+    for (const e of entries) heroVisible = e.isIntersecting;
+  }, { threshold: 0 }).observe(document.querySelector('.hero'));
+
+  new IntersectionObserver((entries) => {
+    for (const e of entries) routeVisible = e.isIntersecting;
+  }, { threshold: 0 }).observe(routeEl);
+} else {
+  routeVisible = true;
+}
+
+/* 리사이즈 */
+let resizeTimer = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    hero?.layout();
+    route?.layout();
+    onScroll();
+    if (PRM) { hero?.frame(0, 0); route?.frame(0, 0, lastProgress); }
+  }, 160);
+}, { passive: true });
+
+/* 인트로 패널 3D 시차 */
+const depth = document.getElementById('depth');
+if (depth && !PRM) {
+  let raf = 0;
+  const mx = { v: 0, t: 0 }, my = { v: 0, t: 0 }, sy = { v: 0, t: 0 };
+  const tick = () => {
+    mx.v = lerp(mx.v, mx.t, 0.12);
+    my.v = lerp(my.v, my.t, 0.12);
+    sy.v = lerp(sy.v, sy.t, 0.1);
+    const rect = depth.getBoundingClientRect();
+    const center = rect.top + rect.height / 2;
+    const s = clamp((window.innerHeight / 2 - center) / window.innerHeight, -1, 1);
+    sy.t = s;
+    depth.style.setProperty('--mx', mx.v.toFixed(3));
+    depth.style.setProperty('--my', my.v.toFixed(3));
+    depth.style.setProperty('--sy', sy.v.toFixed(3));
+    depth.style.setProperty('--ry', (mx.v * 3.2).toFixed(2));
+    depth.style.setProperty('--rx', (-my.v * 2.4).toFixed(2));
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+  window.addEventListener('pointermove', (e) => {
+    mx.t = (e.clientX / window.innerWidth) * 2 - 1;
+    my.t = -((e.clientY / window.innerHeight) * 2 - 1);
+  }, { passive: true });
+  depth.style.setProperty('--sy', '0');
+}
+
+/* 렌더 루프 */
+const clock = new THREE.Clock();
+window.__AURORA = { hero: !!hero, route: !!route, prm: PRM, frames: 0 };
+function loopPRM() {
+  // 모션 축소: 애니메이션 없이 현재 스크롤 상태만 그린다
+  if (hero && heroVisible) hero.frame(0, 0);
+  if (route && routeVisible) route.frame(0, 0, lastProgress);
+}
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  window.__AURORA.frames++;
+  if (hero && heroVisible) hero.frame(clock.elapsedTime, dt);
+  if (route && routeVisible) route.frame(clock.elapsedTime, dt, lastProgress);
+  requestAnimationFrame(loop);
+}
+
+if (hero || route) {
+  lastProgress = readRouteProgress();
+  syncUI(lastProgress);
+  if (PRM) {
+    loopPRM();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) loopPRM();
+    });
+  } else {
+    requestAnimationFrame(loop);
+  }
+}
+
+/* 모션 설정 변경 대응 */
+reduceMQ.addEventListener?.('change', (e) => {
+  if (e.matches) {
+    loopPRM();
+  }
+});
+</script>
+</body>
+</html>
