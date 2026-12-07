@@ -1,9 +1,10 @@
 // 메인 페이지의 여행일기 섹션. Supabase 연결 전에는 안내 문구만 보이고 라이브러리도 불러오지 않는다.
 import { SUPABASE_URL } from './config.js';
 import { feedHtml } from './feedhtml.js';
+import { attach } from './share.js';
 
 const root = document.getElementById('jfeed');
-export const hooks = []; // 카드가 그려진 뒤 버튼을 붙일 함수들(네이버 원고 복사 등)
+export const hooks = [attach]; // 카드가 그려진 뒤 버튼을 붙일 함수들
 
 async function load() {
   if (SUPABASE_URL.includes('YOUR-PROJECT')) { root.innerHTML = feedHtml([], () => ''); return; }
