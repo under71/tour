@@ -1,1377 +1,613 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>¡Hola España! — 스페인 다섯 도시, 1,326km 시네마틱 여행 가이드</title>
-<meta name="description" content="바르셀로나에서 그라나다까지, 1,326km를 스크롤로 따라가는 스페인 여행 가이드. 7박 8일·5박 6일 일정, 여행 시기, 준비물 체크리스트, FAQ까지 한 페이지에.">
-<meta property="og:title" content="¡Hola España! — 스페인 다섯 도시, 1,326km">
-<meta property="og:description" content="지중해의 빛에서 알람브라의 붉은 성까지. 스크롤로 따라가는 시네마틱 스페인 여정.">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://tour.lupa.kr/">
-<meta property="og:locale" content="ko_KR">
-<meta property="og:site_name" content="¡Hola España!">
-<meta name="theme-color" content="#08070c">
-<link rel="canonical" href="https://tour.lupa.kr/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%2308070c%27/%3E%3Ccircle cx=%2732%27 cy=%2734%27 r=%2715%27 fill=%27%23ff9a3c%27/%3E%3Ccircle cx=%2732%27 cy=%2734%27 r=%278%27 fill=%27%2308070c%27/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>스페인 일주 9일</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{
-  --ink:#08070c; --ink-2:#0d1018; --ink-3:#12161f;
-  --sand:#efe6d8; --muted:#a89d8c; --muted-2:#8d8375;
-  --amber:#ff9a3c; --terra:#c2412d;
-  --line:rgba(239,230,216,.14);
-  --line-2:rgba(239,230,216,.07);
-  --serif:"Playfair Display",Georgia,"Times New Roman",serif;
-  --sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
-  --pad:clamp(20px,5vw,76px);
-  --ease:cubic-bezier(.16,1,.3,1);
-  --step--1:clamp(.76rem,.73rem+.12vw,.85rem);
-  --step-0:clamp(.95rem,.92rem+.2vw,1.06rem);
-  --step-1:clamp(1.1rem,1rem+.5vw,1.35rem);
-  --step-2:clamp(1.85rem,1.25rem+2.2vw,3.15rem);
-  --step-3:clamp(2.6rem,1.4rem+4.6vw,6.4rem);
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{
-  margin:0;background:var(--ink);color:var(--sand);
-  font:var(--step-0)/1.72 var(--sans);letter-spacing:-.01em;
-  -webkit-font-smoothing:antialiased;overflow-x:hidden;
-}
-img,canvas{display:block}
-a{color:inherit}
-h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}
-ul,ol{list-style:none}
-:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:4px}
-::selection{background:rgba(255,154,60,.28)}
-
-/* ---------- background ---------- */
-.sky{
-  position:fixed;inset:0;z-index:0;
-  background:
-    radial-gradient(120% 85% at 64% 40%, #17212c 0%, #0c1118 42%, #08070c 74%),
-    radial-gradient(55% 38% at 18% 6%, rgba(194,65,45,.11), transparent 62%),
-    radial-gradient(55% 45% at 88% 88%, rgba(255,154,60,.07), transparent 62%);
-}
-#scene{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;z-index:1;touch-action:pan-y}
-.veil{
-  position:fixed;inset:0;z-index:2;pointer-events:none;
-  background:
-    linear-gradient(180deg, rgba(8,7,12,.62) 0%, rgba(8,7,12,0) 26%, rgba(8,7,12,0) 62%, rgba(8,7,12,.72) 100%),
-    radial-gradient(125% 100% at 50% 42%, transparent 38%, rgba(8,7,12,.72) 100%);
-}
-.no-webgl #scene{display:none}
-.no-webgl .sky{background:
-    radial-gradient(120% 85% at 64% 40%, #1b2733 0%, #0c1118 46%, #08070c 78%),
-    radial-gradient(55% 38% at 18% 6%, rgba(194,65,45,.12), transparent 62%)}
-
-/* ---------- top bar ---------- */
-.topbar{
-  position:fixed;top:0;left:0;right:0;z-index:7;pointer-events:none;
-  display:flex;justify-content:space-between;align-items:flex-start;gap:16px;
-  padding:calc(env(safe-area-inset-top) + 18px) var(--pad) 26px;
-  font-size:var(--step--1);color:var(--muted);
-  background:linear-gradient(180deg,rgba(8,7,12,.92) 0%,rgba(8,7,12,.62) 52%,rgba(8,7,12,0) 100%);
-}
-.brand{display:flex;flex-direction:column;gap:2px;line-height:1.2}
-.brand b{font-family:var(--serif);font-weight:600;font-style:italic;color:var(--sand);font-size:1.1rem;letter-spacing:.01em}
-.brand span{font-size:.66rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted-2)}
-.hud{display:flex;align-items:center;gap:14px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
-.hud .sep{width:1px;height:11px;background:var(--line)}
-.hud b{color:var(--amber);font-weight:600}
-.hud .only-m{display:none}
-
-/* ---------- journey rail ---------- */
-.rail{
-  position:fixed;right:max(18px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);
-  z-index:7;display:flex;flex-direction:column;align-items:flex-end;gap:2px;
-}
-.rail a{
-  display:flex;align-items:center;justify-content:flex-end;gap:10px;
-  min-height:44px;min-width:44px;padding:0 4px;text-decoration:none;
-  color:var(--muted-2);font-size:.72rem;letter-spacing:.04em;
-  transition:color .35s ease;
-}
-.rail a .t{opacity:0;transform:translateX(8px);transition:opacity .35s var(--ease),transform .35s var(--ease);white-space:nowrap}
-.rail a:hover .t,.rail a:focus-visible .t,.rail a.on .t{opacity:1;transform:none}
-.rail a .d{width:7px;height:7px;flex:0 0 7px;border-radius:50%;border:1px solid currentColor;transition:all .4s var(--ease)}
-.rail a.on{color:var(--sand)}
-.rail a.on .d{background:var(--amber);border-color:var(--amber);box-shadow:0 0 14px rgba(255,154,60,.85);transform:scale(1.25)}
-.meter{
-  position:fixed;z-index:7;right:max(18px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 22px);
-  text-align:right;font-size:.7rem;color:var(--muted-2);line-height:1.5;font-variant-numeric:tabular-nums;pointer-events:none;
-}
-.meter b{color:var(--sand);font-weight:600}
-.meter .next b{color:var(--amber)}
-
-/* ---------- layout ---------- */
-main{position:relative;z-index:3}
-.chap{position:relative;min-height:100vh;min-height:100svh}
-.wrap{max-width:1180px;margin:0 auto;padding:0 var(--pad)}
-.overline{
-  font-size:.7rem;letter-spacing:.26em;text-transform:uppercase;color:var(--amber);
-  display:flex;align-items:center;gap:12px;margin-bottom:18px;font-weight:500;
-}
-.overline::after{content:"";height:1px;width:56px;background:linear-gradient(90deg,var(--amber),transparent)}
-h2.sec{font-size:var(--step-2);font-weight:800;letter-spacing:-.035em;line-height:1.18;word-break:keep-all;text-wrap:balance}
-.sec-lead{color:var(--muted);margin-top:14px;max-width:52ch;word-break:keep-all}
-
-/* ---------- hero ---------- */
-.hero{display:grid;align-content:center;justify-items:center;text-align:center;padding:0 var(--pad)}
-.hero::before{
-  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:
-    radial-gradient(58% 38% at 50% 43%, rgba(8,7,12,.93) 0%, rgba(8,7,12,.74) 40%, rgba(8,7,12,.18) 68%, rgba(8,7,12,0) 82%),
-    linear-gradient(180deg, rgba(8,7,12,.55) 0%, rgba(8,7,12,0) 26%);
-}
-.hero-inner{max-width:900px;position:relative;z-index:1;padding-top:0;transform:translateY(-8vh)}
-.hero .eyebrow{
-  font-size:.7rem;letter-spacing:.32em;text-transform:uppercase;color:var(--muted);
-  display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:clamp(14px,3vh,28px);
-}
-.hero .eyebrow i{display:block;width:26px;height:1px;background:var(--line);font-style:normal}
-.es{
-  font-family:var(--serif);font-weight:600;font-style:italic;
-  font-size:clamp(3.3rem,10.6vw,8.2rem);line-height:.94;letter-spacing:-.03em;
-  margin:0 0 clamp(16px,2.6vh,26px);
-  text-shadow:0 6px 60px rgba(0,0,0,.65);
-  background:linear-gradient(176deg,#fff6e8 8%,#f4e3c8 46%,#e2a765 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  padding-bottom:.08em;
-}
-.hero .lead{
-  font-size:clamp(1rem,.95rem+.5vw,1.24rem);line-height:1.8;color:#d9cdba;
-  max-width:30ch;margin:0 auto;word-break:keep-all;text-wrap:balance;
-  text-shadow:0 1px 3px rgba(8,7,12,.95),0 6px 34px rgba(8,7,12,.9);
-}
-.hero-cta{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:clamp(24px,4vh,40px)}
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:10px;
-  min-height:48px;padding:0 26px;border-radius:999px;border:1px solid rgba(255,154,60,.5);
-  background:linear-gradient(180deg,rgba(255,154,60,.16),rgba(255,154,60,.05));
-  color:#ffeada;font-weight:600;font-size:.9rem;text-decoration:none;
-  transition:background .3s,border-color .3s,transform .3s var(--ease);
-  backdrop-filter:blur(6px);
-}
-.btn:hover{background:linear-gradient(180deg,rgba(255,154,60,.3),rgba(255,154,60,.12));border-color:var(--amber);transform:translateY(-1px)}
-.btn.solid{background:var(--amber);border-color:var(--amber);color:#1a0f04}
-.btn.solid:hover{background:#ffb063}
-.btn.ghost{border-color:var(--line);background:transparent;color:var(--sand)}
-.btn.ghost:hover{border-color:rgba(239,230,216,.4);background:rgba(239,230,216,.04)}
-.scroll-cue{
-  position:absolute;left:var(--pad);bottom:calc(env(safe-area-inset-bottom) + 26px);
-  display:flex;flex-direction:column;align-items:flex-start;gap:10px;z-index:4;
-  font-size:.6rem;letter-spacing:.34em;text-transform:uppercase;color:var(--muted-2);
-}
-.scroll-cue i{display:block;width:1px;height:42px;background:linear-gradient(180deg,var(--amber),transparent);animation:drip 2.4s var(--ease) infinite}
-@keyframes drip{0%{transform:scaleY(.1);transform-origin:top}55%{transform:scaleY(1);transform-origin:top}100%{transform:scaleY(1);opacity:0}}
-
-/* ---------- stop cards ---------- */
-.stop-card{
-  position:fixed;z-index:5;left:var(--pad);top:50%;transform:translateY(-44%);
-  width:min(26rem,32vw);opacity:0;visibility:hidden;pointer-events:none;
-  transition:opacity .8s var(--ease),transform .9s var(--ease),visibility .8s;
-}
-.stop-card.on{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(-50%)}
-.sc-inner{
-  border:1px solid var(--line);border-radius:18px;padding:clamp(20px,2.4vw,30px);
-  background:linear-gradient(160deg,rgba(14,17,24,.82),rgba(10,10,15,.68));
-  backdrop-filter:blur(14px) saturate(120%);
-  box-shadow:0 24px 70px -30px rgba(0,0,0,.9);
-}
-.sc-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
-.sc-num{font-family:var(--serif);font-size:1.5rem;line-height:1;color:var(--amber);font-style:italic}
-.sc-when{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2)}
-.sc-inner h3{font-size:clamp(1.5rem,2.2vw,2rem);font-weight:800;letter-spacing:-.04em;line-height:1.1}
-.sc-en{font-family:var(--serif);font-style:italic;color:var(--muted);font-size:1.02rem;margin-top:2px}
-.sc-line{color:#d7cbb8;margin-top:14px;font-size:.94rem;line-height:1.7;word-break:keep-all}
-.sc-spots{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
-.sc-spots li{
-  font-size:.73rem;padding:4px 10px;border-radius:999px;
-  border:1px solid rgba(255,154,60,.26);color:#f0d9bc;background:rgba(255,154,60,.07);
-}
-.sc-foot{
-  display:flex;justify-content:space-between;gap:12px;margin-top:18px;padding-top:14px;
-  border-top:1px solid var(--line-2);font-size:.72rem;color:var(--muted-2);font-variant-numeric:tabular-nums;
-}
-.sc-foot b{color:var(--sand);font-weight:600}
-
-/* ---------- outro ---------- */
-.outro{display:grid;align-content:center;padding:18vh var(--pad)}
-.outro::before{
-  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:linear-gradient(90deg,rgba(8,7,12,.97) 0%,rgba(8,7,12,.92) 32%,rgba(8,7,12,.45) 56%,rgba(8,7,12,0) 76%);
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 34%,#000 100%);
-  mask-image:linear-gradient(180deg,transparent 0,#000 34%,#000 100%);
-}
-.outro-inner{max-width:1180px;margin:0 auto;width:100%;position:relative;z-index:1}
-.legtable{border-collapse:collapse;margin:26px 0 30px;font-size:var(--step--1);font-variant-numeric:tabular-nums;max-width:25rem;width:100%}
-.legtable td{padding:9px 0;border-bottom:1px solid var(--line-2);color:var(--muted)}
-.legtable td:last-child{text-align:right;color:var(--sand)}
-.legtable tr.total td{color:var(--sand);border-bottom:0;padding-top:14px;font-weight:600}
-.legtable tr.total td:last-child{color:var(--amber)}
-
-/* ---------- content sections ---------- */
-.solid{background:var(--ink);position:relative;z-index:3}
-.fade-top{background:linear-gradient(180deg,rgba(8,7,12,0),var(--ink) 78%)}
-section.pad{padding:clamp(72px,11vh,132px) 0}
-section.pad + section.pad{border-top:1px solid var(--line-2)}
-.section-head{max-width:44rem;margin-bottom:clamp(34px,6vh,58px)}
-
-/* itinerary */
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.tab{
-  font:inherit;font-size:.86rem;color:var(--muted);cursor:pointer;
-  padding:10px 20px;border-radius:999px;border:1px solid var(--line);background:transparent;
-  min-height:44px;transition:.3s var(--ease);
-}
-.tab:hover{border-color:rgba(239,230,216,.32);color:var(--sand)}
-.tab[aria-selected="true"]{background:var(--amber);border-color:var(--amber);color:#1a0f04;font-weight:700}
-.plan-note{color:var(--muted);font-size:var(--step--1);margin-bottom:clamp(26px,4vh,40px);max-width:60ch}
-.tl{position:relative;padding-left:26px;border-left:1px solid var(--line)}
-.tl>li{position:relative;padding-bottom:10px}
-.tl>li::before{
-  content:"";position:absolute;left:-31px;top:22px;width:9px;height:9px;border-radius:50%;
-  background:var(--ink);border:1px solid rgba(255,154,60,.55);
-}
-.tl>li:last-child::before{background:var(--amber);border-color:var(--amber);box-shadow:0 0 12px rgba(255,154,60,.7)}
-.tl details{border-radius:14px;padding:2px 0 6px}
-.tl details[open]{background:rgba(239,230,216,.025);border:1px solid var(--line-2)}
-.tl details[open] summary{padding-bottom:2px}
-.tl summary{
-  list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
-  padding:12px 16px;border-radius:12px;transition:background .25s;
-}
-.tl summary::-webkit-details-marker{display:none}
-.tl summary:hover{background:rgba(239,230,216,.03)}
-.tl .dnum{font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);font-weight:600;min-width:3.4rem}
-.tl .dtitle{font-weight:700;font-size:1.02rem;letter-spacing:-.02em}
-.tl .mini{display:flex;gap:4px;margin-left:auto;align-items:center}
-.tl .mini i{width:6px;height:6px;border-radius:50%;background:rgba(239,230,216,.16);display:block;transition:.3s}
-.tl .mini i.active{background:var(--amber);box-shadow:0 0 8px rgba(255,154,60,.8)}
-.tl .body{padding:2px 16px 10px}
-.tl .body p{color:var(--muted);font-size:.92rem;line-height:1.75;word-break:keep-all}
-.tl .where{margin-top:8px;font-size:.72rem;color:var(--muted-2);letter-spacing:.04em}
-.tl-actions{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
-.tl-actions button{
-  font:inherit;font-size:.78rem;color:var(--muted);background:transparent;border:1px solid var(--line);
-  padding:8px 14px;border-radius:8px;cursor:pointer;min-height:38px;transition:.25s;
-}
-.tl-actions button:hover{color:var(--sand);border-color:rgba(239,230,216,.3)}
-
-/* season */
-.months{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin-bottom:26px}
-.month{
-  font:inherit;font-size:.8rem;cursor:pointer;color:var(--muted);
-  padding:12px 0;border-radius:9px;border:1px solid var(--line-2);background:transparent;
-  min-height:44px;font-variant-numeric:tabular-nums;transition:.25s var(--ease);position:relative;
-}
-.month:hover{border-color:rgba(239,230,216,.3);color:var(--sand)}
-.month[aria-pressed="true"]{background:rgba(255,154,60,.14);border-color:var(--amber);color:#ffe6cc;font-weight:700}
-.month i{position:absolute;left:50%;bottom:6px;width:3px;height:3px;border-radius:50%;background:var(--amber);opacity:0;transform:translateX(-50%)}
-.month.best i{opacity:.9}
-.season-panel{
-  border:1px solid var(--line);border-radius:20px;padding:clamp(22px,3.2vw,38px);
-  background:linear-gradient(150deg,rgba(255,154,60,.055),rgba(239,230,216,.015));
-  display:grid;grid-template-columns:auto 1fr;gap:clamp(20px,4vw,48px);align-items:start;
-}
-.season-big{font-family:var(--serif);font-size:clamp(2.6rem,6vw,4.6rem);line-height:.9;color:var(--amber);font-style:italic}
-.season-big small{display:block;font-family:var(--sans);font-style:normal;font-size:.66rem;letter-spacing:.24em;text-transform:uppercase;color:var(--muted-2);margin-top:14px}
-.season-panel h3{font-size:var(--step-1);font-weight:700;margin-bottom:8px;letter-spacing:-.02em}
-.season-panel p{color:var(--muted);font-size:.94rem;line-height:1.8;max-width:56ch;word-break:keep-all}
-.bars{display:flex;gap:5px;align-items:center;margin-top:16px}
-.bars i{display:block;width:22px;height:4px;border-radius:2px;background:rgba(239,230,216,.14)}
-.bars i.f{background:var(--amber)}
-.bars span{font-size:.7rem;color:var(--muted-2);margin-left:8px}
-
-/* tips */
-.tips{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line-2);border:1px solid var(--line-2);border-radius:18px;overflow:hidden}
-.tip{background:var(--ink);padding:clamp(22px,2.8vw,34px);transition:background .35s}
-.tip:hover{background:#0c0b12}
-.tip .n{font-family:var(--serif);font-style:italic;color:var(--amber);font-size:1.1rem;display:block;margin-bottom:16px}
-.tip h3{font-size:1.02rem;font-weight:700;margin-bottom:8px;letter-spacing:-.02em}
-.tip p{color:var(--muted);font-size:.88rem;line-height:1.75;word-break:keep-all}
-
-/* checklist */
-.check-wrap{max-width:640px}
-.ck-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:12px;font-size:var(--step--1);color:var(--muted)}
-.ck-head b{color:var(--sand);font-variant-numeric:tabular-nums;font-weight:600}
-.ck-head button{font:inherit;font-size:.76rem;color:var(--muted-2);background:none;border:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:6px}
-.ck-head button:hover{color:var(--amber)}
-.bar{height:3px;background:rgba(239,230,216,.1);border-radius:2px;overflow:hidden;margin-bottom:24px}
-.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--terra),var(--amber));transition:width .45s var(--ease)}
-.ck{display:grid;gap:2px}
-.ck li{border-bottom:1px solid var(--line-2)}
-.ck label{display:flex;align-items:center;gap:14px;padding:13px 4px;cursor:pointer;font-size:.94rem;transition:color .25s}
-.ck input{
-  appearance:none;-webkit-appearance:none;width:20px;height:20px;flex:0 0 20px;margin:0;
-  border:1px solid rgba(239,230,216,.34);border-radius:5px;cursor:pointer;position:relative;transition:.25s var(--ease);
-}
-.ck input:checked{background:var(--amber);border-color:var(--amber)}
-.ck input:checked::after{
-  content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;
-  border:solid #160d02;border-width:0 2px 2px 0;transform:rotate(45deg);
-}
-.ck input:checked + span{color:var(--muted-2);text-decoration:line-through;text-decoration-color:rgba(239,230,216,.3)}
-
-/* faq */
-.faq-search{
-  width:100%;max-width:520px;font:inherit;font-size:.94rem;color:var(--sand);
-  background:rgba(239,230,216,.04);border:1px solid var(--line);border-radius:12px;
-  padding:14px 18px;min-height:48px;margin-bottom:22px;transition:.25s;
-}
-.faq-search::placeholder{color:var(--muted-2)}
-.faq-search:focus{border-color:rgba(255,154,60,.55);background:rgba(239,230,216,.06);outline:none}
-.faq{border-top:1px solid var(--line-2)}
-.faq details{border-bottom:1px solid var(--line-2)}
-.faq summary{
-  list-style:none;cursor:pointer;padding:20px 34px 20px 0;position:relative;
-  font-weight:600;font-size:1rem;letter-spacing:-.015em;transition:color .25s;
-}
-.faq summary::-webkit-details-marker{display:none}
-.faq summary::after{
-  content:"";position:absolute;right:6px;top:50%;width:7px;height:7px;
-  border-right:1px solid var(--muted);border-bottom:1px solid var(--muted);
-  transform:translateY(-70%) rotate(45deg);transition:transform .3s var(--ease);
-}
-.faq details[open] summary::after{transform:translateY(-30%) rotate(225deg)}
-.faq summary:hover{color:#fff3e2}
-.faq p{color:var(--muted);font-size:.92rem;line-height:1.8;padding:0 0 22px;max-width:66ch;word-break:keep-all}
-.faq-empty{color:var(--muted-2);padding:26px 0;font-size:.92rem}
-
-/* cta */
-.cta-band{
-  border:1px solid var(--line);border-radius:24px;padding:clamp(30px,6vw,64px);
-  background:
-    radial-gradient(90% 130% at 88% 0%, rgba(194,65,45,.16), transparent 60%),
-    radial-gradient(80% 120% at 6% 100%, rgba(255,154,60,.1), transparent 62%),
-    #0b0a11;
-  display:flex;justify-content:space-between;align-items:flex-end;gap:28px;flex-wrap:wrap;
-}
-.cta-band h2{font-size:clamp(1.6rem,3.4vw,2.6rem);font-weight:800;letter-spacing:-.035em;line-height:1.2;word-break:keep-all}
-.cta-band p{color:var(--muted);margin-top:10px;font-size:.94rem}
-footer{padding:40px var(--pad) calc(46px + env(safe-area-inset-bottom));color:var(--muted-2);font-size:.76rem;border-top:1px solid var(--line-2);background:var(--ink);position:relative;z-index:3}
-body.past .rail,body.past .meter{opacity:0;visibility:hidden;pointer-events:none}
-.rail,.meter{transition:opacity .5s var(--ease),visibility .5s}
-#itinerary{background:var(--ink)}
-footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:0}
-footer a{text-decoration:none;border-bottom:1px solid rgba(239,230,216,.2)}
-footer a:hover{color:var(--sand)}
-
-/* reveal */
-.rv{opacity:0;transform:translateY(18px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
-.rv.in{opacity:1;transform:none}
-
-/* ---------- mobile ---------- */
-@media (max-width:860px){
-  .hud{font-size:.68rem;gap:8px}
-  .hud .only-d{display:none}
-  .hud .only-m{display:inline}
-  .brand span{display:none}
-  .rail{
-    left:0;right:0;bottom:0;top:auto;transform:none;flex-direction:row;align-items:stretch;
-    justify-content:space-between;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));
-    background:linear-gradient(0deg,rgba(8,7,12,.96),rgba(8,7,12,.5));
-    backdrop-filter:blur(10px);border-top:1px solid var(--line-2);
-  }
-  .rail a{flex:1;flex-direction:column;justify-content:center;gap:5px;min-height:52px;padding:0;font-size:.6rem}
-  .rail a .t{opacity:1;transform:none;font-size:.58rem;letter-spacing:-.02em;color:inherit;white-space:nowrap}
-  .rail a .d{width:5px;height:5px;flex:0 0 5px}
-  .rail a.on .d{box-shadow:0 0 10px rgba(255,154,60,.9)}
-  .meter{display:none}
-  .stop-card{
-    left:12px;right:12px;width:auto;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));
-    transform:translateY(18px);
-  }
-  .stop-card.on{transform:none}
-  .sc-inner{padding:15px 16px 13px;border-radius:14px}
-  .sc-top{margin-bottom:6px}
-  .sc-num{font-size:1.2rem}
-  .sc-en{font-size:.88rem}
-  .sc-spots{gap:5px}
-  .sc-foot{font-size:.68rem;margin-top:10px;padding-top:8px}
-  .sc-line{font-size:.84rem;line-height:1.6;margin-top:8px}
-  .sc-spots{margin-top:12px}
-  .sc-spots li{font-size:.69rem}
-  .sc-foot{margin-top:12px;padding-top:10px}
-  .sc-inner h3{font-size:1.5rem}
-  .outro{padding:12vh var(--pad) 10vh;align-content:start}
-  .outro::before{background:linear-gradient(180deg,rgba(8,7,12,0) 0,rgba(8,7,12,0) 33%,rgba(8,7,12,.9) 46%,var(--ink) 58%);-webkit-mask-image:none;mask-image:none}
-  .outro-inner{margin-top:34vh}
-  .legtable{margin:18px 0 22px;font-size:.8rem}
-  .legtable td{padding:7px 0}
-  .season-panel{grid-template-columns:1fr;gap:14px}
-  .season-big small{margin-top:8px}
-  .tips{grid-template-columns:1fr}
-  .months{grid-template-columns:repeat(6,1fr)}
-  .hero-inner{padding-top:0;transform:translateY(-5vh)}
-  .hero .eyebrow{font-size:.6rem;letter-spacing:.22em;gap:8px}
-  .hero .eyebrow i{width:14px}
-  .scroll-cue{left:50%;transform:translateX(-50%);align-items:center;bottom:calc(env(safe-area-inset-bottom) + 78px)}
-  .tl{padding-left:18px}
-  .tl>li::before{left:-23px}
-  .tl summary{padding:12px 8px;gap:10px}
-  .tl .dnum{min-width:0;font-size:.64rem}
-  .tl .mini{margin-left:auto}
-  .tl .body{padding:2px 8px 10px}
-  .cta-band{align-items:flex-start}
-  .cta-band .btn{width:100%}
-  footer .wrap{flex-direction:column;gap:8px}
-}
-@media (max-width:400px){
-  .tl .mini i{width:5px;height:5px}
-  .hero-cta{gap:10px}
-  .hero-cta .btn{padding:0 18px;font-size:.86rem}
-}
-@media (prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
-  .rv{opacity:1;transform:none}
-}
+/* 레이아웃: 상단 요약 -> 지도+일차 선택 -> 방문지 카드 -> 마지막 날 자유시간 */
+:root{--bg:#f3f5f4;--surface:#fff;--ink:#16242b;--muted:#566870;--line:#d6dedd;--accent:#a8233a;--accent-soft:#f6e3e6;--fir:#1d5c49;--fir-soft:#dcebe5;--gold:#9a6a12;--gold-soft:#f6ecd5;--sea:#dfeaf0;--land:#e9eee9;--font:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a1e;--surface:#17262c;--ink:#e8efef;--muted:#9fb0b5;--line:#2a3b42;--accent:#ef6a82;--accent-soft:#3a1c24;--fir:#5fc2a0;--fir-soft:#17342c;--gold:#e3b45a;--gold-soft:#3a2f17;--sea:#142a35;--land:#1d2f33;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a1e;--surface:#17262c;--ink:#e8efef;--muted:#9fb0b5;--line:#2a3b42;--accent:#ef6a82;--accent-soft:#3a1c24;--fir:#5fc2a0;--fir-soft:#17342c;--gold:#e3b45a;--gold-soft:#3a2f17;--sea:#142a35;--land:#1d2f33;color-scheme:dark}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 var(--font);word-break:keep-all}
+h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}a{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="sky" aria-hidden="true"></div>
-<canvas id="scene" aria-hidden="true"></canvas>
-<div class="veil" aria-hidden="true"></div>
 
-<header class="topbar">
-  <div class="brand">
-    <b>¡Hola España!</b>
-    <span>Five cities · one line</span>
+<style>
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+.top{background:var(--fir);color:#fff;padding:34px 0 28px}
+.top .eyebrow{font-size:13px;font-weight:700;letter-spacing:.04em;opacity:.85}
+.top h1{font-size:clamp(28px,6vw,46px);font-weight:900;margin:6px 0 4px}
+.top p{margin:0;max-width:60ch;opacity:.92}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:20px}
+.fact{background:rgba(255,255,255,.12);border-radius:10px;padding:10px 12px}
+.fact b{display:block;font-size:12px;font-weight:500;opacity:.8}
+.fact span{font-weight:700;font-variant-numeric:tabular-nums}
+.note{background:var(--gold-soft);color:var(--ink);border-left:4px solid var(--gold);border-radius:6px;padding:10px 14px;font-size:14px;margin:18px 0 0}
+nav.jump{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.jump .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav.jump a{white-space:nowrap;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface)}
+nav.jump a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+section{padding:36px 0 8px}
+section>.wrap>h2{font-size:clamp(22px,4vw,30px);font-weight:900}
+section>.wrap>.lead{color:var(--muted);margin:6px 0 18px;max-width:68ch}
+</style>
+
+<header class="top">
+ <div class="wrap">
+  <div class="eyebrow">하나투어 · 하나팩 2.0 스탠다드 · 출발확정</div>
+  <h1>스페인 일주 9일, 크리스마스 마켓</h1>
+  <p>바르셀로나에서 시작해 발렌시아, 그라나다, 세비야, 톨레도, 마드리드, 사라고사를 돌고 다시 바르셀로나로 돌아오는 7박 9일 일정입니다.</p>
+  <div class="facts">
+   <div class="fact"><b>기간</b><span>12/16(수) ~ 12/24(목)</span></div>
+   <div class="fact"><b>항공</b><span>트리니티항공(구 티웨이) 직항</span></div>
+   <div class="fact"><b>출국</b><span>TW0407 · 11:30 인천 → 18:25 바르셀로나</span></div>
+   <div class="fact"><b>귀국</b><span>TW0408 · 12/24 16:50 인천 도착</span></div>
+   <div class="fact"><b>숙박 · 쇼핑</b><span>4성 호텔 · 쇼핑센터 없음</span></div>
+   <div class="fact"><b>상품가(열람 시점)</b><span>4,069,000원</span></div>
   </div>
-  <div class="hud" aria-label="여행 요약">
-    <span class="only-d"><b>1,326</b> km</span>
-    <span class="sep only-d"></span>
-    <span class="only-d">5개 도시</span>
-    <span class="sep only-d"></span>
-    <span class="only-d">7박 8일</span>
-    <span class="only-m" id="hudKm">0 / 1,326 km</span>
-  </div>
+  <p class="note">이 사이트는 하나투어 상품 페이지(2026-12-07 열람)의 일정을 바탕으로 만들었습니다. 8일차 자유시간의 시작과 종료 시각, 귀국편의 바르셀로나 출발 시각은 페이지에서 읽지 못해 확인된 값으로 적지 않았습니다. 마지막 날 계획은 시간을 직접 넣어 보는 방식으로 짰습니다.</p>
+ </div>
 </header>
 
-<nav class="rail" aria-label="여정 바로가기">
-  <a href="#stop-bcn" data-i="1"><span class="t">바르셀로나</span><i class="d"></i></a>
-  <a href="#stop-mad" data-i="2"><span class="t">마드리드</span><i class="d"></i></a>
-  <a href="#stop-tol" data-i="3"><span class="t">톨레도</span><i class="d"></i></a>
-  <a href="#stop-svq" data-i="4"><span class="t">세비야</span><i class="d"></i></a>
-  <a href="#stop-grx" data-i="5"><span class="t">그라나다</span><i class="d"></i></a>
-</nav>
-<div class="meter" aria-hidden="true">
-  <div>지금까지 <b id="mNow">0</b> km</div>
-  <div class="next">다음 <b id="mNext">바르셀로나</b>까지 <b id="mLeft">0</b> km</div>
-</div>
+<nav class="jump" aria-label="바로가기"><div class="wrap">
+ <a href="#map">지도·일정</a><a href="#places">방문지 특징</a><a href="#lastday">마지막 날 자유시간</a><a href="#shop">쇼핑 가이드(선택)</a><a href="#prep">준비·유의</a><a href="#annex">별첨 하나투어 정보</a>
+</div></nav>
 
-<main>
-  <!-- 1. HERO -->
-  <section class="chap hero" id="top">
-    <div class="hero-inner">
-      <p class="eyebrow"><i></i>España · 1,326 km · 5 ciudades<i></i></p>
-      <h1 class="es">¡Hola España!</h1>
-      <p class="lead">지중해의 빛에서 알람브라의 붉은 성까지.<br>일곱 번의 밤, 다섯 도시, 한 줄의 경로.</p>
-      <div class="hero-cta">
-        <a class="btn solid" href="#stop-bcn">여정 시작하기</a>
-        <a class="btn ghost" href="#itinerary">일정 먼저 보기</a>
-      </div>
-    </div>
-    <div class="scroll-cue" aria-hidden="true"><span>Scroll</span><i></i></div>
-  </section>
+<style>
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px}
+.chip{flex:0 0 auto;font:inherit;font-size:14px;font-weight:700;padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:820px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius:12px;border:1px solid var(--line)}
+.land{fill:var(--land);stroke:var(--line);stroke-width:1.5}
+.border{fill:none;stroke:var(--line);stroke-width:1.2;stroke-dasharray:4 4}
+.seg{fill:none;stroke:var(--muted);stroke-width:2;opacity:.45;stroke-linecap:round;stroke-linejoin:round}
+.seg.on{stroke:var(--accent);stroke-width:4.5;opacity:1}
+.seg.all{stroke:var(--accent);opacity:.8}
+.pin{fill:var(--surface);stroke:var(--muted);stroke-width:2.5}
+.pin.on{fill:var(--accent);stroke:var(--accent)}
+.lbl{font:700 14px var(--font);fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:4px}
+.lbl.dim{fill:var(--muted);font-weight:500}
+.maplegend{font-size:13px;color:var(--muted);margin:8px 2px 0}
+.dayhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dayhead h3{font-size:20px;font-weight:900}
+.dayhead .date{color:var(--muted);font-variant-numeric:tabular-nums}
+.route{font-weight:700;color:var(--fir);margin:6px 0 10px}
+.stops{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.stops li{padding-left:18px;position:relative}
+.stops li::before{content:"";position:absolute;left:3px;top:.7em;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.meta{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:14px;color:var(--muted);display:grid;gap:4px}
+.meta b{color:var(--ink)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--fir-soft);color:var(--fir);margin-left:6px}
+</style>
+<section id="map"><div class="wrap">
+ <h2>지도와 일차별 일정</h2>
+ <p class="lead">일차를 누르면 지도의 이동 구간과 그날의 방문지가 바뀝니다. 선은 도시를 직선으로 이은 개략 경로이고, 실제 버스 경로와는 다릅니다.</p>
+ <div class="chips" id="daychips" role="group" aria-label="일차 선택"></div>
+ <div class="mapgrid">
+  <div>
+   <svg class="map" id="spainmap" viewBox="0 0 760 620" role="img" aria-label="스페인 일주 이동 경로 지도"></svg>
+   <p class="maplegend">붉은 선과 점이 선택한 일차입니다. 바르셀로나는 1일차 도착, 8일차 마지막 날, 중간 숙박지로 세 번 등장합니다.</p>
+  </div>
+  <div class="card" id="daypanel" aria-live="polite"></div>
+ </div>
+</div></section>
 
-  <!-- 2. JOURNEY -->
-  <section class="chap" id="stop-bcn" aria-labelledby="c-bcn">
-    <article class="stop-card" data-i="1">
-      <div class="sc-inner">
-        <div class="sc-top"><span class="sc-num">01</span><span class="sc-when">1–3일차 · 3박</span></div>
-        <h3 id="c-bcn">바르셀로나</h3>
-        <p class="sc-en">Barcelona</p>
-        <p class="sc-line">가우디의 곡선과 지중해의 빛이 만나는 도시. 낮에는 건축, 저녁에는 해변과 타파스.</p>
-        <ul class="sc-spots"><li>사그라다 파밀리아</li><li>구엘 공원</li><li>카사 바트요</li></ul>
-        <div class="sc-foot"><span>출발점 · 카탈루냐</span><span><b>0</b> km</span></div>
-      </div>
-    </article>
-  </section>
+<style>
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.pl{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.pl .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted);font-weight:700}
+.pl .dn{background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:1px 8px}
+.pl h3{font-size:18px;font-weight:700}
+.pl p{margin:0;font-size:15px}
+.pl .tip{font-size:14px;background:var(--fir-soft);color:var(--ink);border-radius:8px;padding:8px 10px}
+.pl .tip b{color:var(--fir)}
+.pl a.gm{margin-top:auto;font-size:14px;font-weight:700}
+.empty{color:var(--muted);padding:16px;border:1px dashed var(--line);border-radius:12px}
+</style>
+<section id="places"><div class="wrap">
+ <h2>방문지 특징</h2>
+ <p class="lead">위에서 고른 일차의 방문지만 보입니다. 전체를 보려면 지도 위의 "전체"를 누르세요. 설명은 일반적인 관광 정보이고, 입장 시간과 예약 여부는 현지 가이드 안내를 따르세요.</p>
+ <div class="chips" id="daychips2" role="group" aria-label="방문지 일차 필터"></div>
+ <div class="pgrid" id="pgrid"></div>
+</div></section>
 
-  <section class="chap" id="stop-mad" aria-labelledby="c-mad">
-    <article class="stop-card" data-i="2">
-      <div class="sc-inner">
-        <div class="sc-top"><span class="sc-num">02</span><span class="sc-when">4–5일차 · 2박</span></div>
-        <h3 id="c-mad">마드리드</h3>
-        <p class="sc-en">Madrid</p>
-        <p class="sc-line">왕궁과 프라도, 스페인의 심장이 뛰는 수도. 밤 늦게까지 불이 꺼지지 않는 광장들.</p>
-        <ul class="sc-spots"><li>프라도 미술관</li><li>마드리드 왕궁</li><li>마요르 광장</li></ul>
-        <div class="sc-foot"><span>바르셀로나에서 · AVE 2시간 30분</span><span><b>621</b> km</span></div>
-      </div>
-    </article>
-  </section>
+<style>
+#lastday .hero{background:var(--gold-soft);border:1px solid var(--gold);border-radius:14px;padding:18px;margin-bottom:16px}
+#lastday .hero h3{font-size:19px;font-weight:900;margin-bottom:6px}
+#lastday .hero p{margin:0 0 6px}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end;margin-top:12px}
+.calc label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.calc input{font:inherit;font-size:17px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-variant-numeric:tabular-nums}
+.avail{font-weight:900;font-size:18px}
+.fit{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.fit span{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--surface)}
+.fit span.ok{background:var(--fir-soft);color:var(--fir);border-color:var(--fir)}
+.fit span.no{color:var(--muted)}
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:820px){.lgrid{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs .chip{border-radius:10px;text-align:left;line-height:1.35}
+.tabs .chip small{display:block;font-weight:500;opacity:.85}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.tl li{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.tl li:last-child{border-bottom:0}
+.tl .mn{font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums;font-size:15px}
+.tl h4{margin:0 0 2px;font-size:16px}
+.tl p{margin:0;font-size:14px;color:var(--muted)}
+.tl .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;margin-right:6px}
+.bmap .water{fill:var(--sea)}
+.bmap .bg{fill:var(--land)}
+.bmap .dot{fill:var(--muted);opacity:.7}
+.bmap .on{fill:var(--accent)}
+.bmap .path{fill:none;stroke:var(--accent);stroke-width:3.5;stroke-dasharray:7 5;stroke-linecap:round;stroke-linejoin:round}
+.bmap text{font:500 12px var(--font);fill:var(--muted);paint-order:stroke;stroke:var(--land);stroke-width:3px}
+.bmap text.hot{fill:var(--ink);font-weight:700}
+.bmap .nt{fill:#fff;font:700 12px var(--font);stroke:none;text-anchor:middle}
+.chk{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.chk li{display:grid;grid-template-columns:22px 1fr;gap:8px;font-size:15px}
+.chk li::before{content:"";width:16px;height:16px;border:2px solid var(--fir);border-radius:4px;margin-top:4px}
+</style>
+<section id="lastday"><div class="wrap">
+ <h2>마지막 날 자유시간 계획</h2>
+ <p class="lead">12/23(수) 8일차가 스페인에서의 마지막 날입니다. 귀국편이 12/24 16:50 인천 도착이라 바르셀로나 출발은 12/23 밤으로 보입니다. 가이드가 알려 주는 시각을 아래에 넣으면 어떤 코스가 들어가는지 계산합니다.</p>
 
-  <section class="chap" id="stop-tol" aria-labelledby="c-tol">
-    <article class="stop-card" data-i="3">
-      <div class="sc-inner">
-        <div class="sc-top"><span class="sc-num">03</span><span class="sc-when">5일차 · 당일</span></div>
-        <h3 id="c-tol">톨레도</h3>
-        <p class="sc-en">Toledo</p>
-        <p class="sc-line">세 종교의 골목이 겹겹이 쌓인 언덕 도시. 성당과 회교 사원, 유대인 지구가 한 골목에.</p>
-        <ul class="sc-spots"><li>톨레도 대성당</li><li>알카사르</li><li>산토 토메 성당</li></ul>
-        <div class="sc-foot"><span>마드리드에서 · 1시간</span><span><b>74</b> km</span></div>
-      </div>
-    </article>
-  </section>
+ <div class="hero">
+  <h3>이미 일정에 들어 있는 곳은 피했습니다</h3>
+  <p>8일차 단체 일정에는 까사 밀라(내부), 까사 바뜨요, 크리스마스 마켓, 카탈루냐 광장, 람블라스, 보께리아 시장, 고딕지구가 있습니다. 그래서 같은 곳을 다시 걷기보다, 단체 일정에서 겉만 보거나 지나치는 곳을 깊게 보는 세 가지 코스로 짰습니다.</p>
+  <div class="calc">
+   <label for="tStart">자유시간 시작<input type="time" id="tStart" value="13:00"></label>
+   <label for="tEnd">집합 시각<input type="time" id="tEnd" value="17:30"></label>
+   <div><div class="avail" id="availTxt"></div><div style="font-size:12px;color:var(--muted)">집합 30분 전 도착 기준, 예시 값입니다</div></div>
+  </div>
+  <div class="fit" id="fit"></div>
+ </div>
 
-  <section class="chap" id="stop-svq" aria-labelledby="c-svq">
-    <article class="stop-card" data-i="4">
-      <div class="sc-inner">
-        <div class="sc-top"><span class="sc-num">04</span><span class="sc-when">6일차 · 1박</span></div>
-        <h3 id="c-svq">세비야</h3>
-        <p class="sc-en">Seville</p>
-        <p class="sc-line">플라멩코의 발소리와 오렌지 향이 흐르는 밤. 스페인에서 가장 따뜻한 도시.</p>
-        <ul class="sc-spots"><li>세비야 대성당</li><li>스페인 광장</li><li>알카사르</li></ul>
-        <div class="sc-foot"><span>톨레도에서 · 기차 3시간</span><span><b>390</b> km</span></div>
-      </div>
-    </article>
-  </section>
+ <div class="lgrid">
+  <div>
+   <div class="tabs" id="ctabs" role="group" aria-label="코스 선택"></div>
+   <div class="card"><ol class="tl" id="tl"></ol></div>
+  </div>
+  <div>
+   <svg class="map bmap" id="bcnmap" viewBox="0 0 560 700" role="img" aria-label="바르셀로나 중심가 개략 지도"></svg>
+   <p class="maplegend">바르셀로나 중심가 개략도입니다. 거리와 위치는 대략적이니 길 찾기는 지도 앱을 쓰세요.</p>
+  </div>
+ </div>
 
-  <section class="chap" id="stop-grx" aria-labelledby="c-grx">
-    <article class="stop-card" data-i="5">
-      <div class="sc-inner">
-        <div class="sc-top"><span class="sc-num">05</span><span class="sc-when">7일차 · 1박</span></div>
-        <h3 id="c-grx">그라나다</h3>
-        <p class="sc-en">Granada</p>
-        <p class="sc-line">마지막 이슬람 왕국이 남긴 붉은 성, 알람브라. 언덕 위에서 여정이 끝납니다.</p>
-        <ul class="sc-spots"><li>알람브라 궁전</li><li>헤네랄리페</li><li>알바이신 지구</li></ul>
-        <div class="sc-foot"><span>세비야에서 · 버스 3시간</span><span><b>241</b> km</span></div>
-      </div>
-    </article>
-  </section>
+ <div class="card" style="margin-top:18px">
+  <h3 style="font-size:18px;margin-bottom:10px">떠나기 전 마지막 점검</h3>
+  <ul class="chk">
+   <li>여권과 항공권 정보를 몸에 지니고 나옵니다. 큰 짐은 집합 전에 호텔이나 버스에 맡기는 방법을 가이드에게 먼저 물어보세요.</li>
+   <li>택스프리는 한 매장에서 90.15유로 이상 살 때 가능한 것으로 알려져 있습니다. 매장에서 서류를 받고, 출국 때 처리할 시간을 남겨 두세요.</li>
+   <li>하몽 같은 육가공품은 국내 반입이 제한됩니다. 사기 전에 농림축산검역본부 안내를 확인하세요.</li>
+   <li>람블라스와 크리스마스 마켓은 사람이 많아 소매치기가 잦은 곳입니다. 가방은 앞으로 메고 휴대폰은 손에 들고 걷지 마세요.</li>
+   <li>출국 때도 지문과 얼굴 등록 절차(EES)로 시간이 더 걸릴 수 있다고 상품 페이지가 안내합니다. 공항 도착 시각을 넉넉히 잡으세요.</li>
+   <li>남은 유로 현금은 마지막 카페나 간식에서 쓰고, 보조배터리와 액체류는 기내 반입 규정에 맞춰 정리하세요.</li>
+  </ul>
+ </div>
+</div></section>
 
-  <!-- 3. OUTRO -->
-  <section class="chap outro" id="outro">
-    <div class="outro-inner rv">
-      <p class="overline">The line</p>
-      <h2 class="sec">한 줄로 이어진 다섯 도시</h2>
-      <p class="sec-lead">이동은 네 번. 기차로 두 시간 반, 버스로 세 시간. 나머지는 모두 걷는 시간입니다.</p>
-      <table class="legtable" aria-label="구간별 이동 거리">
-        <tbody>
-          <tr><td>바르셀로나 → 마드리드</td><td>621 km</td></tr>
-          <tr><td>마드리드 → 톨레도</td><td>74 km</td></tr>
-          <tr><td>톨레도 → 세비야</td><td>390 km</td></tr>
-          <tr><td>세비야 → 그라나다</td><td>241 km</td></tr>
-          <tr class="total"><td>합계</td><td>1,326 km</td></tr>
-        </tbody>
-      </table>
-      <a class="btn" href="#itinerary">8일 일정 보기</a>
-    </div>
-  </section>
+<style>
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:18px}
+.rules .card{border-left:4px solid var(--fir)}
+.rules h3{font-size:16px;margin-bottom:6px}
+.rules p{margin:0;font-size:14px;color:var(--muted)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.sh{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:8px;align-content:start}
+.sh .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--muted)}
+.sh .dn{background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:1px 8px}
+.sh h3{font-size:18px}
+.sh ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:15px}
+.sh .when{font-size:14px;background:var(--gold-soft);border-radius:8px;padding:8px 10px}
+.sh .when b{color:var(--gold)}
+.sh .warn{font-size:14px;color:var(--muted)}
+.sh .warn b{color:var(--accent)}
+.shopnote{margin-top:16px}
+details.opt{border:1px dashed var(--line);border-radius:14px;padding:4px 16px 16px;background:var(--surface)}
+details.opt>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0}
+details.opt>summary::-webkit-details-marker{display:none}
+details.opt>summary h2{font-size:clamp(20px,3.6vw,26px);font-weight:900}
+details.opt>summary::after{content:"펼치기";margin-left:auto;font-size:13px;font-weight:700;color:var(--accent)}
+details.opt[open]>summary::after{content:"접기"}
+.optag{font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--gold-soft);color:var(--gold);border:1px solid var(--gold)}
+.optsub{font-size:13px;color:var(--muted)}
+</style>
+<section id="shop"><div class="wrap">
+ <details class="opt" id="shopd"><summary><h2>동선별 쇼핑 가이드</h2><span class="optag">선택</span><span class="optsub">필요할 때만 펼쳐 보세요</span></summary>
+ <p class="lead">이 상품은 단체 쇼핑센터를 가지 않습니다. 대신 살 시간은 자유시간과 이동 중 휴게소, 호텔 근처뿐이라서, 도시별로 "그 도시에서 사면 좋은 것"을 일차 순서로 정리했습니다.</p>
 
-  <!-- 4. ITINERARY -->
-  <section class="solid pad" id="itinerary">
-    <div class="wrap">
-      <div class="section-head rv">
-        <p class="overline">02 — Itinerary</p>
-        <h2 class="sec">두 개의 속도, 하나의 스페인</h2>
-        <p class="sec-lead">여유롭게 다섯 도시를 도는 8일, 두 대도시에 집중하는 6일. 지금 일정을 골라 보세요.</p>
-      </div>
+ <div class="rules">
+  <div class="card"><h3>1. 무겁고 깨지는 것은 마지막 날에</h3><p>올리브오일, 병 제품, 도자기는 짐이 늘어납니다. 8일차 바르셀로나에서 한 번에 사면 가방에 넣고 꺼낼 일이 줄어듭니다.</p></div>
+  <div class="card"><h3>2. 그 도시 특산품은 그 도시에서</h3><p>타일 공예, 상감 세공, 설탕 절임 과일처럼 지역 이름이 붙은 물건은 마지막 날 바르셀로나에서 구하기 어렵습니다. 소량만 그날 사세요.</p></div>
+  <div class="card"><h3>3. 반입 한도를 먼저 확인</h3><p>해외 구입 물품이 US$800을 넘으면 입국 때 관세가 붙을 수 있다고 상품 페이지가 안내합니다. 주류, 향수, 육가공품과 치즈 같은 식품은 별도 기준이 있으니 출발 전에 관세청과 검역본부 안내를 확인하세요.</p></div>
+  <div class="card"><h3>4. 항공 수하물 한도</h3><p>이 항공편은 LCC로 표시되어 있습니다. 위탁 수하물 무게와 기내 반입 규정을 항공사 안내에서 먼저 확인하고, 선물 몫의 여유 무게를 남겨 두세요.</p></div>
+ </div>
 
-      <div class="tabs" role="tablist" aria-label="일정 선택">
-        <button class="tab" role="tab" id="tab-std" aria-controls="plan-std" aria-selected="true" data-plan="std">표준 7박 8일</button>
-        <button class="tab" role="tab" id="tab-short" aria-controls="plan-short" aria-selected="false" tabindex="-1" data-plan="short">바르셀로나·마드리드 5박 6일</button>
-      </div>
-      <p class="plan-note" id="planNote">가장 알차고 여유로운 스페인 핵심 일주 코스입니다.</p>
+ <div class="sgrid">
+  <article class="sh"><div class="row"><span class="dn">2일차</span><span>바르셀로나</span></div><h3>성 가족 성당과 구엘 공원 주변</h3>
+   <ul><li>가우디 모티브 타일 코스터와 자석</li><li>모자이크 무늬 엽서와 작은 소품</li></ul>
+   <div class="when"><b>살 시점</b> 관광지 앞 가게는 가격이 높은 편입니다. 소량만 사고, 비슷한 물건은 8일차 시내에서 비교하세요.</div></article>
 
-      <div class="tl-actions">
-        <button type="button" data-act="open">모두 펼치기</button>
-        <button type="button" data-act="close">모두 접기</button>
-      </div>
+  <article class="sh"><div class="row"><span class="dn">2일차</span><span>발렌시아</span></div><h3>숙박만 하는 도시</h3>
+   <ul><li>호텔 근처 슈퍼마켓에서 간식, 과자, 올리브오일 가격 비교</li><li>사프란은 요리에 쓰는 향신료로 가볍게 사 가기 좋습니다</li></ul>
+   <div class="when"><b>살 시점</b> 관광 시간이 없어 도착 후 저녁에 슈퍼마켓에 들르는 정도가 현실적입니다.</div></article>
 
-      <div class="plan" id="plan-std" role="tabpanel" aria-labelledby="tab-std">
-        <ol class="tl">
-          <li><details open><summary><span class="dnum">Day 1</span><span class="dtitle">바르셀로나 도착</span><span class="mini" aria-hidden="true"><i class="active"></i><i></i><i></i><i></i><i></i></span></summary><div class="body"><p>저녁 도착 후 체크인. 보케리아 시장 골목에서 가벼운 타파스로 첫 끼를. 무리하지 말고 람블라스 한 바퀴만.</p><p class="where">바르셀로나 · 3박 중 1일차</p></div></details></li>
-          <li><details><summary><span class="dnum">Day 2</span><span class="dtitle">가우디 건축 투어</span><span class="mini" aria-hidden="true"><i class="active"></i><i></i><i></i><i></i><i></i></span></summary><div class="body"><p>오전 사그라다 파밀리아, 오후 카사 바트요와 구엘 공원. 성당과 공원은 시간 지정 입장권이라 일정 확정 후 바로 예약하세요.</p><p class="where">바르셀로나 · 3박 중 2일차</p></div></details></li>
-          <li><details><summary><span class="dnum">Day 3</span><span class="dtitle">고딕 지구와 지중해</span><span class="mini" aria-hidden="true"><i class="active"></i><i></i><i></i><i></i><i></i></span></summary><div class="body"><p>고딕 지구와 피카소 미술관, 오후에는 바르셀로네타 해변 산책. 저녁은 바다 쪽 식당에서 빠에야.</p><p class="where">바르셀로나 · 3박 중 3일차</p></div></details></li>
-          <li><details><summary><span class="dnum">Day 4</span><span class="dtitle">AVE로 마드리드</span><span class="mini" aria-hidden="true"><i></i><i class="active"></i><i></i><i></i><i></i></span></summary><div class="body"><p>아침 고속열차로 약 2시간 30분. 오후에는 왕궁과 마요르 광장, 저녁은 라틴 지구의 타파스 바.</p><p class="where">마드리드 · 2박 중 1일차</p></div></details></li>
-          <li><details><summary><span class="dnum">Day 5</span><span class="dtitle">프라도와 톨레도</span><span class="mini" aria-hidden="true"><i></i><i class="active"></i><i class="active"></i><i></i><i></i></span></summary><div class="body"><p>오전 프라도 미술관(벨라스케스·고야), 오후 기차로 1시간, 톨레도 구시가를 반나절. 성당과 유대인 지구를 천천히.</p><p class="where">마드리드 · 톨레도 당일치기</p></div></details></li>
-          <li><details><summary><span class="dnum">Day 6</span><span class="dtitle">세비야, 플라멩코의 밤</span><span class="mini" aria-hidden="true"><i></i><i></i><i></i><i class="active"></i><i></i></span></summary><div class="body"><p>기차로 안달루시아로 이동. 세비야 대성당과 히랄다 탑, 스페인 광장. 저녁에는 타블라오에서 플라멩코 한 판.</p><p class="where">세비야 · 1박</p></div></details></li>
-          <li><details><summary><span class="dnum">Day 7</span><span class="dtitle">그라나다, 알람브라</span><span class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="active"></i></span></summary><div class="body"><p>버스로 그라나다. 알람브라 궁전과 헤네랄리페, 해 질 무렵 알바이신에서 성을 바라보는 야경. 입장권은 몇 주 전에 매진됩니다.</p><p class="where">그라나다 · 1박</p></div></details></li>
-          <li><details><summary><span class="dnum">Day 8</span><span class="dtitle">마드리드로, 그리고 귀국</span><span class="mini" aria-hidden="true"><i></i><i class="active"></i><i></i><i></i><i class="active"></i></span></summary><div class="body"><p>그라나다에서 마드리드로 이동해 귀국편 탑승. 오전 출발편이라면 전날 밤 마드리드로 올라오는 편이 안전합니다.</p><p class="where">그라나다 → 마드리드 · 출국</p></div></details></li>
-        </ol>
-      </div>
+  <article class="sh"><div class="row"><span class="dn">3일차</span><span>그라나다</span></div><h3>알함브라와 알바이신</h3>
+   <ul><li>나무에 상아색 무늬를 넣은 상감 공예 상자(타라세아)</li><li>알함브라 무늬 타일과 도자기 접시</li><li>알바이신 골목의 아랍풍 램프, 차 세트, 향신료</li><li>이름이 석류(그라나다)인 도시라 석류 문양 소품이 많습니다</li></ul>
+   <div class="when"><b>살 시점</b> 알함브라 입장 후에는 시간이 빠듯합니다. 알바이신 조망 구간이나 저녁 자유시간에 구경하세요.</div>
+   <div class="warn"><b>주의</b> 상감 공예와 수공예 소품은 기계 제품과 가격 차이가 큽니다. 비교 후 사세요.</div></article>
 
-      <div class="plan" id="plan-short" role="tabpanel" aria-labelledby="tab-short" hidden>
-        <ol class="tl">
-          <li><details open><summary><span class="dnum">Day 1</span><span class="dtitle">바르셀로나 도착</span><span class="mini" aria-hidden="true"><i class="active"></i><i></i><i></i><i></i><i></i></span></summary><div class="body"><p>체크인 후 람블라스 거리와 보케리아 시장 산책. 늦은 저녁까지 열려 있어 첫날에도 부담이 없습니다.</p><p class="where">바르셀로나 · 3박 중 1일차</p></div></details></li>
-          <li><details><summary><span class="dnum">Day 2</span><span class="dtitle">가우디 건축 투어</span><span class="mini" aria-hidden="true"><i class="active"></i><i></i><i></i><i></i><i></i></span></summary><div class="body"><p>사그라다 파밀리아를 오전 첫 타임으로, 이어서 카사 바트요와 구엘 공원. 세 곳을 하루에 도는 가장 빡빡한 날입니다.</p><p class="where">바르셀로나 · 3박 중 2일차</p></div></details></li>
-          <li><details><summary><span class="dnum">Day 3</span><span class="dtitle">고딕 지구와 지중해</span><span class="mini" aria-hidden="true"><i class="active"></i><i></i><i></i><i></i><i></i></span></summary><div class="body"><p>고딕 지구와 바르셀로네타 해변. 짧은 일정이라면 이 날 오후를 비워 두고 미술관 대신 골목을 걷는 편이 좋습니다.</p><p class="where">바르셀로나 · 3박 중 3일차</p></div></details></li>
-          <li><details><summary><span class="dnum">Day 4</span><span class="dtitle">AVE로 마드리드</span><span class="mini" aria-hidden="true"><i></i><i class="active"></i><i></i><i></i><i></i></span></summary><div class="body"><p>오전 이동, 오후 왕궁과 마요르 광장. 저녁은 산 미겔 시장에서 이것저것 집어 먹는 코스.</p><p class="where">마드리드 · 2박 중 1일차</p></div></details></li>
-          <li><details><summary><span class="dnum">Day 5</span><span class="dtitle">프라도와 톨레도</span><span class="mini" aria-hidden="true"><i></i><i class="active"></i><i class="active"></i><i></i><i></i></span></summary><div class="body"><p>프라도는 세 시간이면 충분합니다. 오후 톨레도로 넘어가 해 질 때까지 구시가를 걷고 마드리드로 돌아옵니다.</p><p class="where">마드리드 · 톨레도 당일치기</p></div></details></li>
-          <li><details><summary><span class="dnum">Day 6</span><span class="dtitle">레티로에서 출국</span><span class="mini" aria-hidden="true"><i></i><i class="active"></i><i></i><i></i><i></i></span></summary><div class="body"><p>아침 레티로 공원 산책 후 공항으로. 짐은 전날 밤 정리해 두면 마지막 날이 편합니다.</p><p class="where">마드리드 · 출국</p></div></details></li>
-        </ol>
-      </div>
-    </div>
-  </section>
+  <article class="sh"><div class="row"><span class="dn">4일차</span><span>론다</span></div><h3>누에보 다리 주변</h3>
+   <ul><li>가죽 소품과 벨트</li><li>지역 와인과 올리브오일 시음 가게</li></ul>
+   <div class="when"><b>살 시점</b> 다리 전망 후 짧게 걷는 시간이라 사진 위주로 보고, 마음에 드는 가게가 있으면 한 곳만 들르세요.</div></article>
 
-  <!-- 5. SEASON -->
-  <section class="solid pad" id="season">
-    <div class="wrap">
-      <div class="section-head rv">
-        <p class="overline">03 — When to go</p>
-        <h2 class="sec">언제 떠날까</h2>
-        <p class="sec-lead">같은 스페인도 달마다 다른 얼굴입니다. 남부와 북부의 차이가 크니, 월을 골라 분위기를 확인하세요.</p>
-      </div>
-      <div class="months" id="months" role="group" aria-label="여행 월 선택"></div>
-      <div class="season-panel" id="seasonPanel" aria-live="polite"></div>
-    </div>
-  </section>
+  <article class="sh"><div class="row"><span class="dn">4일차</span><span>세비야</span></div><h3>스페인 광장과 대성당 일대</h3>
+   <ul><li>아줄레호(타일) 코스터와 냄비 받침</li><li>플라멩코 부채와 캐스터네츠</li><li>세비야 오렌지로 만든 마멀레이드</li><li>트리아나 지구의 수공 도자기</li></ul>
+   <div class="when"><b>살 시점</b> 플라멩코 공연 전후로 저녁 시간이 있으면 가장 여유 있게 볼 수 있습니다.</div>
+   <div class="warn"><b>주의</b> 병과 도자기는 포장을 단단히 요청하고 위탁 수하물 한가운데에 넣으세요.</div></article>
 
-  <!-- 6. TIPS -->
-  <section class="solid pad" id="tips">
-    <div class="wrap">
-      <div class="section-head rv">
-        <p class="overline">04 — Notes</p>
-        <h2 class="sec">알아두면 좋은 여섯 가지</h2>
-        <p class="sec-lead">예약, 식사 시간, 소매치기. 스페인에서 하루를 아껴 주는 작은 것들.</p>
-      </div>
-      <div class="tips rv">
-        <article class="tip"><span class="n">01</span><h3>예약은 미리</h3><p>사그라다 파밀리아, 알람브라, 프라도는 성수기에 현장 구매가 어렵습니다. 일정이 정해지면 입장권부터 잡으세요.</p></article>
-        <article class="tip"><span class="n">02</span><h3>식사 시간이 다르다</h3><p>점심은 14시 전후, 저녁은 21시 전후. 그 사이에는 타파스 바에서 한 접시씩. 시에스타 시간에는 상점이 닫기도 합니다.</p></article>
-        <article class="tip"><span class="n">03</span><h3>소매치기 주의</h3><p>관광지와 지하철, 붐비는 광장이 주요 표적입니다. 가방은 앞으로, 휴대폰은 테이블 위에 두지 마세요.</p></article>
-        <article class="tip"><span class="n">04</span><h3>전압과 플러그</h3><p>230V, C형(둥근 핀 두 개). 한국의 220V 기기는 대부분 어댑터만 있으면 그대로 쓸 수 있습니다.</p></article>
-        <article class="tip"><span class="n">05</span><h3>도시 간 이동</h3><p>바르셀로나–마드리드는 AVE로 2시간 30분. 성수기에는 미리 예매할수록 싸고 선택지도 많습니다.</p></article>
-        <article class="tip"><span class="n">06</span><h3>계절의 리듬</h3><p>봄(4–6월)과 가을(9–10월)이 걷기 좋습니다. 7–8월 안달루시아는 낮 40도까지 오르니 아침과 저녁으로 일정을 옮기세요.</p></article>
-      </div>
-    </div>
-  </section>
+  <article class="sh"><div class="row"><span class="dn">5일차</span><span>콘수에그라 · 톨레도</span></div><h3>풍차 언덕과 중세 도시</h3>
+   <ul><li>콘수에그라: 라만차 지방 사프란, 풍차 기념품</li><li>톨레도: 금실·은실을 박은 상감 장신구(다마스키노)</li><li>톨레도: 아몬드 과자 마사판</li><li>칼과 검 모양 기념품도 많지만 위탁 수하물로만 부칠 수 있습니다</li></ul>
+   <div class="when"><b>살 시점</b> 톨레도 대성당과 산토 토메 교회 사이 자유시간이 핵심입니다. 상감 장신구는 진품 표시를 확인하세요.</div>
+   <div class="warn"><b>주의</b> 칼 종류는 기내에 가지고 탈 수 없습니다.</div></article>
 
-  <!-- 7. CHECKLIST -->
-  <section class="solid pad" id="checklist">
-    <div class="wrap">
-      <div class="check-wrap">
-        <div class="section-head rv">
-          <p class="overline">05 — Pack</p>
-          <h2 class="sec">떠나기 전 체크</h2>
-          <p class="sec-lead">체크 상태는 이 기기에 저장됩니다. 열 개면 충분합니다.</p>
-        </div>
-        <div class="ck-head">
-          <span><b id="ckCount">0</b> / 10 완료</span>
-          <button type="button" id="ckReset">초기화</button>
-        </div>
-        <div class="bar" aria-hidden="true"><span id="ckBar"></span></div>
-        <ul class="ck" id="ckList"></ul>
-      </div>
-    </div>
-  </section>
+  <article class="sh"><div class="row"><span class="dn">6일차</span><span>마드리드</span></div><h3>프라도, 마요르 광장, 왕궁</h3>
+   <ul><li>프라도 미술관 숍: 명화 엽서, 포스터, 도록</li><li>엘 코르테 잉글레스 백화점: 한곳에서 택스프리와 식품관을 함께 보기 좋습니다</li><li>마요르 광장 주변: 기념품이 많지만 관광 가격입니다</li></ul>
+   <div class="when"><b>살 시점</b> 미술관 숍은 관람을 마친 뒤, 백화점은 자유시간이 있을 때 한 번만 들르세요.</div></article>
 
-  <!-- 8. FAQ -->
-  <section class="solid pad" id="faq">
-    <div class="wrap">
-      <div class="section-head rv">
-        <p class="overline">06 — Q&amp;A</p>
-        <h2 class="sec">자주 묻는 질문</h2>
-      </div>
-      <input class="faq-search" id="faqSearch" type="search" placeholder="질문 검색 — 예: 비자, 기차, 팁" aria-label="FAQ 검색">
-      <div class="faq" id="faqList">
-        <details><summary>비자가 필요한가요?</summary><p>대한민국 여권 소지자는 단기 관광 시 무비자로 입국할 수 있습니다. 규정은 바뀔 수 있으니 출발 전 외교부 해외안전여행 사이트에서 최신 내용을 확인하세요.</p></details>
-        <details><summary>일정은 바꿀 수 있나요?</summary><p>이 페이지의 일정은 예시입니다. 도시 구성과 체류일은 취향에 맞게 조정하세요. 특히 톨레도는 마드리드에서 당일치기로 넣는 편이 숙소를 옮기는 것보다 편합니다.</p></details>
-        <details><summary>도시 간 이동은 어떻게 하나요?</summary><p>바르셀로나와 마드리드 사이는 고속열차(AVE)로 약 2시간 30분입니다. 마드리드에서 세비야·그라나다도 열차나 버스로 이동할 수 있고, 안달루시아 구간은 버스가 더 자주 있습니다.</p></details>
-        <details><summary>혼자 가도 되나요?</summary><p>가능합니다. 도시 중심가 숙소를 잡고 야간 이동을 피하면 비교적 편하게 다닐 수 있습니다. 식당에서는 바 좌석이 혼자 먹기 가장 자연스럽습니다.</p></details>
-        <details><summary>팁 문화가 있나요?</summary><p>필수는 아닙니다. 식당에서는 잔돈을 남기는 정도가 일반적이고, 카드 결제 시 팁을 따로 물어보는 곳도 있습니다.</p></details>
-      </div>
-      <p class="faq-empty" id="faqEmpty" hidden>검색 결과가 없습니다. 다른 낱말로 찾아보세요.</p>
-    </div>
-  </section>
+  <article class="sh"><div class="row"><span class="dn">6일차</span><span>사라고사</span></div><h3>필라르 대성당 광장</h3>
+   <ul><li>아라곤 지방의 설탕 절임 과일에 초콜릿을 입힌 과자</li><li>필라르 성모 메달과 묵주</li></ul>
+   <div class="when"><b>살 시점</b> 숙박 도시라 저녁 산책 때 사는 것이 가장 편합니다.</div></article>
 
-  <!-- 9. CTA -->
-  <section class="solid pad" id="contact">
-    <div class="wrap">
-      <div class="cta-band rv">
-        <div>
-          <h2>이 여정, 같이 짜볼까요</h2>
-          <p>항공과 숙소, 입장권까지. 로템시스템에서 여행 준비를 도와드립니다.</p>
-        </div>
-        <a class="btn solid" href="https://rothemsystem.com" target="_blank" rel="noopener">로템시스템 홈페이지 →</a>
-      </div>
-    </div>
-  </section>
+  <article class="sh"><div class="row"><span class="dn">7일차</span><span>몬세라트</span></div><h3>수도원 기념품점과 시장</h3>
+   <ul><li>수도사가 만든 허브 리큐어(아로메스 데 몬세라트 등)</li><li>꿀, 허브차, 마토 치즈</li><li>검은 성모상 메달과 묵주</li></ul>
+   <div class="when"><b>살 시점</b> 케이블카 이용 전후의 자유시간에 한 번에 보세요. 산 위라 가격이 시내보다 약간 높을 수 있습니다.</div>
+   <div class="warn"><b>주의</b> 리큐어는 주류라 면세 한도에 포함됩니다. 치즈 같은 유제품은 검역 규정을 먼저 확인하세요.</div></article>
 
-  <footer>
-    <div class="wrap">
-      <span>© 2026 ¡Hola España! · <a href="https://rothemsystem.com" target="_blank" rel="noopener">로템시스템</a></span>
-      <span>거리는 도시 간 대권 거리 기준 · 지형 데이터 Natural Earth</span>
-    </div>
-  </footer>
-</main>
+  <article class="sh"><div class="row"><span class="dn">7일차 · 8일차</span><span>바르셀로나</span></div><h3>마지막 쇼핑은 여기서</h3>
+   <ul><li>보께리아 시장과 시내 식품점: 투론, 초콜릿, 사프란, 파프리카 가루, 올리브오일</li><li>파세이그 데 그라시아: 자라, 망고, 데시구알 같은 스페인 브랜드 매장</li><li>대성당 앞 크리스마스 마켓: 구유 인형, 나무 장식, 전통 장작 인형</li><li>대형 마트와 백화점 식품관: 같은 식료품을 더 싸게 사기 좋습니다</li></ul>
+   <div class="when"><b>살 시점</b> 8일차 자유시간 코스 A나 B에 쇼핑 40분을 넣으면 됩니다. 겨울 정기 세일은 보통 1월 초에 시작해서 이번 여행 때는 정가에 가깝습니다.</div>
+   <div class="warn"><b>주의</b> 택스프리는 한 매장에서 90.15유로 이상일 때 가능한 것으로 알려져 있습니다. 서류를 받아 두고 공항에서 처리할 시간을 남기세요. 환급액은 수수료를 뺀 일부입니다.</div></article>
+ </div>
+
+ <div class="card shopnote">
+  <h3 style="font-size:17px;margin-bottom:8px">가족용 추천 쇼핑 순서</h3>
+  <ul style="margin:0;padding-left:18px;display:grid;gap:5px;font-size:15px">
+   <li>가는 길에 사는 것: 그라나다 상감 소품, 세비야 타일, 톨레도 아몬드 과자, 몬세라트 허브 제품처럼 지역 이름이 붙은 것</li>
+   <li>마지막 날에 사는 것: 올리브오일, 투론, 초콜릿, 향신료, 기념 의류와 선물용 식품 전부</li>
+   <li>가족 4명이 역할을 나누면 편합니다. 한 명은 식품, 한 명은 패션, 한 명은 소품을 맡아 같은 시간에 따로 보고 모이세요.</li>
+  </ul>
+ </div>
+ </details>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.two .card h3{font-size:17px;margin-bottom:8px}
+.two ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:15px}
+footer{padding:28px 0 56px;color:var(--muted);font-size:13px}
+</style>
+<section id="prep"><div class="wrap">
+ <h2>준비와 유의</h2>
+ <p class="lead">상품 페이지에서 확인한 내용과, 아직 확인하지 못한 내용을 나눠 적었습니다.</p>
+ <div class="two">
+  <div class="card"><h3>확인한 내용</h3><ul>
+   <li>현지 가이드 미팅 상품이고 인솔자는 동행하지 않습니다. 가이드는 출발 3일 전에 확정됩니다.</li>
+   <li>미팅은 12/16 오전 8:30, 인천공항 제1여객터미널 3층 1번 출입문 하나투어 21~24 테이블입니다.</li>
+   <li>바르셀로나 공항에서는 하나투어 피켓을 든 가이드를 만나 호텔로 이동합니다.</li>
+   <li>1일차 호텔 예정은 알렉상드르 피라 콩그레스(4성)이고, 나머지 호텔은 출발 3일 전에 확정됩니다.</li>
+   <li>특전(하나팩 2.0)은 4일차 플라멩코 공연과 7일차 몬세라트 케이블카입니다.</li>
+   <li>맛 10가지는 빠에야, 하몽, 샹그리아, 감바스, 칼라마리, 크레마 카탈라냐, 뽈뽀, 라보 데 토로, 핀초, 츄러스입니다.</li>
+  </ul></div>
+  <div class="card"><h3>직접 확인할 내용</h3><ul>
+   <li>8일차 자유시간의 시작과 종료 시각, 집합 장소</li>
+   <li>귀국편 TW0408의 바르셀로나 출발 시각과 공항 집합 시각</li>
+   <li>선택관광 목록과 가격(상품 페이지에 "선택관광 있음"으로만 표시됩니다)</li>
+   <li>발렌시아에서의 관광 여부(일정표에는 숙박 도시로만 나옵니다)</li>
+   <li>12월 날씨는 도시마다 다릅니다. 내륙의 톨레도, 마드리드, 사라고사는 아침저녁이 춥고, 안달루시아는 상대적으로 온화합니다. 겹쳐 입는 옷을 챙기세요.</li>
+  </ul></div>
+ </div>
+</div></section>
+
+<style>
+.annex dl{margin:0;display:grid;grid-template-columns:minmax(110px,170px) 1fr;gap:0}
+.annex dt,.annex dd{margin:0;padding:9px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.annex dt{font-weight:700;color:var(--muted)}
+.annex dd{font-variant-numeric:tabular-nums}
+.annex .card+.card{margin-top:14px}
+.annex h3{font-size:17px;margin-bottom:6px}
+.btnlink{display:inline-block;margin-top:6px;padding:10px 16px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none}
+</style>
+<section id="annex" class="annex"><div class="wrap">
+ <h2>별첨 하나투어 공식 정보</h2>
+ <p class="lead">하나투어 모바일 상품 페이지를 2026-12-07에 열람해 옮긴 내용입니다. 예약 인원, 가격, 호텔처럼 바뀌는 값은 공식 페이지에서 다시 확인하세요.</p>
+
+ <div class="card">
+  <h3>상품 개요</h3>
+  <dl>
+   <dt>상품코드</dt><dd>ESP131261216TWA</dd>
+   <dt>상품명</dt><dd>[출발확정] [크리스마스마켓] 스페인 일주 9일</dd>
+   <dt>상품 유형</dt><dd>하나팩 2.0 스탠다드, 단체여행, 쇼핑센터 없음, 현지 투어매니저 미팅</dd>
+   <dt>기간</dt><dd>7박 9일, 12/16(수)~12/24(목)</dd>
+   <dt>항공</dt><dd>트리니티항공(구 티웨이항공) 직항. TW0407 인천 11:30 → 바르셀로나 18:25, 귀국 TW0408 12/24 16:50 인천 도착</dd>
+   <dt>도시 순서</dt><dd>바르셀로나(1)-발렌시아(1)-그라나다(1)-론다-세비야(1)-콘수에그라-톨레도-마드리드(1)-사라고사(1)-몬세라트-바르셀로나(1)</dd>
+   <dt>인원</dt><dd>최소 출발 성인 10명, 열람 시점 예약 10명/10석, 공동행사 17명, 총 여행인원 27명</dd>
+   <dt>가격</dt><dd>4,069,000원(열람 시점). 5개월 무이자 할부 예상가 월 813,800원</dd>
+   <dt>후기</dt><dd>평점 4.4/5, 후기 934건</dd>
+  </dl>
+ </div>
+
+ <div class="card">
+  <h3>핵심 포인트(공식 안내)</h3>
+  <ul style="margin:0;padding-left:18px;display:grid;gap:4px;font-size:15px">
+   <li>국적기 왕복 직항 탑승으로 표기</li>
+   <li>모든 일정 엄선된 4성 호텔 숙박, 시내 호텔 1박</li>
+   <li>핵심 관광지를 모두 포함한 하나투어 대표 스페인 일주</li>
+   <li>다양한 포함 사항(플라멩코 공연, 몬세라트 수도원)</li>
+   <li>선택관광 최소화와 노쇼핑으로 여유로운 관광 시간 추가</li>
+   <li>스페인에서 꼭 맛봐야 할 10가지 현지 음식</li>
+   <li>45인승 이상 대형 버스 탑승</li>
+  </ul>
+  <p style="margin:10px 0 0;font-size:14px;color:var(--muted)">하나팩 스탠다드 설명에는 가이드와 기사 경비가 상품가에 포함되고, 선택관광은 합리적으로 인하된 가격으로 진행된다고 적혀 있습니다. 항공 안내에는 좌석 전면 모니터가 없어 콘텐츠를 미리 내려받아 두라는 내용이 있습니다.</p>
+ </div>
+
+ <div class="card">
+  <h3>미팅과 도착 안내</h3>
+  <dl>
+   <dt>인천 미팅</dt><dd>12/16 오전 8:30, 인천공항 제1여객터미널 3층 1번 출입문(A카운터 옆) 하나투어 21~24 테이블</dd>
+   <dt>인솔자</dt><dd>동행하지 않음. 현지 가이드 미팅 상품이며 가이드는 출발 3일 전에 확정</dd>
+   <dt>바르셀로나 공항</dt><dd>입국 심사와 수하물 수령 후 게이트로 나오면 하나투어 피켓을 든 가이드를 만남</dd>
+   <dt>입출국 심사</dt><dd>2025-10-12부터 쉥겐 국가 입출국에 EES(얼굴 인식, 지문 등록) 적용. 심사 시간이 길어질 수 있음</dd>
+   <dt>호텔</dt><dd>1일차 알렉상드르 피라 콩그레스 4성(예정). 발렌시아와 그라나다 등 나머지 호텔도 예정 표기이고 출발 3일 전 확정, 1일 전 카카오 알림톡으로 안내</dd>
+   <dt>선택관광</dt><dd>출발 7일 전(12/9)까지 사전 신청 가능, 이후는 현지 확인. 참여하지 않아도 불이익 없음. 목록은 공식 페이지에서 확인</dd>
+   <dt>쇼핑</dt><dd>쇼핑센터 방문 없음. 해외 구입 물품이 US$800을 넘으면 입국 때 관세가 붙을 수 있음</dd>
+  </dl>
+ </div>
+
+ <div class="card">
+  <h3>이 사이트에서 읽지 못한 항목</h3>
+  <p style="margin:0 0 6px;font-size:15px">상품 페이지 하단의 포함/불포함/선택경비, 계약금 및 취소규정, 예약 유의사항, 일반 유의사항, 여행 유의사항, 결제와 보험, 해외안전정보, 비상연락처는 옮기지 못했습니다. 예약과 결제 전에는 아래 공식 페이지에서 직접 확인하세요.</p>
+  <a class="btnlink" href="https://m.hanatour.com/trp/pkg/CHPC0PKG0200M100?_layout=empty&amp;inpPathCd=PPP&amp;pkgCd=ESP131261216TWA&amp;ptnCd=PH00527&amp;type=A" target="_blank" rel="noopener">하나투어 공식 상품 페이지 열기</a>
+ </div>
+
+ <footer style="padding:24px 0 56px;color:var(--muted);font-size:13px">출처: 하나투어 모바일 상품 페이지(상품코드 ESP131261216TWA, 2026-12-07 열람). 방문지와 쇼핑 설명은 일반 관광 정보이며, 개장 시간, 요금, 반입 규정은 바뀔 수 있습니다.</footer>
+</div></section>
 
 <script>
-/* ================= UI (DOM only, independent of WebGL) ================= */
 (function(){
-  'use strict';
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var $ = function(s,r){ return (r||document).querySelector(s); };
-  var $$ = function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
-
-  /* ---- scroll progress across chapters ---- */
-  var chapters = $$('.chap');
-  var cards = $$('.stop-card');
-  var railLinks = $$('.rail a');
-  var tops = [];
-  var LEGS = [621,74,390,241];
-  var NAMES = ['바르셀로나','마드리드','톨레도','세비야','그라나다'];
-  var mNow = $('#mNow'), mNext = $('#mNext'), mLeft = $('#mLeft'), hudKm = $('#hudKm');
-
-  function measure(){
-    var maxY = document.documentElement.scrollHeight - window.innerHeight;
-    tops = chapters.map(function(c){
-      return Math.max(0, Math.min(maxY, c.offsetTop + c.offsetHeight * 0.5 - window.innerHeight * 0.5));
-    });
-    for (var i=1;i<tops.length;i++) if (tops[i] <= tops[i-1]) tops[i] = tops[i-1] + 1;
-  }
-  function progress(){
-    var y = window.scrollY || window.pageYOffset;
-    if (y <= tops[0]) return 0;
-    for (var i=0;i<tops.length-1;i++){
-      if (y < tops[i+1]) return i + (y - tops[i]) / (tops[i+1] - tops[i]);
-    }
-    return tops.length - 1;
-  }
-
-  var fmt = function(n){ return Math.round(n).toLocaleString('en-US'); };
-  var lastAct = -1, lastKm = -1;
-
-  var outroEl = document.getElementById('outro');
-  function pastCheck(p){
-    var past = (typeof p === 'number' && p > 5.25) ||
-      (outroEl && (window.scrollY || 0) > (outroEl.offsetTop + outroEl.offsetHeight - window.innerHeight * 0.4));
-    document.body.classList.toggle('past', past);
-  }
-
-  function sync(p){
-    pastCheck(p);
-    var act = Math.round(p);
-    if (act !== lastAct){
-      lastAct = act;
-      railLinks.forEach(function(a){ a.classList.toggle('on', +a.dataset.i === act); });
-    }
-    var show = act >= 1 && act <= 5 && Math.abs(p - act) < 0.58;
-    cards.forEach(function(el){ el.classList.toggle('on', show && +el.dataset.i === act); });
-    var km = 0;
-    for (var i=0;i<LEGS.length;i++){
-      var f = Math.min(1, Math.max(0, p - 1 - i));
-      km += LEGS[i] * f;
-    }
-    if (Math.abs(km - lastKm) > 0.5){
-      lastKm = km;
-      if (mNow) mNow.textContent = fmt(km);
-      if (hudKm) hudKm.textContent = fmt(km) + ' / 1,326 km';
-      if (mLeft){
-        var i = Math.floor(p - 1), frac = p - 1 - i;
-        if (i < 0){ i = 0; frac = 0; }
-        if (i > 3){ i = 3; frac = 1; }
-        mNext.textContent = NAMES[Math.min(4, i + 1)];
-        mLeft.textContent = fmt(LEGS[i] * (1 - frac));
-      }
-    }
-  }
-
-  var ticking = false;
-  function onScroll(){
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(function(){ ticking = false; sync(progress()); });
-  }
-  window.addEventListener('scroll', onScroll, {passive:true});
-  window.addEventListener('resize', function(){ measure(); sync(progress()); });
-  window.addEventListener('load', function(){ measure(); sync(progress()); });
-  measure(); sync(progress());
-  /* cards must also settle after fonts load */
-  setTimeout(function(){ measure(); sync(progress()); }, 600);
-
-  /* ---- itinerary tabs ---- */
-  var tabs = $$('.tab');
-  var note = $('#planNote');
-  var NOTES = {
-    std:'가장 알차고 여유로운 스페인 핵심 일주 코스입니다.',
-    short:'짧은 휴가로 두 대도시에 집중하는 코스입니다.'
-  };
-  function selectPlan(id){
-    tabs.forEach(function(t){
-      var on = t.dataset.plan === id;
-      t.setAttribute('aria-selected', on ? 'true' : 'false');
-      t.tabIndex = on ? 0 : -1;
-      var panel = document.getElementById('plan-' + t.dataset.plan);
-      if (panel) panel.hidden = !on;
-    });
-    note.textContent = NOTES[id] || '';
-  }
-  tabs.forEach(function(t){
-    t.addEventListener('click', function(){ selectPlan(t.dataset.plan); });
-    t.addEventListener('keydown', function(e){
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      var i = tabs.indexOf(t), n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-      n.focus(); selectPlan(n.dataset.plan);
-    });
-  });
-
-  $$('.tl-actions button').forEach(function(b){
-    b.addEventListener('click', function(){
-      var open = b.dataset.act === 'open';
-      $$('.plan:not([hidden]) details').forEach(function(d){ d.open = open; });
-    });
-  });
-
-  /* ---- months ---- */
-  var MONTHS = [
-    {m:1, s:'겨울',  t:'추위와 한적함', r:2, d:'마드리드 낮 기온은 10도 안팎, 밤은 영하 가까이 내려갑니다. 안달루시아와 바르셀로나는 조금 더 온화합니다. 관광지가 가장 한적한 달이라 사진 찍기에는 좋습니다.'},
-    {m:2, s:'겨울',  t:'카니발의 달', r:2, d:'여전히 춥지만 2월 중순부터 곳곳에서 카니발이 열립니다. 남부는 낮 17도까지 올라 낮 시간 산책은 쾌적합니다.'},
-    {m:3, s:'봄',    t:'봄이 시작되는 달', r:3, d:'세비야 낮 20도, 바르셀로나 17도. 꽃가루가 날리고 비가 잦지만 사람은 적습니다. 마드리드는 아직 아침이 차갑습니다.'},
-    {m:4, s:'봄',    t:'축제의 계절', r:4, d:'세비야 페리아와 부활절 행렬이 겹치는 달. 도시가 가장 활기차지만 숙소 가격도 가장 높습니다. 한 달 전에는 예약을 마치세요.'},
-    {m:5, s:'봄',    t:'가장 좋은 달', r:5, d:'낮 25도 안팎, 비가 적고 해가 길다. 어디를 걸어도 좋고 테라스에 앉아 있기만 해도 좋습니다. 개인적으로 첫 여행에 권하는 달입니다.'},
-    {m:6, s:'여름',  t:'해변의 시작', r:4, d:'지중해 수온이 올라 해수욕이 가능해집니다. 내륙은 30도 중반으로 오르기 시작하니 오후 일정은 실내로 잡으세요.'},
-    {m:7, s:'여름',  t:'가장 더운 달', r:2, d:'안달루시아는 낮 38~40도. 그라나다·세비야는 오전 9시 이전과 해 진 뒤에만 걷는 편이 낫습니다. 대신 해변과 북부는 절정입니다.'},
-    {m:8, s:'여름',  t:'휴가철', r:2, d:'스페인 사람들이 가장 많이 떠나는 달입니다. 일부 상점과 식당이 문을 닫고, 해변 지역은 붐빕니다. 도시 여행에는 가장 불리한 달입니다.'},
-    {m:9, s:'가을',  t:'더위가 물러나는 달', r:4, d:'낮 30도 초반, 저녁은 선선합니다. 바다 수온은 9월이 가장 높아 해변과 도시를 함께 즐기기 좋습니다.'},
-    {m:10,s:'가을',  t:'걷기 좋은 달', r:5, d:'낮 22~26도. 여름의 열기도, 성수기의 인파도 빠진 최적기입니다. 다만 후반부터 비가 늘어납니다.'},
-    {m:11,s:'가을',  t:'비의 계절', r:3, d:'낮 15도 안팎, 비 오는 날이 잦습니다. 미술관과 성당을 도는 실내 중심 일정에 어울립니다. 관광지는 다시 한적해집니다.'},
-    {m:12,s:'겨울',  t:'크리스마스의 불빛', r:3, d:'마드리드와 바르셀로나의 크리스마스 마켓과 조명이 아름답습니다. 남부는 낮 15도로 비교적 온화해 겨울 여행지로도 좋습니다.'}
-  ];
-  var monthWrap = $('#months'), panel = $('#seasonPanel');
-  var curM = Math.min(12, Math.max(1, new Date().getMonth() + 1));
-  function renderMonths(){
-    monthWrap.innerHTML = MONTHS.map(function(o){
-      return '<button type="button" class="month' + (o.r >= 4 ? ' best' : '') + '" data-m="' + o.m +
-        '" aria-pressed="' + (o.m === curM) + '" aria-label="' + o.m + '월, ' + o.s + '">' + o.m +
-        '<i aria-hidden="true"></i></button>';
-    }).join('');
-    $$('.month', monthWrap).forEach(function(b){
-      b.addEventListener('click', function(){ curM = +b.dataset.m; renderMonths(); });
-    });
-    var o = MONTHS[curM - 1];
-    panel.innerHTML =
-      '<div class="season-big">' + o.m + '<small>' + o.s + '</small></div>' +
-      '<div><h3>' + o.t + '</h3><p>' + o.d + '</p>' +
-      '<div class="bars" aria-label="추천도 ' + o.r + ' / 5">' +
-      [1,2,3,4,5].map(function(k){ return '<i class="' + (k <= o.r ? 'f' : '') + '"></i>'; }).join('') +
-      '<span>' + o.r + ' / 5</span></div></div>';
-    panel.setAttribute('aria-live','polite');
-  }
-  renderMonths();
-
-  /* ---- checklist ---- */
-  var ITEMS = ['여권(유효기간 확인)','항공권·숙소 예약 확인서','사그라다 파밀리아·알람브라 입장권','해외 결제 가능한 카드','유럽형(C형) 플러그 어댑터','여행자 보험','편한 걷기용 신발','소지품 앞가방 또는 목걸이형 지갑','일교차 대비 겉옷','상비약'];
-  var KEY = 'hola-ck-v4';
-  var state = {};
-  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e){ state = {}; }
-  var list = $('#ckList'), countEl = $('#ckCount'), barEl = $('#ckBar');
-
-  function paintCk(){
-    list.innerHTML = ITEMS.map(function(t,i){
-      return '<li><label><input type="checkbox" data-i="' + i + '"' + (state[i] ? ' checked' : '') + '><span>' + t + '</span></label></li>';
-    }).join('');
-    $$('input', list).forEach(function(c){
-      c.addEventListener('change', function(){
-        state[c.dataset.i] = c.checked;
-        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
-        var n = count(); countEl.textContent = n; barEl.style.width = (n / ITEMS.length * 100) + '%';
-      });
-    });
-    var n = count(); countEl.textContent = n; barEl.style.width = (n / ITEMS.length * 100) + '%';
-  }
-  function count(){ return ITEMS.filter(function(_,i){ return !!state[i]; }).length; }
-  $('#ckReset').addEventListener('click', function(){
-    state = {};
-    try { localStorage.removeItem(KEY); } catch(e){}
-    paintCk();
-  });
-  paintCk();
-
-  /* ---- faq search ---- */
-  var q = $('#faqSearch'), faq = $('#faqList'), empty = $('#faqEmpty');
-  var rows = $$('details', faq);
-  q.addEventListener('input', function(){
-    var v = q.value.trim().toLowerCase();
-    var shown = 0;
-    rows.forEach(function(d){
-      var hit = !v || d.textContent.toLowerCase().indexOf(v) > -1;
-      d.hidden = !hit;
-      if (hit) shown++;
-    });
-    empty.hidden = shown > 0;
-  });
-
-  /* ---- reveal on scroll ---- */
-  var rvs = $$('.rv');
-  if ('IntersectionObserver' in window && !reduce){
-    var io = new IntersectionObserver(function(es){
-      es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, {threshold:.12, rootMargin:'0px 0px -8% 0px'});
-    rvs.forEach(function(el){ io.observe(el); });
-  } else {
-    rvs.forEach(function(el){ el.classList.add('in'); });
-  }
-
-  /* ---- keep geometry in sync as fonts/images settle ---- */
-  window.addEventListener('orientationchange', function(){ setTimeout(measure, 250); });
-})();
-</script>
-
-<script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
-</script>
-<script type="module">
-import * as THREE from 'three';
-
-/* ================= geography ================= */
-const GEO = {"spain":[[-1.794,43.407],[-1.793,43.373],[-1.713,43.307],[-1.411,43.24],[-1.423,43.149],[-1.48,43.071],[-1.429,43.037],[-1.371,43.038],[-1.3,43.101],[-1.285,43.06],[-1.175,43.021],[-0.934,42.95],[-0.763,42.94],[-0.586,42.799],[-0.299,42.825],[-0.041,42.689],[0.201,42.719],[0.255,42.693],[0.632,42.69],[0.652,42.8],[0.697,42.845],[1.349,42.691],[1.428,42.596],[1.449,42.437],[1.706,42.503],[1.928,42.426],[1.987,42.358],[2.2,42.421],[2.652,42.34],[2.67,42.393],[2.891,42.456],[3.211,42.431],[3.307,42.289],[3.166,42.256],[3.15,42.162],[3.225,42.111],[3.248,41.944],[3.005,41.767],[2.311,41.467],[2.083,41.287],[1.033,41.062],[0.715,40.823],[0.796,40.804],[0.891,40.722],[0.721,40.63],[0.596,40.615],[0.364,40.319],[-0.075,39.876],[-0.327,39.52],[-0.329,39.417],[-0.205,39.063],[-0.034,38.891],[0.155,38.825],[0.202,38.759],[-0.053,38.586],[-0.381,38.436],[-0.521,38.317],[-0.551,38.203],[-0.647,38.152],[-0.683,37.992],[-0.815,37.77],[-0.823,37.712],[-0.722,37.631],[-0.772,37.596],[-1.328,37.561],[-1.641,37.387],[-1.798,37.233],[-1.939,36.946],[-2.112,36.777],[-2.188,36.745],[-2.306,36.82],[-2.453,36.831],[-2.596,36.806],[-2.671,36.748],[-2.788,36.715],[-3.149,36.758],[-3.431,36.708],[-3.828,36.756],[-4.367,36.718],[-4.435,36.7],[-4.674,36.506],[-4.935,36.502],[-5.171,36.424],[-5.33,36.236],[-5.361,36.135],[-5.444,36.151],[-5.463,36.074],[-5.625,36.026],[-5.808,36.088],[-5.961,36.182],[-6.041,36.188],[-6.226,36.426],[-6.269,36.597],[-6.384,36.637],[-6.412,36.729],[-6.328,36.848],[-6.217,36.914],[-6.321,36.908],[-6.396,36.832],[-6.492,36.955],[-6.885,37.194],[-6.864,37.279],[-6.975,37.198],[-7.406,37.179],[-7.504,37.585],[-7.444,37.728],[-7.292,37.906],[-7.185,38.006],[-7.023,38.045],[-6.958,38.188],[-7.106,38.181],[-7.343,38.457],[-7.282,38.715],[-7.046,38.907],[-6.998,39.056],[-7.043,39.107],[-7.172,39.135],[-7.306,39.338],[-7.335,39.465],[-7.445,39.536],[-7.536,39.662],[-7.118,39.682],[-7.037,39.714],[-6.975,39.798],[-6.896,40.022],[-7.033,40.168],[-7.015,40.208],[-6.81,40.343],[-6.852,40.443],[-6.818,40.654],[-6.836,40.777],[-6.916,41.038],[-6.776,41.108],[-6.566,41.304],[-6.289,41.455],[-6.213,41.532],[-6.222,41.56],[-6.308,41.642],[-6.542,41.673],[-6.558,41.874],[-6.618,41.942],[-7.03,41.951],[-7.147,41.981],[-7.195,41.955],[-7.21,41.895],[-7.404,41.834],[-7.693,41.888],[-7.921,41.884],[-8.152,41.812],[-8.225,41.896],[-8.13,42.018],[-8.213,42.134],[-8.266,42.137],[-8.59,42.053],[-8.852,41.927],[-8.878,41.947],[-8.887,42.105],[-8.691,42.274],[-8.816,42.285],[-8.81,42.334],[-8.73,42.412],[-8.812,42.47],[-8.812,42.64],[-9.033,42.594],[-9.035,42.662],[-8.927,42.799],[-9.042,42.814],[-9.235,42.977],[-9.178,43.174],[-8.874,43.334],[-8.537,43.337],[-8.249,43.439],[-8.289,43.54],[-8.257,43.58],[-8.005,43.694],[-7.853,43.707],[-7.698,43.765],[-7.595,43.727],[-7.504,43.74],[-7.262,43.595],[-7.061,43.554],[-6.901,43.586],[-6.08,43.595],[-5.847,43.645],[-5.666,43.582],[-5.316,43.553],[-4.523,43.416],[-4.313,43.415],[-3.889,43.499],[-3.774,43.478],[-3.605,43.519],[-3.046,43.372],[-2.875,43.454],[-2.607,43.413],[-2.337,43.328],[-1.991,43.345],[-1.829,43.401],[-1.794,43.407]],"portugal":[[-8.777,41.941],[-8.59,42.053],[-8.266,42.137],[-8.213,42.134],[-8.13,42.018],[-8.225,41.896],[-8.152,41.812],[-7.921,41.884],[-7.693,41.888],[-7.404,41.834],[-7.21,41.895],[-7.195,41.955],[-7.147,41.981],[-7.03,41.951],[-6.618,41.942],[-6.558,41.874],[-6.542,41.673],[-6.308,41.642],[-6.243,41.602],[-6.213,41.532],[-6.403,41.375],[-6.69,41.215],[-6.776,41.108],[-6.916,41.038],[-6.836,40.777],[-6.818,40.654],[-6.852,40.443],[-6.81,40.343],[-7.015,40.208],[-7.033,40.168],[-6.896,40.022],[-6.975,39.798],[-7.037,39.714],[-7.118,39.682],[-7.536,39.662],[-7.445,39.536],[-7.335,39.465],[-7.306,39.338],[-7.172,39.135],[-7.043,39.107],[-6.998,39.056],[-7.046,38.907],[-7.282,38.715],[-7.343,38.457],[-7.106,38.181],[-6.958,38.188],[-7.023,38.045],[-7.185,38.006],[-7.444,37.728],[-7.504,37.585],[-7.406,37.179],[-7.494,37.168],[-7.834,37.006],[-7.94,37.005],[-8.137,37.077],[-8.598,37.121],[-8.739,37.075],[-8.848,37.076],[-8.935,37.016],[-8.998,37.032],[-8.814,37.431],[-8.792,37.733],[-8.823,37.872],[-8.879,37.959],[-8.802,38.184],[-8.811,38.3],[-8.881,38.447],[-8.668,38.424],[-8.799,38.518],[-9.213,38.448],[-9.203,38.539],[-9.25,38.657],[-9.093,38.697],[-9.021,38.747],[-8.977,38.803],[-9.0,38.903],[-8.938,38.998],[-8.792,39.078],[-8.954,39.016],[-9.136,38.743],[-9.357,38.698],[-9.474,38.731],[-9.48,38.799],[-9.414,39.112],[-9.353,39.248],[-9.375,39.338],[-9.148,39.543],[-8.838,40.116],[-8.887,40.179],[-8.873,40.259],[-8.772,40.606],[-8.685,40.753],[-8.66,41.086],[-8.806,41.56],[-8.811,41.652],[-8.755,41.698],[-8.846,41.705],[-8.888,41.765],[-8.878,41.832],[-8.777,41.941]],"france":[[4.41,43.447],[4.053,43.593],[3.911,43.563],[3.259,43.193],[3.043,42.838],[3.211,42.431],[2.891,42.456],[2.652,42.34],[2.2,42.421],[1.987,42.358],[1.706,42.503],[1.71,42.604],[1.428,42.596],[1.349,42.691],[0.764,42.838],[0.67,42.836],[0.632,42.69],[0.518,42.686],[-0.041,42.689],[-0.299,42.825],[-0.586,42.799],[-0.763,42.94],[-1.3,43.101],[-1.461,43.052],[-1.411,43.24],[-1.793,43.373],[-1.485,43.564],[-1.246,44.56],[-1.077,44.69],[-1.153,44.764],[-1.245,44.667],[4.41,43.447]],"morocco":[[-2.22,35.104],[-2.132,34.971],[-1.796,34.752],[-1.85,34.607],[-1.739,34.496],[-1.792,34.368],[-1.707,34.176],[-1.714,33.782],[-1.631,33.567],[-7.145,33.83],[-6.901,33.969],[-6.756,34.133],[-6.353,34.776],[-5.925,35.786],[-5.397,35.93],[-5.278,35.903],[-5.338,35.745],[-5.253,35.615],[-4.837,35.281],[-4.628,35.206],[-4.33,35.161],[-3.693,35.28],[-3.395,35.212],[-3.206,35.239],[-2.972,35.407],[-2.84,35.128],[-2.424,35.123],[-2.22,35.104]]};
-
-const CITIES = [
-  {id:'bcn', lon:2.1734,  lat:41.3851, ko:'바르셀로나'},
-  {id:'mad', lon:-3.7038, lat:40.4168, ko:'마드리드'},
-  {id:'tol', lon:-4.0244, lat:39.8628, ko:'톨레도'},
-  {id:'svq', lon:-5.9845, lat:37.3891, ko:'세비야'},
-  {id:'grx', lon:-3.5986, lat:37.1773, ko:'그라나다'}
+"use strict";
+/* ---------- 데이터 ---------- */
+var CITY={
+ BCN:{n:"바르셀로나",lon:2.17,lat:41.39,dx:12,dy:20,a:"start"},
+ MON:{n:"몬세라트",lon:1.84,lat:41.59,dx:-12,dy:-6,a:"end"},
+ VLC:{n:"발렌시아",lon:-0.376,lat:39.47,dx:14,dy:5,a:"start"},
+ GRX:{n:"그라나다",lon:-3.599,lat:37.177,dx:14,dy:5,a:"start"},
+ RND:{n:"론다",lon:-5.161,lat:36.746,dx:-12,dy:20,a:"end"},
+ SVQ:{n:"세비야",lon:-5.985,lat:37.389,dx:-12,dy:5,a:"end"},
+ CSG:{n:"콘수에그라",lon:-3.605,lat:39.459,dx:-12,dy:20,a:"end"},
+ TOL:{n:"톨레도",lon:-4.027,lat:39.863,dx:-12,dy:-2,a:"end"},
+ MAD:{n:"마드리드",lon:-3.704,lat:40.417,dx:14,dy:5,a:"start"},
+ ZAZ:{n:"사라고사",lon:-0.889,lat:41.649,dx:14,dy:5,a:"start"}
+};
+var DAYS=[
+ {d:1,date:"12/16(수)",route:"인천 → 바르셀로나",path:["BCN"],pins:["BCN"],stops:["11:30 인천 출발(TW0407), 18:25 바르셀로나 도착","공항에서 하나투어 피켓을 든 가이드와 만나 호텔로 이동"],stay:"바르셀로나 · 알렉상드르 피라 콩그레스 4성(예정)",meal:"기내식(중식, 석식)"},
+ {d:2,date:"12/17(목)",route:"바르셀로나 → 발렌시아",path:["BCN","VLC"],pins:["BCN","VLC"],stops:["성 가족 성당","구엘 공원","발렌시아로 이동"],stay:"발렌시아",meal:"일정표에 별도 표기 없음"},
+ {d:3,date:"12/18(금)",route:"발렌시아 → 그라나다",path:["VLC","GRX"],pins:["VLC","GRX"],stops:["알함브라 궁전","헤네랄리페","카를로스 5세 궁전","알카사바","알바이신 지구 조망"],stay:"그라나다",meal:"일정표에 별도 표기 없음"},
+ {d:4,date:"12/19(토)",route:"그라나다 → 론다 → 세비야",path:["GRX","RND","SVQ"],pins:["GRX","RND","SVQ"],stops:["누에보 다리","투우장","스페인 광장","세비야 대성당","히랄다 탑","플라멩코 공연(하나팩 2.0 특전)"],stay:"세비야",meal:"일정표에 별도 표기 없음"},
+ {d:5,date:"12/20(일)",route:"세비야 → 콘수에그라 → 톨레도 → 마드리드",path:["SVQ","CSG","TOL","MAD"],pins:["SVQ","CSG","TOL","MAD"],stops:["콘수에그라 풍차 언덕","톨레도 대성당","산토 토메 교회","톨레도 파라도르에서 티타임"],stay:"마드리드",meal:"일정표에 별도 표기 없음"},
+ {d:6,date:"12/21(월)",route:"마드리드 → 사라고사",path:["MAD","ZAZ"],pins:["MAD","ZAZ"],stops:["프라도 미술관","마요르 광장","마드리드 왕궁","추로스","필라르 대성당","필라르 광장"],stay:"사라고사",meal:"추로스"},
+ {d:7,date:"12/22(화)",route:"사라고사 → 몬세라트 → 바르셀로나",path:["ZAZ","MON","BCN"],pins:["ZAZ","MON","BCN"],stops:["몬세라트 수도원","몬세라트 케이블카(하나팩 2.0 특전)"],stay:"바르셀로나",meal:"일정표에 별도 표기 없음"},
+ {d:8,date:"12/23(수)",route:"바르셀로나 · 스페인 마지막 날",path:["BCN"],pins:["BCN"],stops:["까사 밀라","까사 바뜨요","바르셀로나 크리스마스 마켓","까딸루냐 광장","람블라스 거리","보께리아 시장","고딕지구","자유시간(아래 계획 참고), 밤 비행기로 출발 예정"],stay:"기내 숙박",meal:"일정표에 별도 표기 없음",last:true},
+ {d:9,date:"12/24(목)",route:"인천 도착",path:[],pins:[],stops:["16:50 인천 도착(TW0408)"],stay:"-",meal:"기내식(상품 페이지 기준 확인 필요)"}
+];
+var PLACES=[
+ {d:2,c:"바르셀로나",n:"성 가족 성당(사그라다 파밀리아)",t:"1882년에 시작해 이듬해부터 가우디가 설계를 이어받은, 지금도 공사 중인 대성당입니다. 탄생의 파사드와 지하 성당은 유네스코 세계유산입니다. 안으로 들어가면 나무 숲처럼 뻗은 기둥과 스테인드글라스 빛이 압권입니다.",tip:"내부 입장은 시간 지정이 일반적입니다. 가이드 안내에 맞춰 이동하세요."},
+ {d:2,c:"바르셀로나",n:"구엘 공원",t:"가우디가 구엘 백작의 주택 단지로 구상했다가 지금은 시민 공원이 된 곳입니다. 도마뱀 분수와 타일 조각을 붙인 물결 모양 벤치가 대표 포토 스폿입니다.",tip:"가우디 작품 구역은 입장 시간제인 경우가 많습니다."},
+ {d:2,c:"발렌시아",n:"발렌시아(숙박)",t:"일정표에는 관광지 없이 숙박 도시로만 나옵니다. 빠에야의 본고장으로 알려진 도시라 저녁 식사 메뉴로 눈여겨볼 만합니다.",tip:"자유 저녁이라면 호텔 근처 식당 후기를 미리 저장해 두세요."},
+ {d:3,c:"그라나다",n:"알함브라 궁전",t:"이슬람 왕조 나스르가 남긴 궁전 단지입니다. 정교한 석고 조각과 물이 흐르는 안뜰, 헤네랄리페 정원, 요새 알카사바, 르네상스 양식의 카를로스 5세 궁전이 한 곳에 모여 있습니다.",tip:"나스르 궁전은 입장 시각이 정해져 있어 가이드 지시에 맞춰 움직여야 합니다."},
+ {d:3,c:"그라나다",n:"알바이신 지구",t:"언덕 위에 하얀 집이 모인 옛 이슬람 마을입니다. 일정에는 조망으로 들어 있어, 맞은편 알함브라를 한눈에 보는 전망이 포인트입니다.",tip:"골목 경사가 가파르니 편한 신발이 좋습니다."},
+ {d:4,c:"론다",n:"누에보 다리",t:"엘 타호 협곡 위에 놓인 18세기 석조 다리로, 협곡 아래까지 약 100m에 가까운 높이입니다. 다리를 건너 반대편 절벽 마을을 바라보는 구도가 유명합니다.",tip:"협곡이 보이는 전망대 쪽 길을 가이드에게 물어보세요."},
+ {d:4,c:"론다",n:"론다 투우장",t:"1785년에 지어진 스페인에서 가장 오래된 투우장 가운데 하나로, 근대 투우의 규칙이 이곳에서 자리 잡았다고 전해집니다.",tip:"외관과 광장 분위기를 짧게 보는 일정입니다."},
+ {d:4,c:"세비야",n:"스페인 광장",t:"1929년 이베로아메리카 박람회를 위해 만든 반원형 광장입니다. 운하와 다리, 스페인 각 지방을 그린 타일 벤치가 이어집니다.",tip:"타일 벤치에서 고향 지방 찾기가 은근히 재미있습니다."},
+ {d:4,c:"세비야",n:"세비야 대성당과 히랄다 탑",t:"세계에서 가장 큰 고딕 성당 가운데 하나로, 콜럼버스의 묘가 있습니다. 옆의 히랄다 탑은 이슬람 사원의 첨탑이 종탑이 된 건물입니다.",tip:"성당 안은 복장 규정이 있을 수 있습니다."},
+ {d:4,c:"세비야",n:"플라멩코 공연",t:"안달루시아에서 시작된 춤과 노래, 기타 공연입니다. 이번 상품에는 하나팩 2.0 특전으로 포함되어 있습니다.",tip:"무대와 가까운 자리는 선착순인 경우가 많습니다."},
+ {d:5,c:"콘수에그라",n:"콘수에그라 풍차 언덕",t:"라만차 평원 능선에 하얀 풍차가 늘어선 곳으로, 소설 돈키호테의 풍차 장면을 떠올리게 합니다. 언덕 꼭대기에 옛 성이 있습니다.",tip:"능선이라 바람이 셉니다. 겨울에는 모자나 목도리를 챙기세요."},
+ {d:5,c:"톨레도",n:"톨레도 대성당과 산토 토메 교회",t:"톨레도는 타호강이 감싼 언덕 위 중세 도시입니다. 대성당은 스페인을 대표하는 고딕 성당이고, 산토 토메 교회에는 엘 그레코의 대작 오르가스 백작의 매장이 걸려 있습니다.",tip:"산토 토메 교회는 그림 한 점을 보러 가는 곳이라 관람 시간이 짧고 줄이 길 수 있습니다."},
+ {d:5,c:"톨레도",n:"톨레도 파라도르 티타임",t:"파라도르는 옛 건물을 고쳐 만든 스페인 국영 숙박 시설입니다. 이곳에서는 도시 전체를 내려다보는 전망과 함께 차를 마시는 시간이 일정에 들어 있습니다.",tip:"전망 사진은 테라스 쪽이 좋습니다."},
+ {d:6,c:"마드리드",n:"프라도 미술관",t:"벨라스케스의 시녀들, 고야, 엘 그레코를 한자리에서 보는 세계적 미술관입니다. 작품이 많아 핵심 작품 위주로 도는 편이 좋습니다.",tip:"전시 작품 위치는 가이드 설명을 따라가면 가장 효율적입니다."},
+ {d:6,c:"마드리드",n:"마요르 광장과 마드리드 왕궁",t:"마요르 광장은 아케이드가 둘러싼 17세기 초의 직사각 광장이고, 왕궁은 유럽에서 손꼽히는 규모의 궁전입니다. 일정에는 추로스도 들어 있어 따뜻한 초콜릿에 찍어 먹는 시간이 있습니다.",tip:"왕궁 내부는 사진 촬영 제한이 있을 수 있습니다."},
+ {d:6,c:"사라고사",n:"필라르 대성당과 필라르 광장",t:"에브로 강가에 선 바로크 양식의 대성당으로, 성모가 기둥 위에 나타났다는 전승이 이어지는 순례지입니다. 큰 광장과 어우러져 저녁 풍경이 좋습니다.",tip:"숙박 도시라 저녁에 광장 야경을 걷기 좋습니다."},
+ {d:7,c:"몬세라트",n:"몬세라트 수도원",t:"이름이 톱니 모양 산을 뜻하는 바위산 중턱에 자리한 베네딕토회 수도원입니다. 검은 성모상 라 모레네타가 있고, 소년 성가대의 노래로도 알려져 있습니다.",tip:"산 위는 시내보다 기온이 낮습니다. 겉옷을 꼭 챙기세요. 포도원 체험은 상품 일정에 없고, 수도원 안에서 하는 프로그램도 아닙니다. 와이너리는 차로 30분쯤 떨어진 곳에서 따로 운영되니, 하려면 선택관광 여부를 상담원이나 가이드에게 먼저 물어보세요."},
+ {d:7,c:"몬세라트",n:"몬세라트 케이블카",t:"하나팩 2.0 특전으로 포함된 케이블카입니다. 산을 오르내리며 톱니 같은 바위 능선을 가까이에서 볼 수 있습니다.",tip:"강풍이나 안개가 있으면 운행이 바뀔 수 있습니다."},
+ {d:8,c:"바르셀로나",n:"까사 밀라",t:"1906~1912년에 지은 가우디의 공동주택으로, 직선 없이 파도치는 석조 외벽과 옥상의 투구 같은 굴뚝 조형물이 특징입니다. 별명은 채석장을 뜻하는 라 페드레라입니다.",tip:"이번 상품은 내부 관람이 포함되어 있습니다."},
+ {d:8,c:"바르셀로나",n:"까사 바뜨요",t:"가우디가 기존 건물을 고쳐 1904~1906년에 완성했습니다. 바다를 닮은 타일 파사드와 뼈 모양 발코니 때문에 뼈의 집이라는 별명도 있습니다.",tip:"외관 중심이라면 자유시간에 내부를 따로 보는 방법이 있습니다(아래 코스 B)."},
+ {d:8,c:"바르셀로나",n:"크리스마스 마켓",t:"대성당 앞에서 열리는 산타 루시아 마켓은 18세기부터 이어진 전통 시장으로 알려져 있습니다. 구유 인형, 나무 장식, 카탈루냐 전통 장작 인형 티오 데 나달이 대표 품목입니다.",tip:"보통 12월 23일까지 열린다고 알려져 있으니, 운영 여부와 시간은 현지에서 확인하세요."},
+ {d:8,c:"바르셀로나",n:"람블라스 거리와 보께리아 시장",t:"카탈루냐 광장에서 바다 쪽으로 이어지는 약 1.2km의 보행 가로수길입니다. 중간의 보께리아 시장에서는 생과일 주스, 하몽, 치즈, 해산물 튀김을 맛볼 수 있습니다.",tip:"소매치기가 많은 구간이니 소지품을 앞에 두세요."},
+ {d:8,c:"바르셀로나",n:"고딕지구와 카탈루냐 광장",t:"로마 시대 성벽 흔적 위에 중세 골목이 얽힌 구시가입니다. 카탈루냐 광장은 구시가와 신시가가 만나는 곳으로 약속 장소로 쓰기 좋습니다.",tip:"골목이 복잡하니 지도 앱에 호텔과 집합 장소를 미리 저장해 두세요."}
+];
+var BP={
+ cath:{n:"대성당·마켓",lon:2.1762,lat:41.3840},
+ gothic:{n:"산 하우메 광장",lon:2.1770,lat:41.3825},
+ smm:{n:"산타 마리아 델 마르",lon:2.1818,lat:41.3838},
+ born:{n:"엘 보른",lon:2.1830,lat:41.3855},
+ batllo:{n:"까사 바뜨요",lon:2.1649,lat:41.3917},
+ mila:{n:"까사 밀라",lon:2.1619,lat:41.3953},
+ pg:{n:"파세이그 데 그라시아",lon:2.1655,lat:41.3902},
+ palau:{n:"팔라우 데 라 무지카",lon:2.1753,lat:41.3875},
+ cat:{n:"카탈루냐 광장",lon:2.1700,lat:41.3870},
+ boq:{n:"보께리아 시장",lon:2.1719,lat:41.3817},
+ espanya:{n:"에스파냐 광장",lon:2.1490,lat:41.3750},
+ mj:{n:"몬주익 언덕",lon:2.1660,lat:41.3636}
+};
+var COURSES=[
+ {id:"A",name:"코스 A 크리스마스 마켓과 구시가",sub:"약 3시간 · 걷기 중심",min:180,steps:[
+  {k:"cath",m:40,h:"대성당 앞 크리스마스 마켓",p:"구유 인형과 전통 장작 인형, 나무 장식을 구경합니다. 단체 일정에서 서둘러 지나쳤다면 먼저 여기로 가세요. 운영 시간은 현지에서 확인하세요."},
+  {k:"gothic",m:30,h:"산 하우메 광장과 고딕 골목",p:"시청과 카탈루냐 자치정부 청사가 마주 보는 광장을 지나 중세 골목을 걷습니다."},
+  {k:"smm",m:30,h:"산타 마리아 델 마르 성당",p:"14세기 카탈루냐 고딕 양식으로, 장식을 줄인 높고 환한 내부가 인상적입니다."},
+  {k:"born",m:60,h:"엘 보른에서 핀초와 타파스 점심",p:"맛 10가지 중 핀초를 여기서 채울 수 있습니다. 작은 접시 몇 개를 나눠 먹는 방식이 편합니다."},
+  {k:"cat",m:20,h:"카탈루냐 광장으로 걸어서 복귀",p:"집합 장소가 광장 근처라면 여기서 마무리하고, 아니면 지하철이나 택시로 이동하세요."}
+ ]},
+ {id:"B",name:"코스 B 모데르니스모 내부 관람",sub:"약 4시간 · 실내 위주",min:240,steps:[
+  {k:"batllo",m:80,h:"까사 바뜨요 내부",p:"외관은 단체 일정에서 보니, 시간이 되면 내부를 보세요. 입장권은 별도이며 시간대 예약을 권합니다."},
+  {k:"pg",m:40,h:"파세이그 데 그라시아 산책과 쇼핑",p:"명품 매장과 기념품 가게가 이어지는 대로입니다. 택스프리가 필요하면 매장에서 서류를 받으세요."},
+  {k:"palau",m:75,h:"팔라우 데 라 무지카 카탈라나",p:"모데르니스모 양식의 콘서트홀로, 스테인드글라스 천장이 하이라이트입니다. 투어 시간표를 먼저 확인하세요."},
+  {k:"cat",m:45,h:"카페 휴식 후 복귀",p:"집합 전에 따뜻한 차나 초콜릿을 마시며 쉬는 구간으로 남겨 둡니다."}
+ ]},
+ {id:"C",name:"코스 C 몬주익 일몰",sub:"약 3시간 30분 · 전망 중심",min:210,steps:[
+  {k:"boq",m:50,h:"보께리아 시장에서 간식 점심",p:"단체 일정에서 잠깐 지났다면 여기서 천천히 먹습니다. 과일 주스와 해산물 튀김이 간편합니다."},
+  {k:"espanya",m:25,h:"에스파냐 광장으로 이동",p:"지하철 L1이나 L3으로 갑니다. 이 광장은 세비야의 스페인 광장과 이름만 같은 다른 곳입니다."},
+  {k:"mj",m:90,h:"몬주익 언덕 전망과 일몰",p:"항구와 도시 전체가 보입니다. 12월 23일 바르셀로나 일몰은 17시 20분 전후입니다. 케이블카와 성의 운영 시간은 겨울 시간표를 확인하세요."},
+  {k:"cat",m:45,h:"하산 후 복귀",p:"해가 지면 기온이 빨리 떨어집니다. 하산 후 택시나 지하철 이동 시간을 넉넉히 잡으세요."}
+ ]}
 ];
 
-const LON0 = -3.6, LAT0 = 39.7;
-const MX = 111.32 * Math.cos(LAT0 * Math.PI / 180) / 100;
-const MZ = 110.57 / 100;
-const toXZ = (lon, lat) => [ (lon - LON0) * MX, -(lat - LAT0) * MZ ];
+/* ---------- 유틸 ---------- */
+var $=function(id){return document.getElementById(id)};
+var NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,text){var e=document.createElementNS(NS,tag);for(var k in attrs){e.setAttribute(k,attrs[k])}if(text!=null)e.textContent=text;return e}
+function h(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const lerp = (a, b, t) => a + (b - a) * t;
-
-/* seeded rng */
-function mulberry32(a){
-  return function(){
-    a |= 0; a = a + 0x6D2B79F5 | 0;
-    let t = Math.imul(a ^ a >>> 15, 1 | a);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
+/* ---------- 스페인 지도 ---------- */
+var S=72,KX=Math.cos(40*Math.PI/180);
+function P(lon,lat){return[(lon+9.7)*KX*S,(44.0-lat)*S]}
+function pts(arr){return arr.map(function(p){var q=P(p[0],p[1]);return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ")}
+var IBERIA=[[3.17,42.43],[3.32,42.32],[3.2,41.9],[2.78,41.65],[2.2,41.4],[1.25,41.1],[0.85,40.72],[0.2,40.1],[-0.3,39.5],[-0.25,38.85],[0.2,38.72],[-0.5,38.3],[-0.7,37.6],[-1.7,37.2],[-2.2,36.75],[-3.5,36.72],[-4.4,36.7],[-5.35,36.15],[-5.6,36.0],[-6.3,36.5],[-6.9,37.2],[-7.4,37.2],[-8.9,37.0],[-8.8,38.5],[-9.5,38.7],[-9.4,39.4],[-8.8,40.6],[-8.7,41.15],[-8.9,42.1],[-8.9,42.6],[-9.3,43.0],[-8.4,43.4],[-7.0,43.6],[-5.7,43.55],[-4.5,43.4],[-3.8,43.45],[-2.9,43.4],[-1.9,43.33],[-1.5,43.4],[0,42.8],[1.4,42.7],[1.7,42.5]];
+var PT_BORDER=[[-7.4,37.2],[-7.0,38.0],[-7.3,38.8],[-6.9,39.5],[-7.5,40.0],[-6.9,41.0],[-6.2,41.6],[-6.6,42.0],[-7.0,42.0],[-8.1,42.1],[-8.8,41.9]];
+var spain=$("spainmap");
+var gBase=el("g",{});spain.appendChild(gBase);
+gBase.appendChild(el("polygon",{"class":"land",points:pts(IBERIA)}));
+gBase.appendChild(el("polyline",{"class":"border",points:pts(PT_BORDER)}));
+var tp=P(-8.0,39.8);
+gBase.appendChild(el("text",{x:tp[0],y:tp[1],"class":"lbl dim","text-anchor":"middle"},"포르투갈"));
+var tp2=P(-3.2,38.6);
+gBase.appendChild(el("text",{x:tp2[0],y:tp2[1]+60,"class":"lbl dim","text-anchor":"middle"},"스페인"));
+var gSeg=el("g",{});spain.appendChild(gSeg);
+var gPin=el("g",{});spain.appendChild(gPin);
+var state={day:0};
+function cityXY(k){return P(CITY[k].lon,CITY[k].lat)}
+function drawMap(){
+ while(gSeg.firstChild)gSeg.removeChild(gSeg.firstChild);
+ while(gPin.firstChild)gPin.removeChild(gPin.firstChild);
+ var sel=state.day;
+ DAYS.forEach(function(D){
+  if(D.path.length<2)return;
+  var cls="seg"+(sel===0?" all":(sel===D.d?" on":""));
+  var p=D.path.map(function(k){var q=cityXY(k);return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ");
+  if(sel===0||sel!==D.d)gSeg.appendChild(el("polyline",{"class":cls,points:p}));
+ });
+ if(sel){var D=DAYS[sel-1];if(D.path.length>1){var p2=D.path.map(function(k){var q=cityXY(k);return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ");gSeg.appendChild(el("polyline",{"class":"seg on",points:p2}))}}
+ var active={};
+ if(sel===0){Object.keys(CITY).forEach(function(k){active[k]=1})}else{DAYS[sel-1].pins.forEach(function(k){active[k]=1})}
+ Object.keys(CITY).forEach(function(k){
+  var c=CITY[k],q=cityXY(k),on=!!active[k];
+  gPin.appendChild(el("circle",{cx:q[0],cy:q[1],r:on?9:6,"class":"pin"+(on?" on":"")}));
+  gPin.appendChild(el("text",{x:q[0]+c.dx,y:q[1]+c.dy,"class":"lbl"+(on?"":" dim"),"text-anchor":c.a==="end"?"end":"start"},c.n));
+ });
 }
 
-/* elevation 0..1 — a stylised relief of the peninsula */
-function elev(lon, lat){
-  const g = (x, c, s) => Math.exp(-Math.pow((x - c) / s, 2));
-  const pyrenees = g(lat, 42.85, .34) * g(lon, 0.9, 2.2);
-  const cantabria = g(lat, 43.05, .30) * g(lon, -4.3, 1.7);
-  const central   = g(lat, 40.45, .85) * g(lon, -4.1, 2.1);
-  const iberica   = g(lat, 40.9, .55) * g(lon, -1.6, 1.1);
-  const betica    = g(lat, 37.7, .55) * g(lon, -3.4, 2.3);
-  const nevada    = g(lat, 37.05, .28) * g(lon, -3.2, .55);
-  const nw        = g(lat, 42.6, .5) * g(lon, -7.6, 1.2);
-  const base = 0.10 + 0.05 * Math.sin(lon * 2.1) * Math.cos(lat * 1.7);
-  return clamp(base + pyrenees * .95 + cantabria * .8 + central * .45 + iberica * .35 + betica * .55 + nevada * .7 + nw * .4, 0, 1);
+/* ---------- 일차 선택 ---------- */
+function chipSet(box){
+ box.innerHTML="";
+ var all=h("button","chip","전체");all.type="button";all.setAttribute("aria-pressed",state.day===0);all.onclick=function(){setDay(0)};box.appendChild(all);
+ DAYS.forEach(function(D){var b=h("button","chip",D.d+"일차");b.type="button";b.setAttribute("aria-pressed",state.day===D.d);b.onclick=function(){setDay(D.d)};box.appendChild(b)});
 }
-
-function inPoly(lon, lat, poly){
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++){
-    const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
-    if (((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
-  }
-  return inside;
+function panel(){
+ var box=$("daypanel");
+ if(state.day===0){
+  var items=DAYS.map(function(D){return'<li><b>'+D.d+'일차 '+esc(D.date)+'</b> '+esc(D.route)+'</li>'}).join("");
+  box.innerHTML='<div class="dayhead"><h3>전체 일정</h3><span class="date">7박 9일</span></div><div class="route">바르셀로나에서 출발해 바르셀로나로 돌아옵니다</div><ul class="stops">'+items+'</ul><div class="meta"><span>일차를 누르면 그날의 방문지와 숙박지를 볼 수 있습니다.</span></div>';
+  return;
+ }
+ var D=DAYS[state.day-1];
+ var stops=D.stops.map(function(s){return"<li>"+esc(s)+"</li>"}).join("");
+ box.innerHTML='<div class="dayhead"><h3>'+D.d+'일차'+(D.last?'<span class="tag">자유시간 있음</span>':'')+'</h3><span class="date">'+esc(D.date)+'</span></div><div class="route">'+esc(D.route)+'</div><ul class="stops">'+stops+'</ul><div class="meta"><span><b>숙박</b> '+esc(D.stay)+'</span><span><b>식사</b> '+esc(D.meal)+'</span></div>'+(D.last?'<div class="meta"><a href="#lastday">마지막 날 자유시간 계획 보기</a></div>':'');
 }
-function bbox(poly){
-  let a = [1e9, 1e9, -1e9, -1e9];
-  for (const p of poly){ a[0] = Math.min(a[0], p[0]); a[1] = Math.min(a[1], p[1]); a[2] = Math.max(a[2], p[0]); a[3] = Math.max(a[3], p[1]); }
-  return { lon0: a[0], lat0: a[1], lon1: a[2], lat1: a[3] };
+function cards(){
+ var g=$("pgrid");g.innerHTML="";
+ var list=PLACES.filter(function(p){return state.day===0||p.d===state.day});
+ if(!list.length){g.appendChild(h("div","empty",state.day===1?"1일차는 이동일이라 방문지가 없습니다.":(state.day===9?"9일차는 귀국일이라 방문지가 없습니다.":"등록된 방문지가 없습니다.")));return}
+ list.forEach(function(p){
+  var q="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.n+" "+p.c);
+  var c=h("article","pl",'<div class="row"><span class="dn">'+p.d+'일차</span><span>'+esc(p.c)+'</span></div><h3>'+esc(p.n)+'</h3><p>'+esc(p.t)+'</p><div class="tip"><b>팁</b> '+esc(p.tip)+'</div><a class="gm" href="'+q+'" target="_blank" rel="noopener">구글 지도에서 보기</a>');
+  g.appendChild(c);
+ });
 }
+function setDay(d){state.day=d;chipSet($("daychips"));chipSet($("daychips2"));drawMap();panel();cards()}
 
-/* ================= boot ================= */
-const canvas = document.getElementById('scene');
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let renderer = null;
-try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-} catch (e){ renderer = null; }
-
-function fail3d(){
-  document.documentElement.classList.add('no-webgl');
-  try { renderer && renderer.dispose(); } catch(e){}
-  renderer = null;
+/* ---------- 바르셀로나 지도와 코스 ---------- */
+var BW=560,BH=700,LON0=2.135,LON1=2.205,LAT0=41.347,LAT1=41.427;
+function BXY(lon,lat){return[(lon-LON0)/(LON1-LON0)*BW,(LAT1-lat)/(LAT1-LAT0)*BH]}
+var bsvg=$("bcnmap");
+var SEA=[[2.172,41.347],[2.176,41.362],[2.183,41.370],[2.190,41.376],[2.197,41.384],[2.205,41.395],[2.205,41.347]];
+var cur=0;
+function drawB(){
+ bsvg.innerHTML="";
+ bsvg.appendChild(el("rect",{x:0,y:0,width:BW,height:BH,"class":"bg"}));
+ bsvg.appendChild(el("polygon",{"class":"water",points:SEA.map(function(p){var q=BXY(p[0],p[1]);return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ")}));
+ var sea=BXY(2.198,41.366);bsvg.appendChild(el("text",{x:sea[0],y:sea[1]+60,"text-anchor":"middle"},"지중해"));
+ var C=COURSES[cur],used={};
+ C.steps.forEach(function(s){used[s.k]=1});
+ Object.keys(BP).forEach(function(k){
+  if(used[k])return;var q=BXY(BP[k].lon,BP[k].lat);
+  bsvg.appendChild(el("circle",{cx:q[0],cy:q[1],r:5,"class":"dot"}));
+  bsvg.appendChild(el("text",{x:q[0]+9,y:q[1]+4},BP[k].n));
+ });
+ var line=C.steps.map(function(s){var q=BXY(BP[s.k].lon,BP[s.k].lat);return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ");
+ bsvg.appendChild(el("polyline",{"class":"path",points:line}));
+ C.steps.forEach(function(s,i){
+  var q=BXY(BP[s.k].lon,BP[s.k].lat);
+  bsvg.appendChild(el("circle",{cx:q[0],cy:q[1],r:12,"class":"on"}));
+  bsvg.appendChild(el("text",{x:q[0],y:q[1]+4,"class":"nt"},String(i+1)));
+  bsvg.appendChild(el("text",{x:q[0]+16,y:q[1]+4,"class":"hot"},BP[s.k].n));
+ });
 }
-
-if (!renderer || !renderer.getContext()){
-  fail3d();
-} else {
-  start();
+function drawTL(){
+ var C=COURSES[cur],ol=$("tl");ol.innerHTML="";
+ C.steps.forEach(function(s,i){
+  var li=h("li","",'<div class="mn">'+s.m+'분</div><div><h4><span class="num">'+(i+1)+'</span>'+esc(s.h)+'</h4><p>'+esc(s.p)+'</p></div>');
+  ol.appendChild(li);
+ });
+ var tot=C.steps.reduce(function(a,s){return a+s.m},0);
+ ol.appendChild(h("li","",'<div class="mn">합계</div><div><h4>'+tot+'분</h4><p>이동 시간을 포함한 대략의 값입니다. 줄이 길면 더 걸립니다.</p></div>'));
 }
-
-function start(){
-  const DPR = Math.min(window.devicePixelRatio || 1, 2);
-  renderer.setPixelRatio(DPR);
-  renderer.setClearColor(0x000000, 0);
-  renderer.autoClear = true;
-  if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 120);
-  const AMBER = new THREE.Color('#ff9a3c');
-  const SAND = new THREE.Color('#efe6d8');
-
-  /* ---------- dotted land ---------- */
-  const rand = mulberry32(20261207);
-  const SPB = bbox(GEO.spain), PTB = bbox(GEO.portugal);
-  const pos = [], hs = [], kinds = [], delays = [];
-  const DX = 0.128, DY = 0.100;
-  let row = 0;
-  for (let lat = 35.7; lat < 44.02; lat += DY, row++){
-    const off = (row % 2) * DX * 0.5;
-    for (let lon = -9.72 + off; lon < 4.72; lon += DX){
-      const L = lon + (rand() - .5) * DX * 0.5;
-      const A = lat + (rand() - .5) * DY * 0.5;
-      let kind = 0;
-      if (A > PTB.lat0 && A < PTB.lat1 && L > PTB.lon0 && L < PTB.lon1 && inPoly(L, A, GEO.portugal)) kind = 0.42;
-      else if (A > SPB.lat0 && A < SPB.lat1 && L > SPB.lon0 && L < SPB.lon1 && inPoly(L, A, GEO.spain)) kind = 1;
-      if (!kind) continue;
-      const [x, z] = toXZ(L, A);
-      const e = elev(L, A);
-      pos.push(x, 0.012 + e * 0.30, z);
-      hs.push(e); kinds.push(kind);
-      delays.push(clamp((x + 5.0) / 11.6, 0, 1) * 0.42 + rand() * 0.34);
-    }
-  }
-
-  const landGeo = new THREE.BufferGeometry();
-  landGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  landGeo.setAttribute('aH', new THREE.Float32BufferAttribute(hs, 1));
-  landGeo.setAttribute('aKind', new THREE.Float32BufferAttribute(kinds, 1));
-  landGeo.setAttribute('aDelay', new THREE.Float32BufferAttribute(delays, 1));
-
-  const landMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: {
-      uReveal: { value: 0 },
-      uPx: { value: 3.4 },
-      uFocus: { value: new THREE.Vector3(100, 0, 100) },
-      uZ: { value: 1 }
-    },
-    vertexShader: `
-      attribute float aH; attribute float aKind; attribute float aDelay;
-      uniform float uReveal, uPx, uZ; uniform vec3 uFocus;
-      varying float vH; varying float vKind; varying float vRev; varying float vFocus;
-      void main(){
-        vec3 p = position;
-        float rv = smoothstep(aDelay, aDelay + 0.26, uReveal);
-        p.y = mix(-0.45, p.y, rv);
-        vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_Position = projectionMatrix * mv;
-        float d = distance(p.xz, uFocus.xz);
-        vFocus = smoothstep(1.25, 0.0, d);
-        vH = aH; vKind = aKind; vRev = rv;
-        float persp = clamp(pow(12.0 / max(1.0, -mv.z), 0.45), 0.72, 1.5);
-        float near = 0.80 + aH * 0.5 + vFocus * 0.45;
-        gl_PointSize = clamp(uPx * near * persp, 1.0, 6.5);
-      }`,
-    fragmentShader: `
-      varying float vH; varying float vKind; varying float vRev; varying float vFocus;
-      void main(){
-        vec2 q = gl_PointCoord - 0.5;
-        float d = length(q);
-        if (d > 0.5) discard;
-        float a = smoothstep(0.5, 0.33, d);
-        vec3 c = mix(vec3(0.74, 0.62, 0.47), vec3(1.0, 0.66, 0.30), smoothstep(0.02, 0.52, vH));
-        c = mix(c, vec3(1.0, 0.89, 0.66), vFocus * 0.75);
-        if (vKind < 0.6) c = mix(vec3(0.44,0.42,0.40), vec3(0.56,0.52,0.47), vH);
-        float base = mix(0.26, 0.78, vKind);
-        gl_FragColor = vec4(c, a * base * (0.60 + vH * 0.55 + vFocus * 0.45) * vRev);
-      }`
-  });
-
-  const land = new THREE.Points(landGeo, landMat);
-  scene.add(land);
-
-  /* ---------- coastline + neighbours ---------- */
-  const coastMat = new THREE.LineBasicMaterial({ color: 0xb08050, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
-  const faintMat = new THREE.LineBasicMaterial({ color: 0x6d5f4e, transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending });
-  function addOutline(poly, mat, y){
-    const pts = poly.map(([lo, la]) => { const [x, z] = toXZ(lo, la); return new THREE.Vector3(x, y, z); });
-    const g = new THREE.BufferGeometry().setFromPoints(pts);
-    scene.add(new THREE.Line(g, mat));
-  }
-  addOutline(GEO.spain, coastMat, 0.016);
-  addOutline(GEO.portugal, faintMat, 0.018);
-
-  /* ---------- route ---------- */
-  const cityPts = CITIES.map(c => {
-    const [x, z] = toXZ(c.lon, c.lat);
-    return new THREE.Vector3(x, 0.02 + elev(c.lon, c.lat) * 0.30, z);
-  });
-  const routeCurve = new THREE.CurvePath();
-  for (let i = 0; i < cityPts.length - 1; i++){
-    const a = cityPts[i], b = cityPts[i + 1];
-    const len = a.distanceTo(b);
-    routeCurve.add(new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(a.x, a.y + 0.26, a.z),
-      new THREE.Vector3((a.x + b.x) / 2, Math.max(a.y, b.y) + 0.26 + len * 0.16, (a.z + b.z) / 2),
-      new THREE.Vector3(b.x, b.y + 0.26, b.z)
-    ));
-  }
-
-  const routeMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uP: { value: 0 }, uC: { value: AMBER } },
-    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `
-      uniform float uP; uniform vec3 uC; varying vec2 vUv;
-      void main(){
-        if (vUv.x > uP) discard;
-        float head = smoothstep(uP - 0.07, uP, vUv.x);
-        float edge = 1.0 - abs(vUv.y - 0.5) * 2.0;
-        float core = smoothstep(0.0, 0.75, edge);
-        vec3 c = mix(uC, vec3(1.0, 0.94, 0.82), head * 0.6 + core * 0.18);
-        gl_FragColor = vec4(c, (0.34 + core * 0.5 + head * 0.65));
-      }`
-  });
-  const tubeGeo = new THREE.TubeGeometry(routeCurve, 260, 0.0095, 6, false);
-  const routeMesh = new THREE.Mesh(tubeGeo, routeMat);
-  scene.add(routeMesh);
-
-  /* ---------- traveller glow ---------- */
-  const glowTex = (() => {
-    const c = document.createElement('canvas'); c.width = c.height = 64;
-    const x = c.getContext('2d');
-    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, 'rgba(255,244,226,1)');
-    g.addColorStop(.22, 'rgba(255,170,80,.85)');
-    g.addColorStop(1, 'rgba(255,154,60,0)');
-    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-    return new THREE.CanvasTexture(c);
-  })();
-  const traveller = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0
-  }));
-  traveller.scale.setScalar(0.09);
-  scene.add(traveller);
-
-  /* ---------- city markers ---------- */
-  const markers = cityPts.map((p, i) => {
-    const grp = new THREE.Group();
-    grp.position.copy(p);
-    const ringMat = new THREE.MeshBasicMaterial({ color: AMBER, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.072, 0.082, 44), ringMat);
-    ring.rotation.x = -Math.PI / 2;
-    const pulseMat = new THREE.MeshBasicMaterial({ color: AMBER, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
-    const pulse = new THREE.Mesh(new THREE.RingGeometry(0.062, 0.072, 36), pulseMat);
-    pulse.rotation.x = -Math.PI / 2;
-    const beamMat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      uniforms: { uO: { value: 0.0 }, uC: { value: AMBER } },
-      vertexShader: `varying float vY; void main(){ vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-      fragmentShader: `uniform float uO; uniform vec3 uC; varying float vY;
-        void main(){ float a = pow(1.0 - vY, 1.8) * uO; gl_FragColor = vec4(uC, a); }`
-    });
-    const beamGeo = new THREE.CylinderGeometry(0.010, 0.020, 1, 10, 1, true);
-    beamGeo.translate(0, 0.5, 0);
-    const beam = new THREE.Mesh(beamGeo, beamMat);
-    grp.add(ring, pulse, beam);
-    scene.add(grp);
-    return { grp, ring, pulse, beam };
-  });
-
-  /* ---------- city halo ---------- */
-  const halos = cityPts.map((p, i) => {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0
-    }));
-    sp.position.copy(p).add(new THREE.Vector3(0, 0.10, 0));
-    sp.scale.setScalar(0.55);
-    scene.add(sp);
-    return sp;
-  });
-
-  /* ---------- camera path ---------- */
-  const camPosCurveList = [], camLookCurveList = [];
-  let posCurve, lookCurve, wide = false;
-
-  function buildCam(){
-    const mobile = window.innerWidth <= 860;
-    const posk = [], lookk = [];
-
-    // 0 — hero: from the Mediterranean, low over the night sea
-    posk.push(mobile ? new THREE.Vector3(11.0, 9.2, 16.0) : new THREE.Vector3(6.8, 6.1, 10.4));
-    lookk.push(mobile ? new THREE.Vector3(0.3, 2.35, -0.1) : new THREE.Vector3(0.3, 2.85, -0.1));
-
-    const AZ = [14, 56, 98, 140, 182].map(d => d * Math.PI / 180);
-    const DIST = [8.4, 8.0, 7.8, 8.2, 8.6];
-    const HIGH = [5.6, 5.9, 5.3, 5.5, 6.0];
-
-    CITIES.forEach((c, i) => {
-      const p = cityPts[i];
-      const d = DIST[i] * (mobile ? 0.92 : 1);
-      const cp = new THREE.Vector3(
-        p.x + Math.sin(AZ[i]) * d,
-        p.y + HIGH[i] * (mobile ? 1.25 : 1),
-        p.z + Math.cos(AZ[i]) * d
-      );
-      const fwd = p.clone().sub(cp).normalize();
-      const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
-      const lk = p.clone();
-      if (mobile){
-        lk.x += (0.9 - lk.x) * 0.10;
-        lk.z += (0.2 - lk.z) * 0.10;
-        lk.y -= 0.85;
-      } else {
-        lk.addScaledVector(right, -1.45);
-        lk.y -= 0.10;
-      }
-      posk.push(cp); lookk.push(lk);
-    });
-
-    // 6 — outro: pull back over the whole route
-    posk.push(mobile ? new THREE.Vector3(1.6, 14.0, 12.6) : new THREE.Vector3(1.6, 13.2, 12.0));
-    lookk.push(mobile ? new THREE.Vector3(-1.5, -0.10, -0.10) : new THREE.Vector3(-1.9, -0.10, -0.10));
-
-    posCurve = new THREE.CatmullRomCurve3(posk, false, 'catmullrom', 0.4);
-    lookCurve = new THREE.CatmullRomCurve3(lookk, false, 'catmullrom', 0.4);
-  }
-  buildCam();
-
-  /* ---------- sizing ---------- */
-  let vw = 0, vh = 0;
-  function resize(){
-    vw = window.innerWidth; vh = window.innerHeight;
-    renderer.setSize(vw, vh, false);
-    camera.aspect = vw / vh;
-    camera.fov = vw <= 860 ? 58 : 42;
-    camera.updateProjectionMatrix();
-    const px = 3.3 * Math.min(window.devicePixelRatio || 1, 2) * (vh / 900);
-    landMat.uniforms.uPx.value = px;
-    buildCam();
-  }
-  window.addEventListener('resize', () => { resize(); });
-  resize();
-
-  /* ---------- progress ---------- */
-  const chapters = Array.from(document.querySelectorAll('.chap'));
-  let tops = [];
-  function measure(){
-    const maxY = document.documentElement.scrollHeight - window.innerHeight;
-    tops = chapters.map(c => Math.max(0, Math.min(maxY, c.offsetTop + c.offsetHeight * 0.5 - window.innerHeight * 0.5)));
-    for (let i = 1; i < tops.length; i++) if (tops[i] <= tops[i - 1]) tops[i] = tops[i - 1] + 1;
-  }
-  function progress(){
-    const y = window.scrollY || window.pageYOffset;
-    if (y <= tops[0]) return 0;
-    for (let i = 0; i < tops.length - 1; i++){
-      if (y < tops[i + 1]) return i + (y - tops[i]) / (tops[i + 1] - tops[i]);
-    }
-    return tops.length - 1;
-  }
-  measure();
-  window.addEventListener('load', measure);
-  setTimeout(measure, 700);
-  window.addEventListener('scroll', () => {}, {passive:true});
-
-  /* ---------- loop ---------- */
-  const clock = new THREE.Clock();
-  let pSmooth = progress();
-  let reveal = 0;
-  let hidden = false, raf = 0;
-  const posV = new THREE.Vector3(), lookV = new THREE.Vector3(), focus = new THREE.Vector3();
-
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); hidden = true; cancelAnimationFrame(raf); fail3d(); }, false);
-
-  function frame(){
-    raf = requestAnimationFrame(frame);
-    if (hidden) return;
-    const dt = Math.min(clock.getDelta(), 0.05);
-    const t = clock.elapsedTime;
-
-    const y = window.scrollY || window.pageYOffset;
-    const last = chapters[chapters.length - 1];
-    if (last && y > last.offsetTop + last.offsetHeight - window.innerHeight * 0.35) return; // 2D covers the canvas
-
-    if (reveal < 1){
-      reveal = reduce ? 1 : Math.min(1, reveal + dt / 3.0);
-      landMat.uniforms.uReveal.value = reveal * reveal * (3 - 2 * reveal);
-    }
-
-    const target = progress();
-    if (reduce){
-      pSmooth = 6;               // fixed wide shot, no camera travel
-    } else {
-      pSmooth = lerp(pSmooth, target, 1 - Math.exp(-dt * 4.2));
-      if (Math.abs(target - pSmooth) < 0.0008) pSmooth = target;
-    }
-    const p = clamp(pSmooth, 0, 6);
-
-    // camera
-    const u = clamp(p / 6, 0, 1);
-    posCurve.getPoint(u, posV);
-    lookCurve.getPoint(u, lookV);
-    if (!reduce){
-      const sw = 0.008 * Math.min(1, Math.abs(target - pSmooth) * 6 + 0.25);
-      posV.x += Math.sin(t * 0.27) * sw * 4;
-      posV.y += Math.cos(t * 0.22) * sw * 4;
-    }
-    camera.position.copy(posV);
-    camera.lookAt(lookV);
-    camera.updateMatrixWorld();
-
-    // route draw + traveller
-    const rp = clamp((p - 0.86) / 3.9, 0, 1);
-    routeMat.uniforms.uP.value = rp;
-    if (rp > 0.002 && rp < 0.998 && reveal > 0.6){
-      const pt = routeCurve.getPointAt(rp);
-      traveller.position.copy(pt);
-      traveller.material.opacity = 0.9;
-      traveller.scale.setScalar(0.085 + Math.sin(t * 5.2) * 0.008);
-    } else {
-      traveller.material.opacity = 0;
-    }
-
-    // markers + focus glow
-    const fi = clamp(Math.round(p) - 1, 0, 4);
-    const far = p < 0.55 || p > 5.6;
-    const next = far ? new THREE.Vector3(0, 0, 40) : cityPts[fi];
-    focus.lerp(new THREE.Vector3(next.x, 0, next.z), 0.12);
-    landMat.uniforms.uFocus.value.copy(focus);
-    if (reveal > 0.5){
-      markers.forEach((mk, i) => {
-        const dist = Math.abs(p - (i + 1));
-        const near = clamp(1 - dist * 1.15, 0, 1);
-        const on = smooth(near);
-        mk.ring.material.opacity = 0.16 + on * 0.62;
-        mk.ring.scale.setScalar(1 + on * 0.55);
-        const k = ((t * 0.55 + i * 0.17) % 1);
-        mk.pulse.scale.setScalar(1 + k * (2.2 + on * 2.4));
-        mk.pulse.material.opacity = (1 - k) * (0.10 + on * 0.55) * (reduce ? 0 : 1);
-        mk.beam.scale.set(1, 0.20 + on * 1.35, 1);
-        mk.beam.material.uniforms.uO.value = 0.05 + on * 0.95;
-        halos[i].material.opacity = on * 0.62;
-        halos[i].scale.setScalar(0.42 + on * 0.30);
-      });
-    }
-
-    renderer.render(scene, camera);
-  }
-  function smooth(x){ return x * x * (3 - 2 * x); }
-
-  if (reduce){
-    // one static render; no RAF loop
-    reveal = 1; landMat.uniforms.uReveal.value = 1;
-    pSmooth = 6;
-    posCurve.getPoint(1, posV); lookCurve.getPoint(1, lookV);
-    camera.position.copy(posV); camera.lookAt(lookV);
-    routeMat.uniforms.uP.value = 1;
-    markers.forEach(mk => { mk.ring.material.opacity = 0.8; mk.beam.scale.set(1, 0.9, 1); mk.beam.material.uniforms.uO.value = 0.9; mk.pulse.material.opacity = 0; });
-    landMat.uniforms.uFocus.value.set(cityPts[2].x, 0, cityPts[2].z);
-    renderer.render(scene, camera);
-    window.addEventListener('resize', () => {
-      resize(); camera.position.copy(posV); camera.lookAt(lookV); renderer.render(scene, camera);
-    });
-  } else {
-    requestAnimationFrame(frame);
-  }
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden){ cancelAnimationFrame(raf); }
-    else { clock.getDelta(); if (!reduce) requestAnimationFrame(frame); }
-  });
+function tabs(){
+ var box=$("ctabs");box.innerHTML="";
+ COURSES.forEach(function(C,i){
+  var b=h("button","chip",esc(C.name)+"<small>"+esc(C.sub)+"</small>");b.type="button";b.setAttribute("aria-pressed",i===cur);
+  b.onclick=function(){cur=i;tabs();drawTL();drawB()};box.appendChild(b);
+ });
 }
+function toMin(v){var a=(v||"").split(":");if(a.length<2)return NaN;return(+a[0])*60+(+a[1])}
+function calc(){
+ var s=toMin($("tStart").value),e=toMin($("tEnd").value);
+ var avail=e-s-30;
+ var t=$("availTxt"),f=$("fit");f.innerHTML="";
+ if(isNaN(avail)||avail<=0){t.textContent="시각을 다시 확인하세요";return}
+ t.textContent="쓸 수 있는 시간 약 "+avail+"분";
+ COURSES.forEach(function(C){
+  var ok=avail>=C.min;
+  var sp=h("span",ok?"ok":"no",esc(C.name.split(" ")[1]+"코스 "+C.min+"분 ")+(ok?"가능":"부족"));
+  f.appendChild(sp);
+ });
+}
+$("tStart").addEventListener("input",calc);$("tEnd").addEventListener("input",calc);
+
+/* ---------- 시작 ---------- */
+setDay(0);tabs();drawTL();drawB();calc();
+document.querySelectorAll('a[href="#shop"]').forEach(function(a){a.addEventListener("click",function(){$("shopd").open=true})});
+})();
 </script>
 </body>
 </html>
