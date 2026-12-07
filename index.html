@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2726%27 fill=%27%23f3f5f4%27 stroke=%27%23a8233a%27 stroke-width=%273%27/%3E%3Cpath d=%27M12 34c8-8 32-8 40 0%27 fill=%27none%27 stroke=%27%23a8233a%27 stroke-width=%273%27/%3E%3C/svg%3E">
 <title>스페인 일주 9일</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,8 +19,150 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 var(--fon
 h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}a{color:var(--accent)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+/* ==========================================================================
+   v6: 3D 인트로 (지구본 대권 + 스페인 도시 경로)
+   ========================================================================== */
+:root{--pad:clamp(20px,5vw,72px)}
+#scene{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;pointer-events:none;
+  opacity:1;transition:opacity .5s ease}
+#scene.off{opacity:0}
+.no-webgl #scene{display:none!important}
+
+/* 무대: 화면에 고정된 한 장, 스크롤이 장면을 넘긴다 */
+#stagewrap{position:relative;z-index:2;height:900vh;padding:0;margin:0}
+#stagewrap .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.no-webgl #stagewrap{height:auto}
+.no-webgl #stagewrap .pin{position:relative;height:auto;padding:80px 0 20px}
+.no-webgl .shint{display:none}
+.no-webgl .jhead,.no-webgl .hcopy{position:relative;left:auto;top:auto;transform:none;opacity:1!important;visibility:visible!important;width:auto}
+
+/* 3D 점에 붙는 라벨 */
+.labels{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.gl{position:absolute;left:0;top:0;opacity:0;transition:opacity .45s ease;will-change:transform}
+.gl.on{opacity:1}
+.gl.pill{font-size:12.5px;font-weight:700;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line);border-radius:999px;padding:5px 12px;white-space:nowrap;
+  box-shadow:0 8px 22px -14px rgba(12,30,36,.55);font-variant-numeric:tabular-nums}
+.gl.pill b{color:var(--accent);font-weight:700;margin-left:6px}
+.gl.tag{font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;letter-spacing:-.01em;
+  text-shadow:0 1px 0 var(--bg),0 0 7px var(--bg),0 0 3px var(--bg)}
+.gl.tag.act{color:var(--accent)}
+
+/* 히어로 카피 */
+.hcopy{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:5;
+  width:min(46vw,540px);padding-left:var(--pad);pointer-events:none}
+.hcopy .eyebrow{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--accent);margin:0 0 16px}
+.hcopy h1{font-size:clamp(29px,3.9vw,52px);line-height:1.14;font-weight:900;letter-spacing:-.035em;margin:0;text-wrap:balance}
+.hcopy .lead{margin:18px 0 0;font-size:clamp(14px,1.05vw,16.5px);line-height:1.7;color:var(--muted);max-width:40ch;word-break:keep-all}
+.hfacts{margin:28px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;max-width:400px}
+.hfacts>div{border-top:1px solid var(--line);padding-top:8px}
+.hfacts dt{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
+.hfacts dd{margin:3px 0 0;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* 여정 헤딩 */
+.jhead{position:absolute;left:0;top:0;z-index:5;padding:calc(var(--pad) + 2px) 0 0 var(--pad);
+  opacity:0;pointer-events:none}
+.jhead .eyebrow{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--accent);margin:0}
+.jhead h2{margin:10px 0 0;font-size:clamp(20px,2.3vw,29px);font-weight:900;line-height:1.24;letter-spacing:-.03em}
+
+/* 일차 카드 */
+.jcard{position:absolute;left:var(--pad);bottom:calc(env(safe-area-inset-bottom) + 46px);z-index:5;width:300px;padding:14px 16px 15px;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 20px 44px -26px rgba(10,28,34,.6);
+  opacity:0;pointer-events:none;will-change:transform,opacity;transition:opacity .4s ease}
+.jcard.show{opacity:1}
+.jcard .jtop{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.jcard .jday{font-size:11.5px;font-weight:700;color:#fff;background:var(--accent);border-radius:6px;padding:2px 8px}
+.jcard .jdate{font-size:12px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.jcard h3{font-size:19px;font-weight:900;line-height:1.3;letter-spacing:-.02em}
+.jcard .jtitle{margin:6px 0 0;font-size:13.5px;font-weight:700;color:var(--fir)}
+.jcard .jp{margin:6px 0 0;font-size:13.5px;line-height:1.62;color:var(--muted);word-break:keep-all}
+
+/* 스크롤 안내 */
+.shint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 26px);transform:translateX(-50%);
+  z-index:5;margin:0;font-size:12.5px;font-weight:700;color:var(--muted);pointer-events:none;white-space:nowrap;
+  letter-spacing:.02em}
+.shint::after{content:"";display:block;width:1px;height:26px;margin:10px auto 0;
+  background:linear-gradient(var(--line),transparent)}
+
+/* 원본 섹션: 고정 내비에 제목이 가리지 않도록 */
+#site section[id]{scroll-margin-top:58px}
+
+/* 본문(원본 사이트) */
+.site{position:relative;z-index:4;background:var(--bg)}
+
+/* 무WebGL 폴백: 일차 목록 */
+.jfallback{display:none}
+.no-webgl .jfallback{display:block;max-width:900px;margin:30px 0 0;padding:0 var(--pad)}
+.jfallback li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.jfallback b{flex:0 0 68px;color:var(--accent)}
+
+@media (max-width:760px){
+  #stagewrap{height:820vh}
+  .hcopy{top:auto;bottom:auto;padding:0 var(--pad);width:auto;left:0;right:0;
+    top:calc(var(--pad) + 6px);transform:none}
+  .hcopy h1{font-size:clamp(27px,8vw,38px)}
+  .hcopy .lead{font-size:14px;margin-top:12px;max-width:none}
+  .hfacts{margin-top:18px;grid-template-columns:1fr 1fr;gap:8px 14px}
+  .hfacts dd{font-size:12.5px}
+  .hfacts dt{font-size:10px}
+  .gl.tag{display:none}
+  .jhead{padding-top:calc(var(--pad) + 2px)}
+  .jhead h2{font-size:19px}
+  .jcard{left:var(--pad);right:var(--pad);top:auto;bottom:calc(env(safe-area-inset-bottom) + 16px);
+    width:auto}
+  .jcard h3{font-size:17px}
+  .shint{font-size:11.5px;bottom:calc(env(safe-area-inset-bottom) + 16px)}
+}
+
+</style>
 </head>
 <body>
+<div id="stagewrap" role="region" aria-label="서울 출발부터 스페인 일주까지의 여정">
+ <div class="pin">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="labels" id="glabels" aria-hidden="true">
+   <span class="gl pill" id="lbA">서울 <b>12/16 11:30</b></span>
+   <span class="gl pill" id="lbB">바르셀로나 <b>12/16 18:25</b></span>
+  </div>
+  <div class="labels" id="jlabels" aria-hidden="true"></div>
+
+  <div class="hcopy" id="hcopy">
+   <p class="eyebrow">하나투어 · 하나팩 2.0 스탠다드 · 출발확정</p>
+   <h1>크리스마스 마켓,<br>겨울의 스페인</h1>
+   <p class="lead">12월 16일 11시 30분 인천을 떠나 13시간 55분 직항으로 바르셀로나에 닿습니다. 일곱 번의 밤 동안 열한 개의 지점을 지나 다시 인천으로 돌아옵니다.</p>
+   <dl class="hfacts">
+    <div><dt>출발</dt><dd>서울 12/16 11:30</dd></div>
+    <div><dt>도착</dt><dd>바르셀로나 12/16 18:25</dd></div>
+    <div><dt>비행</dt><dd>13시간 55분 · 직항</dd></div>
+    <div><dt>여정</dt><dd>7박 9일 · 11개 지점</dd></div>
+   </dl>
+  </div>
+
+  <div class="jhead" id="jhead">
+   <p class="eyebrow">여정 · 11개 지점</p>
+   <h2>열한 개의 지점,<br>아홉 개의 날</h2>
+  </div>
+  <div class="jcard" id="jcard" aria-live="polite"></div>
+  <p class="shint" id="shint">스크롤하면 빛이 경로를 따라갑니다</p>
+
+  <ol class="jfallback" id="jfallback">
+   <li><b>1일차 12/16</b><span>인천 → 바르셀로나 도착 · 호텔</span></li>
+   <li><b>2일차 12/17</b><span>성 가족 성당 · 구엘 공원</span></li>
+   <li><b>3일차 12/18</b><span>알함브라 · 헤네랄리페 · 알바이신</span></li>
+   <li><b>4일차 12/19</b><span>론다 누에보 다리 · 세비야 대성당 · 플라멩코</span></li>
+   <li><b>5일차 12/20</b><span>콘수에그라 · 톨레도 대성당 · 파라도르 티타임</span></li>
+   <li><b>6일차 12/21</b><span>프라도 · 왕궁 · 사라고사 필라르</span></li>
+   <li><b>7일차 12/22</b><span>몬세라트 수도원 · 케이블카</span></li>
+   <li><b>8일차 12/23</b><span>까사 밀라 · 크리스마스 마켓 · 자유시간</span></li>
+   <li><b>9일차 12/24</b><span>16:50 인천 도착</span></li>
+  </ol>
+ </div>
+</div>
+
+<div class="site" id="site">
+
 
 <style>
 .wrap{max-width:1080px;margin:0 auto;padding:0 18px}
@@ -608,6 +751,548 @@ $("tStart").addEventListener("input",calc);$("tEnd").addEventListener("input",ca
 setDay(0);tabs();drawTL();drawB();calc();
 document.querySelectorAll('a[href="#shop"]').forEach(function(a){a.addEventListener("click",function(){$("shopd").open=true})});
 })();
+</script>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script>setTimeout(function(){var r=document.documentElement;if(!r.dataset.scene){r.classList.add('no-webgl');}},6000);</script>
+<script type="module">
+/* ===== v6 3D: 대권 아크 + 스페인 도시 경로 ===== */
+import * as THREE from 'three';
+
+const cv = document.getElementById('scene');
+const root = document.documentElement;
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v,a,b) => v<a?a:v>b?b:v;
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+
+let rnd = null;
+try { rnd = new THREE.WebGLRenderer({ canvas:cv, antialias:false, alpha:true, powerPreference:'low-power' }); } catch(e){ rnd = null; }
+let alive = false;
+try { alive = !!(rnd && rnd.getContext && rnd.getContext()); } catch(e){ alive = false; }
+if (!alive) root.classList.add('no-webgl');
+else { try { boot(); } catch(e){ console.error('[scene]', e); root.classList.add('no-webgl'); } }
+
+/* 위경도 -> 구면 좌표 (r=1) */
+function ll(lat, lon, r){
+  const phi = (90-lat)*Math.PI/180, th = (lon+180)*Math.PI/180;
+  return new THREE.Vector3(-r*Math.sin(phi)*Math.cos(th), r*Math.cos(phi), r*Math.sin(phi)*Math.sin(th));
+}
+
+function boot(){
+  root.dataset.scene = 'on';
+  /* 모바일은 점·선을 줄여 그린다 */
+  const MOB = innerWidth <= 760;
+  root.classList.remove('no-webgl');
+
+  const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  rnd.setPixelRatio(DPR);
+  rnd.setClearColor(0x000000, 0);
+  if ('outputColorSpace' in rnd) rnd.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 60);
+  camera.position.set(0, 0, 5.4);
+  const CAMZ = 5.4;
+
+  /* ---------- 팔레트 (CSS 변수에서 읽어 라이트/다크 모두 대응) ---------- */
+  const cssv = n => getComputedStyle(root).getPropertyValue(n).trim();
+  const P = {};
+  (function palette(){
+    const bg  = new THREE.Color(cssv('--bg')  || '#f3f5f4');
+    const ink = new THREE.Color(cssv('--ink') || '#16242b');
+    const acc = new THREE.Color(cssv('--accent') || '#a8233a');
+    const lum = 0.2126*bg.r + 0.7152*bg.g + 0.0722*bg.b;
+    const dark = lum < 0.28;
+    P.dark = dark; P.bg = bg; P.ink = ink; P.acc = acc;
+    P.deep = bg.clone().lerp(ink, dark ? 0.012 : 0.065);
+        P.grid = dark ? ink.clone().lerp(bg, 0.58)      : ink.clone().lerp(bg, 0.46);
+    P.idle = dark ? ink.clone().lerp(bg, 0.34)      : ink.clone().lerp(bg, 0.34);
+  })();
+
+  /* ---------- 공용 글로우 텍스처 ---------- */
+  const glowTex = (function(){
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const rg = g.createRadialGradient(32,32,0,32,32,32);
+    rg.addColorStop(0,'rgba(255,255,255,1)');
+    rg.addColorStop(0.30,'rgba(255,255,255,0.62)');
+    rg.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle = rg; g.fillRect(0,0,64,64);
+    const t = new THREE.CanvasTexture(c);
+    if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+
+  /* ================= SCENE 1 : 지구본 ================= */
+  const SEO = ll(37.5665, 126.9780, 1);
+  const BCN = ll(41.3851, 2.1734, 1);
+
+  const GLOBE = new THREE.Group();          // 위치/스케일 담당
+  const tilt  = new THREE.Group();          // 대권 중점을 카메라 쪽으로 (롤 없음)
+  {
+    const mid   = SEO.clone().add(BCN).normalize();
+    const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0), mid).normalize();
+    const up    = new THREE.Vector3().crossVectors(mid, right).normalize();
+    /* makeBasis(right,up,mid) 의 역행렬(전치)을 써야 mid 방향이 +z(카메라 쪽)로 간다 */
+    tilt.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, mid).transpose());
+  }
+  GLOBE.add(tilt);
+
+  /* 구체: 화면 원판 + 부드러운 가장자리 (폴리곤 없음) */
+  const ballTex = (function(){
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const rg = g.createRadialGradient(64,64,0,64,64,64);
+    rg.addColorStop(0,'rgba(255,255,255,0.97)');
+    rg.addColorStop(0.94,'rgba(255,255,255,0.93)');
+    rg.addColorStop(0.985,'rgba(255,255,255,0.55)');
+    rg.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle = rg; g.fillRect(0,0,128,128);
+    const t = new THREE.CanvasTexture(c);
+    if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const ball = new THREE.Sprite(new THREE.SpriteMaterial({
+    map:ballTex, color:P.deep, transparent:true, depthWrite:false, depthTest:false, opacity:1
+  }));
+  ball.scale.set(2.09, 2.09, 1);
+  ball.position.set(0, 0, 0);
+  ball.renderOrder = -2;
+  GLOBE.add(ball);
+
+  /* 격자 (경선 30°, 위선 30°) */
+  const gridV = [];
+  const seg = (a,b) => { gridV.push(a.x,a.y,a.z, b.x,b.y,b.z); };
+  for (let L=-180; L<180; L+=30){
+    for (let i=0;i<(MOB?12:15);i++) seg(ll(-90+180*i/(MOB?12:15), L, 1.002), ll(-90+180*(i+1)/(MOB?12:15), L, 1.002));
+  }
+  for (let A=-60; A<=60; A+=30){
+    for (let i=0;i<(MOB?18:24);i++) seg(ll(A, -180+360*i/(MOB?18:24), 1.002), ll(A, -180+360*(i+1)/(MOB?18:24), 1.002));
+  }
+  const gridGeo = new THREE.BufferGeometry();
+  gridGeo.setAttribute('position', new THREE.Float32BufferAttribute(gridV, 3));
+  const gridMat = new THREE.ShaderMaterial({
+    transparent:true, depthWrite:false,
+    uniforms:{ uColor:{value:P.grid}, uOp:{value:0.75} },
+    vertexShader: `
+      varying float vD;
+      void main(){
+        vec4 wp = modelMatrix * vec4(position,1.0);
+        vec3 n = normalize(mat3(modelMatrix) * normalize(position));
+        vD = dot(n, normalize(cameraPosition - wp.xyz));
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: `
+      uniform vec3 uColor; uniform float uOp; varying float vD;
+      void main(){
+        if (vD < 0.02) discard;
+        float a = smoothstep(0.03, 0.30, vD);
+        gl_FragColor = vec4(uColor, uOp * a);
+        #include <colorspace_fragment>
+      }`
+  });
+  tilt.add(new THREE.LineSegments(gridGeo, gridMat));
+
+  /* 대권 아크 */
+  const ARC_N = MOB ? 36 : 52;
+  const arcPts = [];
+  {
+    const A = SEO.clone().normalize(), B = BCN.clone().normalize();
+    const om = Math.acos(clamp(A.dot(B), -1, 1)), so = Math.sin(om);
+    for (let i=0;i<=ARC_N;i++){
+      const t = i/ARC_N;
+      const p = A.clone().multiplyScalar(Math.sin((1-t)*om)/so).add(B.clone().multiplyScalar(Math.sin(t*om)/so));
+      /* 구 표면에서 살짝 떠오르고, 화면 위쪽(북쪽)으로 활처럼 휜다 */
+      p.multiplyScalar(1.004 + Math.sin(Math.PI*t)*0.05);
+      p.y += Math.sin(Math.PI*t)*0.14;
+      arcPts.push(p);
+    }
+  }
+  /* 흐린 전체 아크 — 스크롤 0에서도 전체가 보인다 (가느다란 리본) */
+  const ghostMat = new THREE.MeshBasicMaterial({ color:P.acc, side:THREE.DoubleSide, transparent:true, opacity:0.26, depthWrite:false });
+
+  /* 밝은 주행 아크 — 리본(두께) */
+  function ribbon(pts, w, perpendicular){
+    const pos = [], idx = [];
+    for (let i=0;i<pts.length;i++){
+      const p = pts[i];
+      const a0 = pts[Math.max(0,i-1)], a1 = pts[Math.min(pts.length-1,i+1)];
+      const tan = new THREE.Vector3().subVectors(a1,a0).normalize();
+      const side = perpendicular(tan, p);
+      const A = p.clone().addScaledVector(side, w), B = p.clone().addScaledVector(side, -w);
+      pos.push(A.x,A.y,A.z, B.x,B.y,B.z);
+      if (i < pts.length-1){ const k = i*2; idx.push(k,k+1,k+2, k+1,k+3,k+2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
+    g.setIndex(idx);
+    return g;
+  }
+  const sphereSide = (tan, p) => new THREE.Vector3().crossVectors(tan, p.clone().normalize()).normalize();
+  const ghostGeo = ribbon(arcPts, 0.0021, sphereSide);
+  const ghost = new THREE.Mesh(ghostGeo, ghostMat);
+  tilt.add(ghost);
+  const arcRibGeo = ribbon(arcPts, 0.0045, sphereSide);
+  const arcMat = new THREE.MeshBasicMaterial({ color:P.acc, side:THREE.DoubleSide, transparent:true, opacity:1, depthWrite:false });
+  const arcRib = new THREE.Mesh(arcRibGeo, arcMat);
+  arcRibGeo.setDrawRange(0, 0);
+  tilt.add(arcRib);
+
+  /* 도시 점 + 비행 빛점 */
+  function dot(color, px){
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:color, transparent:true, depthWrite:false, opacity:1 }));
+    sp.userData.px = px;
+    return sp;
+  }
+  const seoulDot = dot(P.acc, 11);
+  seoulDot.position.copy(SEO).multiplyScalar(1.006);
+  const bcnDot = dot(P.acc, 11);
+  bcnDot.position.copy(BCN).multiplyScalar(1.006);
+  const flyDot = dot(P.acc, 22);
+  tilt.add(seoulDot, bcnDot, flyDot);
+
+  /* ================= SCENE 2 : 스페인 ================= */
+  const OUTLINE = [[3.307,42.289],[3.166,42.256],[3.248,41.944],[3.005,41.767],[2.083,41.287],[1.033,41.062],[0.715,40.823],[0.891,40.722],[0.596,40.615],[-0.327,39.52],[-0.205,39.063],[0.202,38.759],[-0.521,38.317],[-0.815,37.77],[-0.722,37.631],[-1.328,37.561],[-1.641,37.387],[-2.188,36.745],[-2.453,36.831],[-2.788,36.715],[-4.367,36.718],[-4.674,36.506],[-5.171,36.424],[-5.361,36.135],[-5.625,36.026],[-6.041,36.188],[-6.269,36.597],[-6.384,36.637],[-6.412,36.729],[-6.217,36.914],[-6.396,36.832],[-6.885,37.194],[-6.864,37.279],[-7.406,37.179],[-7.504,37.585],[-6.958,38.188],[-7.106,38.181],[-7.343,38.457],[-7.282,38.715],[-6.998,39.056],[-7.172,39.135],[-7.536,39.662],[-7.118,39.682],[-6.975,39.798],[-6.896,40.022],[-7.033,40.168],[-6.81,40.343],[-6.916,41.038],[-6.222,41.56],[-6.542,41.673],[-6.618,41.942],[-7.147,41.981],[-7.404,41.834],[-7.921,41.884],[-8.152,41.812],[-8.225,41.896],[-8.13,42.018],[-8.266,42.137],[-8.852,41.927],[-8.887,42.105],[-8.691,42.274],[-8.816,42.285],[-8.73,42.412],[-8.812,42.64],[-9.033,42.594],[-8.927,42.799],[-9.235,42.977],[-9.178,43.174],[-8.874,43.334],[-8.249,43.439],[-8.257,43.58],[-7.698,43.765],[-7.061,43.554],[-5.847,43.645],[-4.523,43.416],[-3.605,43.519],[-3.046,43.372],[-2.875,43.454],[-2.337,43.328],[-1.794,43.407],[-1.411,43.24],[-1.429,43.037],[-1.3,43.101],[-0.763,42.94],[-0.586,42.799],[-0.299,42.825],[-0.041,42.689],[0.632,42.69],[0.697,42.845],[1.349,42.691],[1.449,42.437],[1.706,42.503],[1.987,42.358],[2.2,42.421],[2.652,42.34],[2.891,42.456],[3.211,42.431]];
+
+  const CX = -2.964, CY = 39.90, KX = 0.856, KY = 1.1057;
+  const mapXY = (lon, lat) => [ (lon-CX)*KX, (lat-CY)*KY ];
+
+  const MAP = new THREE.Group();
+  const spain = new THREE.Group();
+  spain.rotation.x = -0.18;
+  MAP.add(spain);
+
+  const outPts = OUTLINE.map(([lo,la]) => { const [x,y] = mapXY(lo,la); return new THREE.Vector3(x,y,0); });
+  outPts.push(outPts[0].clone());
+  const outGeo = new THREE.BufferGeometry().setFromPoints(outPts);
+  const outMat = new THREE.LineBasicMaterial({ color:P.idle, transparent:true, opacity:0.9, depthWrite:false });
+  spain.add(new THREE.Line(outGeo, outMat));
+
+  /* 경로 11개 지점 (마지막은 바르셀로나 복귀) */
+  const STOPS = [
+    { ko:'바르셀로나', lon:2.1734,  lat:41.3851, dx: 18, dy:  10, a:'start' },
+    { ko:'발렌시아',   lon:-0.3763, lat:39.4699, dx: 13, dy:  16, a:'start' },
+    { ko:'그라나다',   lon:-3.5986, lat:37.1773, dx: 13, dy:  14, a:'start' },
+    { ko:'론다',       lon:-5.1616, lat:36.7423, dx:-12, dy:  16, a:'end'   },
+    { ko:'세비야',     lon:-5.9845, lat:37.3891, dx:-12, dy:   4, a:'end'   },
+    { ko:'콘수에그라', lon:-3.6067, lat:39.4625, dx: 14, dy:   6, a:'start' },
+    { ko:'톨레도',     lon:-4.0244, lat:39.8628, dx:-12, dy:   8, a:'end'   },
+    { ko:'마드리드',   lon:-3.7038, lat:40.4168, dx: 15, dy:  -4, a:'start' },
+    { ko:'사라고사',   lon:-0.8810, lat:41.6488, dx: 13, dy: -10, a:'start' },
+    { ko:'몬세라트',   lon: 1.8375, lat:41.5933, dx:  2, dy: -16, a:'start' },
+    { ko:'바르셀로나', lon:2.1734,  lat:41.3851, dx:  0, dy:   0, a:'start' }
+  ];
+  const stopXY = STOPS.map(s => mapXY(s.lon, s.lat));
+
+  /* 경로: 구간별 2차 베지어, 카메라 쪽으로 살짝 띄움 */
+  const SEG = MOB ? 10 : 14;
+  const routePts = [];
+  for (let i=0;i<stopXY.length-1;i++){
+    const a = stopXY[i], b = stopXY[i+1];
+    const dx = b[0]-a[0], dy = b[1]-a[1], len = Math.hypot(dx,dy) || 1;
+    /* 구간마다 살짝 휘되, 휘는 방향은 늘 반도 내륙 쪽으로 */
+    const cxm = (a[0]+b[0])/2, cym = (a[1]+b[1])/2;
+    let nx = -dy/len, ny = dx/len;
+    if (nx*cxm + ny*cym > 0){ nx = -nx; ny = -ny; }
+    const bow = len * 0.085;
+    const mx = cxm + nx*bow, my = cym + ny*bow;
+    const lift = 0.06 + len * 0.07;
+    for (let s=0;s<SEG;s++){
+      const t = s/SEG, u = 1-t;
+      routePts.push(new THREE.Vector3(
+        u*u*a[0] + 2*u*t*mx + t*t*b[0],
+        u*u*a[1] + 2*u*t*my + t*t*b[1],
+        Math.sin(Math.PI*t) * lift
+      ));
+    }
+  }
+  const lastXY = stopXY[stopXY.length-1];
+  routePts.push(new THREE.Vector3(lastXY[0], lastXY[1], 0));
+
+  const routeGhostMat = new THREE.LineBasicMaterial({ color:P.acc, transparent:true, opacity:0.24, depthWrite:false });
+  spain.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(routePts), routeGhostMat));
+
+  const planarSide = (tan) => new THREE.Vector3(-tan.y, tan.x, 0).normalize();
+  const routeRibGeo = ribbon(routePts, 0.028, planarSide);
+  const routeMat = new THREE.MeshBasicMaterial({ color:P.acc, side:THREE.DoubleSide, transparent:true, opacity:1, depthWrite:false });
+  const routeRib = new THREE.Mesh(routeRibGeo, routeMat);
+  routeRibGeo.setDrawRange(0, 0);
+  spain.add(routeRib);
+
+  /* 지점 점 */
+  const nodeGeo = new THREE.BufferGeometry();
+  {
+    const pos = [], idx = [];
+    stopXY.forEach(([x,y], i) => { pos.push(x, y, 0.006); idx.push(i); });
+    nodeGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
+    nodeGeo.setAttribute('aIdx', new THREE.Float32BufferAttribute(idx,1));
+  }
+  const nodeU = { uPx:{value:6*DPR}, uActive:{value:-2}, uFade:{value:1}, uIdle:{value:P.idle}, uHot:{value:P.acc} };
+  const nodeMat = new THREE.ShaderMaterial({
+    transparent:true, depthWrite:false, uniforms:nodeU,
+    vertexShader: `
+      attribute float aIdx; uniform float uPx, uActive;
+      varying float vOn;
+      void main(){
+        vOn = 1.0 - clamp(abs(aIdx - uActive) * 2.2, 0.0, 1.0);
+        vec4 mv = modelViewMatrix * vec4(position,1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = uPx * (1.0 + vOn * 1.15);
+      }`,
+    fragmentShader: `
+      uniform float uFade; uniform vec3 uIdle, uHot;
+      varying float vOn;
+      void main(){
+        vec2 q = gl_PointCoord - 0.5;
+        float d = length(q);
+        if (d > 0.5) discard;
+        float a = smoothstep(0.5, 0.26, d);
+        gl_FragColor = vec4(mix(uIdle, uHot, vOn), a * (0.85 + vOn * 0.15) * uFade);
+        #include <colorspace_fragment>
+      }`
+  });
+  spain.add(new THREE.Points(nodeGeo, nodeMat));
+
+  /* 활성 지점 링 */
+  const ringGeo = (function(){
+    const p = [];
+    for (let i=0;i<=32;i++){ const a = i/32*Math.PI*2; p.push(new THREE.Vector3(Math.cos(a), Math.sin(a), 0.004)); }
+    return new THREE.BufferGeometry().setFromPoints(p);
+  })();
+  const ringMat = new THREE.LineBasicMaterial({ color:P.acc, transparent:true, opacity:0, depthWrite:false });
+  const ring = new THREE.Line(ringGeo, ringMat);
+  spain.add(ring);
+
+  const walkDot = dot(P.acc, 26);
+  spain.add(walkDot);
+
+  /* ---------- 씬 조립 ---------- */
+  scene.add(GLOBE, MAP);
+
+  /* ---------- 레이아웃 ---------- */
+  let W = innerWidth, H = innerHeight, mobile = false, hv = 2.07, pv = 217, glPx = 1, mpPx = 1, mapS = 0.3;
+  function layout(){
+    const pr = pin.getBoundingClientRect();
+    W = Math.round(pr.width) || innerWidth;
+    H = Math.round(pr.height) || innerHeight;
+    mobile = innerWidth <= 760;
+    camera.aspect = W/H;
+    camera.fov = mobile ? 56 : 42;
+    camera.updateProjectionMatrix();
+    rnd.setSize(W, H, false);
+    hv = Math.tan(camera.fov*Math.PI/360) * CAMZ;
+    pv = (H/2)/hv;
+
+    if (mobile){
+      GLOBE.scale.setScalar((0.17*H)/pv);
+      GLOBE.position.set(0, hv*(1-2*0.70), 0);
+      mapS = Math.min(0.97*W/(10.73*pv), 0.53*H/(8.56*pv));
+      MAP.scale.setScalar(mapS);
+      MAP.position.set(0, hv*(1-2*0.475), 0);
+    } else {
+      const halfW = hv*camera.aspect;
+      GLOBE.scale.setScalar((0.30*H)/pv);
+      GLOBE.position.set(0.26*halfW, hv*0.04, 0);
+      mapS = Math.min(0.58*W/(10.73*pv), 0.64*H/(8.56*pv));
+      MAP.scale.setScalar(mapS);
+      MAP.position.set(0.045*halfW, hv*(1-2*0.495), 0);
+    }
+    glPx = 1/(pv*GLOBE.scale.x);
+    mpPx = 1/(pv*mapS);
+    flyDot.scale.setScalar(20*glPx);
+    seoulDot.scale.setScalar(10*glPx);
+    bcnDot.scale.setScalar(10*glPx);
+    walkDot.scale.setScalar(24*mpPx);
+    nodeU.uPx.value = (mobile?5.5:6.5) * DPR;
+    ring.scale.setScalar(15*mpPx);
+    camera.updateMatrixWorld();
+    camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+  }
+
+  /* ---------- DOM ---------- */
+  const wrap   = document.getElementById('stagewrap');
+  const pin    = wrap.querySelector('.pin');
+  const hcopy  = document.getElementById('hcopy');
+  const jhead  = document.getElementById('jhead');
+  const jcard  = document.getElementById('jcard');
+  const shint  = document.getElementById('shint');
+  const lbA    = document.getElementById('lbA');
+  const lbB    = document.getElementById('lbB');
+  const jlab   = document.getElementById('jlabels');
+
+  const DAYS = [
+    { d:1, date:'12/16 (수)', city:'바르셀로나',  title:'인천에서 바르셀로나로', p:'11:30 인천 출발(TW0407) · 18:25 바르셀로나 도착 · 호텔 이동' },
+    { d:2, date:'12/17 (목)', city:'발렌시아',    title:'성 가족 성당 · 구엘 공원', p:'바르셀로나에서 가우디를 보고 발렌시아로 이동해 숙박' },
+    { d:3, date:'12/18 (금)', city:'그라나다',    title:'알함브라 궁전', p:'헤네랄리페 · 카를로스 5세 궁전 · 알카사바 · 알바이신 조망' },
+    { d:4, date:'12/19 (토)', city:'론다 · 세비야', title:'누에보 다리와 플라멩코', p:'론다 누에보 다리 · 세비야 대성당 · 히랄다 탑 · 플라멩코 공연' },
+    { d:5, date:'12/20 (일)', city:'콘수에그라 · 톨레도', title:'풍차 언덕과 중세 도시', p:'콘수에그라 · 톨레도 대성당 · 산토 토메 교회 · 파라도르 티타임' },
+    { d:6, date:'12/21 (월)', city:'마드리드 · 사라고사', title:'프라도와 왕궁', p:'프라도 미술관 · 마요르 광장 · 마드리드 왕궁 · 추로스 · 사라고사 필라르' },
+    { d:7, date:'12/22 (화)', city:'몬세라트',    title:'수도원과 케이블카', p:'몬세라트 수도원 · 케이블카(하나팩 2.0) · 바르셀로나로 이동' },
+    { d:8, date:'12/23 (수)', city:'바르셀로나',  title:'까사 밀라와 크리스마스 마켓', p:'까사 밀라 내부 · 까사 바뜨요 · 크리스마스 마켓 · 자유시간' },
+    { d:9, date:'12/24 (목)', city:'인천',        title:'귀국', p:'16:50 인천 도착(TW0408)' }
+  ];
+  const NODE_DAY = [0,1,2,3,3,4,4,5,5,6,7];
+
+  /* 도시 이름 라벨 (마지막 바르셀로나 복귀 지점은 생략) */
+  const labels = [];
+  STOPS.slice(0,10).forEach((s,i) => {
+    const el = document.createElement('span');
+    el.className = 'gl tag';
+    el.textContent = s.ko;
+    jlab.appendChild(el);
+    labels.push(el);
+  });
+
+  const v3 = new THREE.Vector3();
+  function place(el, world, on, dx, dy, anchor){
+    if (!on){ if (el.classList.contains('on')) el.classList.remove('on'); return; }
+    v3.copy(world).project(camera);
+    if (v3.z > 1){ el.classList.remove('on'); return; }
+    const x = (v3.x*0.5+0.5)*W, y = (-v3.y*0.5+0.5)*H;
+    const base = anchor === 'end' ? 'translate(-100%,-50%)' : anchor === 'start' ? 'translate(0,-50%)' : 'translate(-50%,-50%)';
+    el.style.transform = base + ' translate(' + (x+dx).toFixed(1) + 'px,' + (y+dy).toFixed(1) + 'px)';
+    el.classList.add('on');
+  }
+
+  let cardDay = -1, jFadeNow = 0;
+  function setCard(di){
+    if (di === cardDay) return;
+    cardDay = di;
+    const D = DAYS[di];
+    jcard.innerHTML =
+      '<div class="jtop"><span class="jday">' + D.d + '일차</span><span class="jdate">' + D.date + '</span></div>' +
+      '<h3>' + D.city + '</h3>' +
+      '<p class="jtitle">' + D.title + '</p>' +
+      '<p class="jp">' + D.p + '</p>';
+    if (jFadeNow > 0.3){
+      jcard.classList.remove('show');
+      void jcard.offsetWidth;
+      jcard.classList.add('show');
+    }
+  }
+
+
+  /* ---------- 스크롤 ---------- */
+  let p = 0, last = 0, onScreen = true;
+  function target(){
+    const r = wrap.getBoundingClientRect();
+    const pr = pin.getBoundingClientRect();
+    const span = Math.max(1, r.height - pr.height);
+    onScreen = pr.bottom > 0;
+    return clamp(-r.top/span, 0, 1);
+  }
+
+  /* ---------- 프레임 ---------- */
+  let t0 = performance.now();
+  function frame(now){
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - (last||now))/1000) || 0.016;
+    last = now;
+    const pt = target();
+    if (REDUCED) p = pt;
+    else { p += (pt - p) * (1 - Math.exp(-dt*7)); if (Math.abs(pt-p) < 0.0004) p = pt; }
+
+    const arcT   = clamp(p/0.165, 0, 1);
+    const gFade  = 1 - smooth(0.19, 0.25, p);
+    const jFade  = smooth(0.215, 0.27, p);
+
+    const on = onScreen && (gFade > 0.01 || jFade > 0.01);
+
+    /* DOM 오버레이 */
+    hcopy.style.opacity = (1 - smooth(0.145, 0.196, p)).toFixed(3);
+    hcopy.style.visibility = p > 0.2 ? 'hidden' : 'visible';
+    shint.style.opacity = (1 - smooth(0.02, 0.07, p)).toFixed(3);
+    jhead.style.opacity = smooth(0.232, 0.275, p).toFixed(3);
+
+    if (!on){
+      if (!cv.classList.contains('off')) cv.classList.add('off');
+      return;
+    }
+    if (cv.classList.contains('off')) cv.classList.remove('off');
+
+    const t = (now - t0)/1000;
+
+    /* --- 지구본 --- */
+    GLOBE.visible = gFade > 0.01;
+    ball.material.opacity = gFade;
+    gridMat.uniforms.uOp.value = 0.75 * gFade;
+    ghostMat.opacity = 0.30 * gFade;
+    arcMat.opacity = gFade;
+    seoulDot.material.opacity = gFade;
+    bcnDot.material.opacity = gFade;
+
+    const ai = arcT * ARC_N, i0 = Math.min(ARC_N, Math.floor(ai)), af = ai - i0;
+    arcRibGeo.setDrawRange(0, Math.max(0, i0*6));
+    if (af > 0 && i0 < ARC_N) flyDot.position.copy(arcPts[i0]).lerp(arcPts[i0+1], af);
+    else flyDot.position.copy(arcPts[Math.min(ARC_N, i0)]);
+    flyDot.material.opacity = gFade * (arcT < 0.02 ? 0.75 : 1);
+
+    /* --- 스인 --- */
+    MAP.visible = jFade > 0.01;
+    outMat.opacity = 0.85 * jFade;
+    routeGhostMat.opacity = 0.24 * jFade;
+    routeMat.opacity = jFade;
+    nodeU.uFade.value = jFade;
+
+    const rt = clamp((p - 0.27)/0.66, 0, 1);
+    const total = routePts.length - 1;
+    const ri = rt * total, r0 = Math.min(total, Math.floor(ri)), rf = ri - r0;
+    routeRibGeo.setDrawRange(0, Math.max(0, r0*6));
+    walkDot.position.copy(routePts[r0]);
+    if (rf > 0 && r0 < total) walkDot.position.lerp(routePts[r0+1], rf);
+    walkDot.material.opacity = jFade * (rt > 0.001 ? 1 : 0);
+
+    const nodeI = clamp(Math.floor(ri/SEG), 0, STOPS.length-1);
+    nodeU.uActive.value = nodeI;
+    ring.position.set(stopXY[nodeI][0], stopXY[nodeI][1], 0.004);
+    ringMat.opacity = jFade * (0.55 + Math.sin(t*2.4)*0.12);
+    ring.rotation.z = t * 0.35;
+
+    scene.updateMatrixWorld(true);
+    camera.updateMatrixWorld();
+    camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+
+    const heroOn = gFade > 0.35;
+    place(lbA, v3.copy(SEO).multiplyScalar(1.006).applyMatrix4(tilt.matrixWorld), heroOn, 0, 34, 'center');
+    place(lbB, v3.copy(BCN).multiplyScalar(1.006).applyMatrix4(tilt.matrixWorld), heroOn, 0, 34, 'center');
+
+    jFadeNow = jFade;
+    if (jFade > 0.3){
+      if (!jcard.classList.contains('show') && cardDay >= 0) jcard.classList.add('show');
+    } else {
+      jcard.classList.remove('show');
+    }
+    const jOn = jFade > 0.35;
+    stopXY.slice(0,10).forEach((xy,i) => {
+      const w = v3.set(xy[0], xy[1], 0).applyMatrix4(spain.matrixWorld);
+      place(labels[i], w, jOn, STOPS[i].dx, STOPS[i].dy, STOPS[i].a);
+      labels[i].classList.toggle('act', i === nodeI);
+    });
+
+    const di = rt > 0.985 ? 8 : NODE_DAY[nodeI];
+    setCard(di);
+
+    rnd.render(scene, camera);
+  }
+
+  /* 진단용 */
+  const stats = { verts:0, sprites:0 };
+  (function count(){
+    let n = 0;
+    scene.traverse(o => {
+      if (o.geometry && o.geometry.attributes && o.geometry.attributes.position) n += o.geometry.attributes.position.count;
+    });
+    stats.verts = n;
+    window.__v6 = stats;
+  })();
+
+  layout();
+  window.addEventListener('resize', layout, { passive:true });
+  setCard(0);
+  requestAnimationFrame(frame);
+}
+
 </script>
 </body>
 </html>
