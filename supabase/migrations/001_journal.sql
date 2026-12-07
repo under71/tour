@@ -31,7 +31,18 @@ create table if not exists public.secrets_threads (
 
 create or replace function public.is_family() returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.family where email = auth.jwt() ->> 'email');
+  select exists (select 1 from public.family where lower(email) = lower(auth.jwt() ->> 'email')); -- 대소문자 무시
+$$;
+
+-- 사진 경로 '<글 id>/<n>.jpg'의 첫 폴더가 내 글이거나, 아직 저장 전인 새 글이면 true
+create or replace function public.owns_photo_folder(path text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select case
+    when exists (select 1 from public.entries where id::text = (storage.foldername(path))[1])
+      then exists (select 1 from public.entries where id::text = (storage.foldername(path))[1]
+                   and lower(author_email) = lower(auth.jwt() ->> 'email'))
+    else true
+  end;
 $$;
 
 alter table public.family          enable row level security;
@@ -39,7 +50,7 @@ alter table public.entries         enable row level security;
 alter table public.secrets_threads enable row level security; -- 정책 없음: service role만 접근
 
 drop policy if exists family_self on public.family;
-create policy family_self on public.family for select using (email = auth.jwt() ->> 'email');
+create policy family_self on public.family for select using (lower(email) = lower(auth.jwt() ->> 'email'));
 
 drop policy if exists entries_read on public.entries;
 create policy entries_read on public.entries for select using (true);
@@ -61,10 +72,11 @@ drop policy if exists trip_photos_read on storage.objects;
 create policy trip_photos_read on storage.objects for select using (bucket_id = 'trip-photos');
 drop policy if exists trip_photos_write on storage.objects;
 create policy trip_photos_write on storage.objects for insert to authenticated
-  with check (bucket_id = 'trip-photos' and public.is_family());
+  with check (bucket_id = 'trip-photos' and public.is_family() and public.owns_photo_folder(name));
 drop policy if exists trip_photos_update on storage.objects;
 create policy trip_photos_update on storage.objects for update to authenticated
-  using (bucket_id = 'trip-photos' and public.is_family());
+  using (bucket_id = 'trip-photos' and public.is_family() and public.owns_photo_folder(name))
+  with check (bucket_id = 'trip-photos' and public.is_family() and public.owns_photo_folder(name));
 drop policy if exists trip_photos_delete on storage.objects;
 create policy trip_photos_delete on storage.objects for delete to authenticated
-  using (bucket_id = 'trip-photos' and public.is_family());
+  using (bucket_id = 'trip-photos' and public.is_family() and public.owns_photo_folder(name));

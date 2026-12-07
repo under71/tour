@@ -19,15 +19,11 @@ async function waitReady(api, id, pollMs, deadline) {
 }
 
 // api: { create(params) -> containerId, status(id) -> 'IN_PROGRESS'|'FINISHED'|'ERROR'|..., publish(creationId) -> mediaId }
+// 캐러셀 사진들은 한꺼번에 만들고 함께 기다린다. 제한 시간은 컨테이너마다 따로 센다.
 export async function runPlan(plan, api, { pollMs = 2000, timeoutMs = 30000 } = {}) {
-  const deadline = Date.now() + timeoutMs;
-  const ids = [];
-  for (const step of plan) {
-    const p = { ...step };
-    if (p.children) p.children = p.children.map(c => ids[+c.slice(1)]).join(',');
-    const id = await api.create(p);
-    await waitReady(api, id, pollMs, deadline);
-    ids.push(id);
-  }
-  return { mediaId: await api.publish(ids[ids.length - 1]) };
+  const ready = async p => { const id = await api.create(p); await waitReady(api, id, pollMs, Date.now() + timeoutMs); return id; };
+  const items = plan.slice(0, -1), last = { ...plan[plan.length - 1] };
+  const ids = await Promise.all(items.map(s => ready({ ...s })));
+  if (last.children) last.children = last.children.map(c => ids[+c.slice(1)]).join(',');
+  return { mediaId: await api.publish(await ready(last)) };
 }

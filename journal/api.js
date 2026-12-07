@@ -1,6 +1,7 @@
 // Supabase 연결. 브라우저에는 anon 키만 있고, 권한은 DB 정책이 지킨다.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { removeEntry } from './remove.js';
 
 export const configured = !SUPABASE_URL.includes('YOUR-PROJECT');
 const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -57,9 +58,10 @@ export async function requestThreads(id, action = 'post') {
   return data;
 }
 
-export async function deleteEntry(entry, alsoThreads) {
-  if (alsoThreads && entry.threads_media_id) await requestThreads(entry.id, 'delete');
-  if (entry.photos?.length) await sb.storage.from(BUCKET).remove(entry.photos);
-  const { error } = await sb.from('entries').delete().eq('id', entry.id);
-  if (error) throw new Error('지우지 못했습니다: ' + error.message);
+export function deleteEntry(entry, alsoThreads) {
+  return removeEntry(entry, alsoThreads, {
+    threads: id => requestThreads(id, 'delete'),
+    deleteRow: async id => { const { error } = await sb.from('entries').delete().eq('id', id); if (error) throw new Error('지우지 못했습니다: ' + error.message); },
+    removePhotos: paths => sb.storage.from(BUCKET).remove(paths)
+  });
 }

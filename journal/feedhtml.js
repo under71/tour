@@ -9,7 +9,7 @@ function card(e, url) {
   const pics = ph.length ? `<div class="jph"><img class="jbig" src="${esc(url(ph[0]))}" alt="${esc((e.place || e.day + '일차') + ' 사진 1')}" loading="lazy">` +
     (ph.length > 1 ? `<div class="jthumbs">${ph.slice(1).map((p, i) => `<img src="${esc(url(p))}" alt="${esc((e.place || '') + ' 사진 ' + (i + 2))}" loading="lazy">`).join('')}</div>` : '') + '</div>' : '';
   const body = String(e.body || '').split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).map(s => `<p>${esc(s).replace(/\n/g, '<br>')}</p>`).join('');
-  const th = e.threads_status === 'posted' && e.threads_url ? `<a class="jlink" href="${esc(e.threads_url)}" target="_blank" rel="noopener">스레드에서 보기</a>` : '';
+  const th = e.threads_status === 'posted' && /^https:\/\/(www\.)?threads\.(net|com)\//.test(e.threads_url || '') ? `<a class="jlink" href="${esc(e.threads_url)}" target="_blank" rel="noopener">스레드에서 보기</a>` : '';
   return `<article class="jentry${ph.length ? '' : ' nophoto'}" id="entry-${esc(e.id)}">${pics}<div class="jtx">` +
     (e.title ? `<h4>${esc(e.title)}</h4>` : '') +
     `<p class="jmeta">${esc(e.author_name)} · ${esc(formatMadrid(e.created_at))}${e.place ? ' · ' + esc(e.place) : ''}</p>${body}` +

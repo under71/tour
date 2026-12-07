@@ -29,7 +29,7 @@
 
 Supabase CLI 로그인(`supabase login`)은 브라우저에서 직접 승인해 주셔야 합니다. 그 뒤 Claude가 함수를 배포하고, 처음에는 **시험 모드**(`THREADS_DRY_RUN=1`)로 켜 둡니다. 시험 모드에서는 스레드에 실제로 올리지 않고 보낼 내용만 기록합니다.
 
-토큰 자동 갱신(매주 월요일)을 위해 Claude가 임의의 긴 문자열을 만들어 함수 secret `CRON_SECRET`과 Vault의 `cron_secret`에 같은 값으로 넣고, Vault `project_url`에 프로젝트 주소를 넣은 뒤 `supabase/migrations/002_threads_cron.sql`을 실행합니다.
+토큰 자동 갱신(매주 월요일)을 위해 Claude가 임의의 긴 문자열을 만들어 함수 secret `CRON_SECRET`과 Vault의 `cron_secret`에 같은 값으로 넣고, Vault `project_url`에 프로젝트 주소를 넣은 뒤 `supabase/migrations/002_threads_cron.sql`을 실행합니다. 이 함수는 `supabase/config.toml`에 따라 로그인 검사 없이 배포되고(`supabase functions deploy refresh-threads-token --no-verify-jwt`), 대신 함수 안에서 `CRON_SECRET`을 확인합니다.
 
 ## 확인
 

@@ -25,3 +25,8 @@ test('threads link only when posted', () => {
   assert.ok(!feedHtml([e()], url).includes('스레드에서 보기'));
   assert.ok(feedHtml([e({ threads_status: 'posted', threads_url: 'https://www.threads.net/x' })], url).includes('href="https://www.threads.net/x"'));
 });
+
+test('threads link must be a threads https URL', () => {
+  const h = feedHtml([e({ threads_status: 'posted', threads_url: 'javascript:alert(1)' })], url);
+  assert.ok(!h.includes('javascript:'));
+});

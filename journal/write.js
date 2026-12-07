@@ -133,7 +133,8 @@ async function init() {
     e.preventDefault(); say('');
     try { await api.signIn($('email').value.trim(), $('pw').value); $('pw').value = ''; showApp(); } catch (x) { say(x.message, 'err'); }
   };
-  $('out').onclick = async () => { await api.signOut(); showApp(); };
+  // 휴대폰을 같이 쓸 때 다음 사람이 앞사람의 쓰던 글을 이어 올리지 않게 로그아웃할 때 임시 저장을 지운다.
+  $('out').onclick = async () => { await formDraft.clear(); await upDraft.clear(); files = []; showFiles(); await api.signOut(); showApp(); };
   showApp();
 }
 init();

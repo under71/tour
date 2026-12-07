@@ -45,3 +45,14 @@ test('container ERROR fails fast', async () => {
   const api = fakeApi(['ERROR']);
   await assert.rejects(runPlan(threadsPlan(['u1'], 't'), api, { pollMs: 1, timeoutMs: 1000 }), /ERROR/);
 });
+
+test('timeout applies per container, not to the whole carousel', async () => {
+  let n = 0; const polls = {};
+  const api = { calls: { publish: [] },
+    async create() { return 'c' + n++; },
+    async status(id) { polls[id] = (polls[id] || 0) + 1; await new Promise(r => setTimeout(r, 4)); return polls[id] >= 3 ? 'FINISHED' : 'IN_PROGRESS'; },
+    async publish(id) { api.calls.publish.push(id); return 'm'; } };
+  const urls = Array.from({ length: 10 }, (_, i) => 'u' + i);
+  await runPlan(threadsPlan(urls, 't'), api, { pollMs: 2, timeoutMs: 60 });
+  assert.equal(api.calls.publish.length, 1);
+});

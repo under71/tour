@@ -50,3 +50,19 @@ test('threads failure does not lose the entry', async () => {
   assert.equal(r.threads.status, 'failed');
   assert.equal(draft.peek(), null);
 });
+
+test('retry after removing a photo attaches only current photos', async () => {
+  const api = fakeApi({ failUploadAt: 3 }); const draft = memDraft();
+  await assert.rejects(submitEntry(form(['a', 'b', 'c', 'd']), api, draft, okDecode));
+  const { entry } = await submitEntry(form(['b', 'c', 'd']), api, draft, okDecode); // 'a' 뺌
+  assert.equal(entry.photos.length, 3);
+  const uploadedNames = api.calls.upload.map(([, i]) => i);
+  assert.equal(new Set(entry.photos).size, 3);
+  assert.ok(!entry.photos.includes(`${entry.id}/0.jpg`), 'removed photo a must not be attached');
+});
+test('text-only retry drops earlier uploads', async () => {
+  const api = fakeApi({ failUploadAt: 2 }); const draft = memDraft();
+  await assert.rejects(submitEntry(form(['a', 'b']), api, draft, okDecode));
+  const { entry } = await submitEntry(form([]), api, draft, okDecode);
+  assert.deepEqual(entry.photos, []);
+});
