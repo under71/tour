@@ -136,11 +136,11 @@ h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}a{color:var(--accent)}
 
   <div class="hcopy" id="hcopy">
    <h1>우리 가족의 첫번째 유럽 여행<br>- 스페인</h1>
-   <p class="lead">12월 16일 11시 30분 인천을 떠나 13시간 55분 직항으로 바르셀로나에 닿습니다. 일곱 번의 밤 동안 열한 개의 지점을 지나 다시 인천으로 돌아옵니다. 하나투어 하나팩 2.0 스탠다드, 출발이 확정된 상품입니다.</p>
+   <p class="lead">12월 16일 11시 30분 인천을 떠나 14시간 55분 직항으로 바르셀로나에 닿습니다. 일곱 번의 밤 동안 열한 개의 지점을 지나 다시 인천으로 돌아옵니다. 하나투어 하나팩 2.0 스탠다드, 출발이 확정된 상품입니다.</p>
    <dl class="hfacts">
     <div><dt>출발</dt><dd>서울 12/16 11:30</dd></div>
     <div><dt>도착</dt><dd>바르셀로나 12/16 18:25</dd></div>
-    <div><dt>비행</dt><dd>13시간 55분 · 직항</dd></div>
+    <div><dt>비행</dt><dd>14시간 55분 · 직항</dd></div>
     <div><dt>여정</dt><dd>7박 9일 · 11개 지점</dd></div>
    </dl>
    <a class="hbtn" href="#map">일차별 일정 보기</a>
@@ -258,6 +258,18 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 .stops li::before{content:"";position:absolute;left:3px;top:.7em;width:7px;height:7px;border-radius:50%;background:var(--accent)}
 .meta{margin-top:16px;font-size:15px;color:var(--muted);display:grid;gap:4px}
 .meta b{color:var(--ink)}
+.hotels{margin-top:16px;display:grid;gap:8px}
+.hotels h4{margin:0;font-size:15px}
+.hst{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--gold-soft);color:var(--gold);margin-left:6px}
+.hst.ok{background:var(--fir-soft);color:var(--fir)}
+.hnote{margin:0;font-size:13px;color:var(--muted)}
+.hotel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.hotel .en{color:var(--muted);font-size:12px}
+.hotel .star{font-size:12px;color:var(--gold)}
+.hotel .hinfo{margin:6px 0 0;color:var(--muted)}
+.hotel .pros{margin:6px 0 0;padding-left:18px}
+.fac{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fac span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--fir-soft);color:var(--fir)}
 .legs{margin-top:16px;display:grid;gap:10px}
 .legs h4{margin:0;font-size:15px}
 .legrow{display:grid;grid-template-columns:190px 1fr;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px}
@@ -621,8 +633,8 @@ var CITY={
  MAD:{n:"마드리드",lon:-3.704,lat:40.417,dx:14,dy:5,a:"start"},
  ZAZ:{n:"사라고사",lon:-0.889,lat:41.649,dx:14,dy:5,a:"start"}
 };
-/* 이동 구간: 하나투어 안내의 45인승 이상 대형 버스 기준, 도로 주행 시간 대략값(휴게·식사 정차 제외). 분 단위 */
-var LEGS={"BCN-VLC":240,"VLC-GRX":330,"GRX-RND":195,"RND-SVQ":105,"SVQ-CSG":270,"CSG-TOL":60,"TOL-MAD":60,"MAD-ZAZ":210,"ZAZ-MON":180,"MON-BCN":60};
+/* 이동 구간(분). 하나투어 일정표에 적힌 값: VLC-GRX 5시간30분, SVQ-CSG 4시간30분, CSG-TOL 1시간, TOL-MAD 1시간30분, MAD-ZAZ 4시간. 나머지는 도로 거리로 어림한 값 */
+var LEGS={"BCN-VLC":240,"VLC-GRX":330,"GRX-RND":195,"RND-SVQ":105,"SVQ-CSG":270,"CSG-TOL":60,"TOL-MAD":90,"MAD-ZAZ":240,"ZAZ-MON":180,"MON-BCN":60};
 /* 라벨 위치 보정 [선분 위 비율, x, y]: 도시 이름과 겹치지 않게 */
 var LEGOFF={"GRX-RND":[.5,0,-12],"RND-SVQ":[.65,-20,20],"CSG-TOL":[.5,30,0],"TOL-MAD":[.5,46,4],"ZAZ-MON":[.5,0,22],"MON-BCN":[.5,36,-10]};
 /* 구글 지도 검색어(출발지·도착지). 호텔은 예정이라 도시 이름으로 검색 */
@@ -641,6 +653,23 @@ function legsHtml(D){
  var L=legsOf(D);if(!L.length)return"";
  return'<div class="legs"><h4>버스 이동 구간 · 구글 지도</h4>'+L.map(function(l){
   return'<div class="legrow"><iframe class="minimap" loading="lazy" referrerpolicy="no-referrer" title="'+esc(l.a+" → "+l.b)+' 미니 지도" src="'+gmapEmbed(l)+'"></iframe><div class="legtxt"><b>'+esc(l.a)+' → '+esc(l.b)+'</b>'+(l.m?'<span>🚌 약 '+fmtMin(l.m)+'</span>':'<span>🚌 시내 이동(시간은 교통에 따라 다름)</span>')+'<a href="'+gmapLink(l)+'" target="_blank" rel="noopener">구글 지도에서 길 보기 ↗</a></div></div>'}).join("")+'</div>';
+}
+/* 숙박 호텔: 하나투어 일정표 기준. status "예정"이면 후보만, "확정"이면 pros·info·fac(시설)을 채운다. 출발 3일 전(12/13)까지 확정 예정 */
+var HOTELS={
+ 1:{city:"바르셀로나",status:"예정",list:[{n:"알렉상드르 피라 콩그레스",en:"Alexandre Fira Congress"},{n:"호텔 바달로나 타워",en:"Hotel Badalona Tower"},{n:"호텔 BCN 이벤트",en:"Hotel SB BCN Event"},{n:"호텔 악타 산트 저스트",en:"Hotel Acta Sant Just"}]},
+ 3:{city:"그라나다",status:"예정",list:[{n:"그란 호텔 루나 데 그라나다",en:"Gran Hotel Luna de Granada"},{n:"호텔 마시아 레알 데 라 알람브라",en:"Hotel Macia Real de La Alhambra"},{n:"호텔 그라나다 바이 피에르 앤드 바캉스",en:"Hotel Granada by Pierre & Vacances"},{n:"옥시덴탈 그라나다",en:"Occidental Granada"}]},
+ 5:{city:"마드리드",status:"예정",list:[{n:"유로스타스 푸에르타 마드리드",en:"Eurostars Puerta Madrid"}]},
+ 6:{city:"사라고사",status:"예정",list:[{n:"호텔 에우로스타스 레이 페르난도",en:"Hotel Eurostars Rey Fernando"},{n:"호텔 유로스타 사라고사",en:"Hotel Eurostars Zaragoza"},{n:"트리프 사라고사 호텔",en:"Zentral Ave"},{n:"B&B 호텔 사라고사 로스 엔라세스 역",en:"B&B Hotel Zaragoza Los Enlaces Estación"}]}
+};
+function hotelHtml(D){
+ var H=HOTELS[D.d];if(!H)return"";
+ var conf=H.status==="확정";
+ var rows=H.list.map(function(x){
+  var f=(x.fac&&x.fac.length)?'<div class="fac">'+x.fac.map(function(t){return'<span>'+esc(t)+'</span>'}).join("")+'</div>':"";
+  var p=(x.pros&&x.pros.length)?'<ul class="pros">'+x.pros.map(function(t){return'<li>'+esc(t)+'</li>'}).join("")+'</ul>':"";
+  var inf=x.info?'<p class="hinfo">'+esc(x.info)+'</p>':"";
+  return'<div class="hotel"><b>'+esc(x.n)+'</b> <span class="en">'+esc(x.en)+'</span> <span class="star">4성급</span>'+inf+p+f+'</div>'}).join("");
+ return'<div class="hotels"><h4>숙박 호텔 <span class="hst '+(conf?"ok":"")+'">'+(conf?"확정":"예정 후보 "+H.list.length+"곳")+'</span></h4>'+(conf?"":'<p class="hnote">출발 3일 전(12/13 전후)까지 하나투어가 확정합니다. 확정되면 장점과 시설을 이곳에 채웁니다.</p>')+rows+'</div>';
 }
 function legMin(a,b){return LEGS[a+"-"+b]||0}
 function fmtMin(m){var hh=Math.floor(m/60),mm=m%60;return(hh?hh+"시간":"")+(mm?(hh?" ":"")+mm+"분":"")}
@@ -803,7 +832,7 @@ function panel(){
  }
  var D=DAYS[state.day-1];
  var stops=D.stops.map(function(s){return"<li>"+esc(s)+"</li>"}).join("");
- box.innerHTML='<div class="dayhead"><h3>'+D.d+'일차'+(D.last?'<span class="tag">자유시간 있음</span>':'')+'</h3><span class="date">'+esc(D.date)+'</span></div><div class="route">'+esc(D.route)+'</div><ul class="stops">'+stops+'</ul>'+(dayBus(D)?'<div class="meta"><span><b>이동</b> 대형 버스 약 '+fmtMin(dayBus(D))+' (정차 제외)</span></div>':'')+legsHtml(D)+'<div class="meta"><span><b>숙박</b> '+esc(D.stay)+'</span><span><b>식사</b> '+esc(D.meal)+'</span></div>'+(D.last?'<div class="meta"><a href="#lastday">마지막 날 자유시간 계획 보기</a></div>':'');
+ box.innerHTML='<div class="dayhead"><h3>'+D.d+'일차'+(D.last?'<span class="tag">자유시간 있음</span>':'')+'</h3><span class="date">'+esc(D.date)+'</span></div><div class="route">'+esc(D.route)+'</div><ul class="stops">'+stops+'</ul>'+(dayBus(D)?'<div class="meta"><span><b>이동</b> 대형 버스 약 '+fmtMin(dayBus(D))+' (정차 제외)</span></div>':'')+legsHtml(D)+hotelHtml(D)+'<div class="meta"><span><b>숙박</b> '+esc(D.stay)+'</span><span><b>식사</b> '+esc(D.meal)+'</span></div>'+(D.last?'<div class="meta"><a href="#lastday">마지막 날 자유시간 계획 보기</a></div>':'');
 }
 var PHOTO={"성 가족 성당(사그라다 파밀리아)":"sagrada","구엘 공원":"guell","알함브라 궁전":"alhambra","알바이신 지구":"albaicin","누에보 다리":"ronda","스페인 광장":"plaza","세비야 대성당과 히랄다 탑":"giralda","콘수에그라 풍차 언덕":"consuegra","톨레도 파라도르 티타임":"toledo","마요르 광장과 마드리드 왕궁":"madrid","필라르 대성당과 필라르 광장":"pilar","몬세라트 수도원":"montserrat","까사 밀라":"mila","까사 바뜨요":"batllo","크리스마스 마켓":"market"};
 /* 방문지별 링크: 구글 지도 검색어(현지 표기), 공식 사이트(있을 때), 없으면 한국어 위키백과 */
