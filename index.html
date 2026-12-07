@@ -30,8 +30,8 @@ h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}a{color:var(--accent)}
 .no-webgl #scene{display:none!important}
 
 /* 무대: 화면에 고정된 한 장, 스크롤이 장면을 넘긴다 */
-#stagewrap{position:relative;z-index:2;height:900vh;padding:0;margin:0}
-#stagewrap .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#stagewrap{position:relative;z-index:2;height:660vh;padding:0;margin:0}
+#stagewrap .pin{position:sticky;top:0;height:100svh;overflow:hidden}
 .no-webgl #stagewrap{height:auto}
 .no-webgl #stagewrap .pin{position:relative;height:auto;padding:80px 0 20px}
 .no-webgl .shint{display:none}
@@ -41,50 +41,48 @@ h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}a{color:var(--accent)}
 .labels{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
 .gl{position:absolute;left:0;top:0;opacity:0;transition:opacity .45s ease;will-change:transform}
 .gl.on{opacity:1}
-.gl.pill{font-size:12.5px;font-weight:700;color:var(--ink);background:var(--surface);
-  border:1px solid var(--line);border-radius:999px;padding:5px 12px;white-space:nowrap;
-  box-shadow:0 8px 22px -14px rgba(12,30,36,.55);font-variant-numeric:tabular-nums}
+.gl.pill{font-size:13px;font-weight:700;color:var(--ink);background:var(--surface);
+  border-radius:999px;padding:6px 13px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .gl.pill b{color:var(--accent);font-weight:700;margin-left:6px}
-.gl.tag{font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;letter-spacing:-.01em;
-  text-shadow:0 1px 0 var(--bg),0 0 7px var(--bg),0 0 3px var(--bg)}
+.gl.tag{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap;letter-spacing:-.01em;
+  background:var(--bg);padding:1px 7px;border-radius:999px}
 .gl.tag.act{color:var(--accent)}
 
 /* 히어로 카피 */
 .hcopy{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:5;
-  width:min(46vw,540px);padding-left:var(--pad);pointer-events:none}
-.hcopy .eyebrow{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--accent);margin:0 0 16px}
-.hcopy h1{font-size:clamp(29px,3.9vw,52px);line-height:1.14;font-weight:900;letter-spacing:-.035em;margin:0;text-wrap:balance}
-.hcopy .lead{margin:18px 0 0;font-size:clamp(14px,1.05vw,16.5px);line-height:1.7;color:var(--muted);max-width:40ch;word-break:keep-all}
-.hfacts{margin:28px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;max-width:400px}
-.hfacts>div{border-top:1px solid var(--line);padding-top:8px}
-.hfacts dt{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
-.hfacts dd{margin:3px 0 0;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+  width:min(48vw,640px);padding-left:var(--pad);pointer-events:none}
+.hcopy h1{font-size:clamp(34px,4.6vw,68px);line-height:1.06;font-weight:900;letter-spacing:-.035em;margin:0;text-wrap:balance}
+.hcopy .lead{margin:28px 0 0;font-size:clamp(16px,1.2vw,18px);line-height:1.65;color:var(--ink);max-width:40ch;word-break:keep-all}
+.hfacts{margin:32px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:18px 28px;max-width:440px}
+.hfacts dt{font-size:13px;font-weight:700;color:var(--muted)}
+.hfacts dd{margin:2px 0 0;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+
+.hbtn{pointer-events:auto;display:inline-flex;align-items:center;min-height:50px;margin-top:32px;padding:0 26px;border-radius:999px;
+  background:var(--accent);color:var(--bg);font-weight:700;font-size:16px;text-decoration:none;transition:transform .18s ease,background-color .18s ease}
+.hbtn:hover{transform:translateY(-2px)}.hbtn:active{transform:translateY(0) scale(.98)}
+.hbtn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 
 /* 여정 헤딩 */
 .jhead{position:absolute;left:0;top:0;z-index:5;padding:calc(var(--pad) + 2px) 0 0 var(--pad);
   opacity:0;pointer-events:none}
-.jhead .eyebrow{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--accent);margin:0}
-.jhead h2{margin:10px 0 0;font-size:clamp(20px,2.3vw,29px);font-weight:900;line-height:1.24;letter-spacing:-.03em}
+.jhead h2{margin:0;font-size:clamp(26px,3vw,42px);font-weight:900;line-height:1.24;letter-spacing:-.03em}
 
 /* 일차 카드 */
-.jcard{position:absolute;left:var(--pad);bottom:calc(env(safe-area-inset-bottom) + 46px);z-index:5;width:300px;padding:14px 16px 15px;
-  background:var(--surface);border:1px solid var(--line);border-radius:14px;
-  box-shadow:0 20px 44px -26px rgba(10,28,34,.6);
+.jcard{position:absolute;left:var(--pad);bottom:calc(env(safe-area-inset-bottom) + 46px);z-index:5;width:360px;padding:18px 20px 20px;
+  background:var(--surface);border-radius:14px;
   opacity:0;pointer-events:none;will-change:transform,opacity;transition:opacity .4s ease}
 .jcard.show{opacity:1}
 .jcard .jtop{display:flex;align-items:center;gap:8px;margin-bottom:7px}
-.jcard .jday{font-size:11.5px;font-weight:700;color:#fff;background:var(--accent);border-radius:6px;padding:2px 8px}
-.jcard .jdate{font-size:12px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
-.jcard h3{font-size:19px;font-weight:900;line-height:1.3;letter-spacing:-.02em}
-.jcard .jtitle{margin:6px 0 0;font-size:13.5px;font-weight:700;color:var(--fir)}
-.jcard .jp{margin:6px 0 0;font-size:13.5px;line-height:1.62;color:var(--muted);word-break:keep-all}
+.jcard .jday{font-size:13px;font-weight:700;color:var(--bg);background:var(--accent);border-radius:6px;padding:2px 8px}
+.jcard .jdate{font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.jcard h3{font-size:22px;font-weight:900;line-height:1.3;letter-spacing:-.02em}
+.jcard .jtitle{margin:6px 0 0;font-size:15px;font-weight:700;color:var(--fir)}
+.jcard .jp{margin:6px 0 0;font-size:15px;line-height:1.6;color:var(--ink);word-break:keep-all}
 
 /* 스크롤 안내 */
 .shint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 26px);transform:translateX(-50%);
-  z-index:5;margin:0;font-size:12.5px;font-weight:700;color:var(--muted);pointer-events:none;white-space:nowrap;
+  z-index:5;margin:0;font-size:13px;font-weight:700;color:var(--muted);pointer-events:none;white-space:nowrap;
   letter-spacing:.02em}
-.shint::after{content:"";display:block;width:1px;height:26px;margin:10px auto 0;
-  background:linear-gradient(var(--line),transparent)}
 
 /* 원본 섹션: 고정 내비에 제목이 가리지 않도록 */
 #site section[id]{scroll-margin-top:58px}
@@ -95,27 +93,33 @@ h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}a{color:var(--accent)}
 /* 무WebGL 폴백: 일차 목록 */
 .jfallback{display:none}
 .no-webgl .jfallback{display:block;max-width:900px;margin:30px 0 0;padding:0 var(--pad)}
-.jfallback li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
-.jfallback b{flex:0 0 68px;color:var(--accent)}
+.jfallback li{display:flex;gap:16px;padding:10px 0;font-size:16px}
+.jfallback b{flex:0 0 96px;color:var(--accent)}
 
 @media (max-width:760px){
-  #stagewrap{height:820vh}
+  #stagewrap{height:620vh}
   .hcopy{top:auto;bottom:auto;padding:0 var(--pad);width:auto;left:0;right:0;
     top:calc(var(--pad) + 6px);transform:none}
-  .hcopy h1{font-size:clamp(27px,8vw,38px)}
-  .hcopy .lead{font-size:14px;margin-top:12px;max-width:none}
-  .hfacts{margin-top:18px;grid-template-columns:1fr 1fr;gap:8px 14px}
-  .hfacts dd{font-size:12.5px}
-  .hfacts dt{font-size:10px}
+  .hcopy h1{font-size:clamp(32px,9vw,42px)}
+  .hcopy .lead{font-size:16px;margin-top:14px;max-width:none}
+  .hfacts{margin-top:18px;grid-template-columns:1fr 1fr;gap:10px 14px}
+  .hfacts dd{font-size:14px}
+  .hfacts dt{font-size:13px}
+  .hbtn{margin-top:18px;min-height:46px}
   .gl.tag{display:none}
   .jhead{padding-top:calc(var(--pad) + 2px)}
-  .jhead h2{font-size:19px}
+  .jhead h2{font-size:24px}
   .jcard{left:var(--pad);right:var(--pad);top:auto;bottom:calc(env(safe-area-inset-bottom) + 16px);
     width:auto}
-  .jcard h3{font-size:17px}
-  .shint{font-size:11.5px;bottom:calc(env(safe-area-inset-bottom) + 16px)}
+  .jcard h3{font-size:19px}
+  .shint{font-size:13px;bottom:calc(env(safe-area-inset-bottom) + 16px)}
 }
 
+/* 섹션 등장: 스크립트가 붙인 .rv만 숨겼다가 보이면 올라온다. 동작 줄이기 설정이면 처음부터 보인다 */
+@media (prefers-reduced-motion:no-preference){
+ .rv{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+ .rv.in{opacity:1;transform:none}
+}
 </style>
 </head>
 <body>
@@ -129,19 +133,18 @@ h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}a{color:var(--accent)}
   <div class="labels" id="jlabels" aria-hidden="true"></div>
 
   <div class="hcopy" id="hcopy">
-   <p class="eyebrow">하나투어 · 하나팩 2.0 스탠다드 · 출발확정</p>
    <h1>크리스마스 마켓,<br>겨울의 스페인</h1>
-   <p class="lead">12월 16일 11시 30분 인천을 떠나 13시간 55분 직항으로 바르셀로나에 닿습니다. 일곱 번의 밤 동안 열한 개의 지점을 지나 다시 인천으로 돌아옵니다.</p>
+   <p class="lead">12월 16일 11시 30분 인천을 떠나 13시간 55분 직항으로 바르셀로나에 닿습니다. 일곱 번의 밤 동안 열한 개의 지점을 지나 다시 인천으로 돌아옵니다. 하나투어 하나팩 2.0 스탠다드, 출발이 확정된 상품입니다.</p>
    <dl class="hfacts">
     <div><dt>출발</dt><dd>서울 12/16 11:30</dd></div>
     <div><dt>도착</dt><dd>바르셀로나 12/16 18:25</dd></div>
     <div><dt>비행</dt><dd>13시간 55분 · 직항</dd></div>
     <div><dt>여정</dt><dd>7박 9일 · 11개 지점</dd></div>
    </dl>
+   <a class="hbtn" href="#map">일차별 일정 보기</a>
   </div>
 
   <div class="jhead" id="jhead">
-   <p class="eyebrow">여정 · 11개 지점</p>
    <h2>열한 개의 지점,<br>아홉 개의 날</h2>
   </div>
   <div class="jcard" id="jcard" aria-live="polite"></div>
@@ -166,28 +169,29 @@ h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}a{color:var(--accent)}
 
 <style>
 .wrap{max-width:1080px;margin:0 auto;padding:0 18px}
-.top{background:var(--fir);color:#fff;padding:34px 0 28px}
-.top .eyebrow{font-size:13px;font-weight:700;letter-spacing:.04em;opacity:.85}
-.top h1{font-size:clamp(28px,6vw,46px);font-weight:900;margin:6px 0 4px}
-.top p{margin:0;max-width:60ch;opacity:.92}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:20px}
-.fact{background:rgba(255,255,255,.12);border-radius:10px;padding:10px 12px}
-.fact b{display:block;font-size:12px;font-weight:500;opacity:.8}
+.top{background:var(--fir);color:var(--bg);padding:clamp(56px,8vw,112px) 0 clamp(40px,5vw,64px)}
+.top h2{font-size:clamp(30px,5vw,60px);font-weight:900;letter-spacing:-.035em;line-height:1.08;margin:0 0 18px}
+.top p{margin:0;max-width:60ch;font-size:17px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:32px}
+.fact{background:color-mix(in srgb,var(--bg) 12%,transparent);border-radius:12px;padding:14px 16px}
+.fact b{display:block;font-size:13px;font-weight:500;opacity:.8}
 .fact span{font-weight:700;font-variant-numeric:tabular-nums}
-.note{background:var(--gold-soft);color:var(--ink);border-left:4px solid var(--gold);border-radius:6px;padding:10px 14px;font-size:14px;margin:18px 0 0}
-nav.jump{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-nav.jump .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
-nav.jump a{white-space:nowrap;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface)}
+.note{background:var(--gold-soft);color:var(--ink);border-radius:12px;padding:14px 18px;font-size:15px;margin:24px 0 0;max-width:72ch}
+nav.jump{position:sticky;top:0;z-index:5;background:var(--bg)}
+nav.jump .wrap{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;padding-bottom:10px}
+/* 휴대폰에서는 고정 바가 화면을 덜 먹도록 한 줄 가로 스크롤 */
+@media (max-width:600px){nav.jump .wrap{flex-wrap:nowrap;overflow-x:auto}nav.jump a{font-size:13px;padding:5px 10px}}
+nav.jump a{white-space:nowrap;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;padding:7px 14px;border-radius:99px;background:var(--surface);transition:background-color .18s ease,color .18s ease}
+nav.jump a:hover{background:var(--accent);color:var(--bg)}
 nav.jump a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-section{padding:36px 0 8px}
-section>.wrap>h2{font-size:clamp(22px,4vw,30px);font-weight:900}
-section>.wrap>.lead{color:var(--muted);margin:6px 0 18px;max-width:68ch}
+section{padding:clamp(72px,10vw,140px) 0 0}
+section>.wrap>h2{font-size:clamp(26px,4vw,42px);font-weight:900;letter-spacing:-.03em}
+section>.wrap>.lead{color:var(--ink);margin:12px 0 24px;max-width:68ch;font-size:17px}
 </style>
 
 <header class="top">
  <div class="wrap">
-  <div class="eyebrow">하나투어 · 하나팩 2.0 스탠다드 · 출발확정</div>
-  <h1>스페인 일주 9일, 크리스마스 마켓</h1>
+  <h2>스페인 일주 9일, 크리스마스 마켓</h2>
   <p>바르셀로나에서 시작해 발렌시아, 그라나다, 세비야, 톨레도, 마드리드, 사라고사를 돌고 다시 바르셀로나로 돌아오는 7박 9일 일정입니다.</p>
   <div class="facts">
    <div class="fact"><b>기간</b><span>12/16(수) ~ 12/24(목)</span></div>
@@ -206,13 +210,14 @@ section>.wrap>.lead{color:var(--muted);margin:6px 0 18px;max-width:68ch}
 </div></nav>
 
 <style>
-.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px}
-.chip{flex:0 0 auto;font:inherit;font-size:14px;font-weight:700;padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
-.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 14px}
+.chip{flex:0 0 auto;font:inherit;font-size:14px;font-weight:700;padding:8px 15px;border-radius:99px;border:0;background:var(--surface);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums;transition:background-color .18s ease,transform .12s ease}
+.chip:hover{background:var(--accent-soft)}.chip:active{transform:scale(.96)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
 .mapgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
 @media (max-width:820px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
-svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius:12px;border:1px solid var(--line)}
+.card{background:var(--surface);border-radius:12px;padding:20px}
+svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius:12px}
 .land{fill:var(--land);stroke:var(--line);stroke-width:1.5}
 .border{fill:none;stroke:var(--line);stroke-width:1.2;stroke-dasharray:4 4}
 .seg{fill:none;stroke:var(--muted);stroke-width:2;opacity:.45;stroke-linecap:round;stroke-linejoin:round}
@@ -230,9 +235,9 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 .stops{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .stops li{padding-left:18px;position:relative}
 .stops li::before{content:"";position:absolute;left:3px;top:.7em;width:7px;height:7px;border-radius:50%;background:var(--accent)}
-.meta{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:14px;color:var(--muted);display:grid;gap:4px}
+.meta{margin-top:16px;font-size:15px;color:var(--muted);display:grid;gap:4px}
 .meta b{color:var(--ink)}
-.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--fir-soft);color:var(--fir);margin-left:6px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--fir-soft);color:var(--fir);margin-left:6px}
 </style>
 <section id="map"><div class="wrap">
  <h2>지도와 일차별 일정</h2>
@@ -249,15 +254,17 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 
 <style>
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
-.pl{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.pl{background:var(--surface);border-radius:12px;padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.pl .ph{display:block;width:calc(100% + 36px);max-width:none;margin:-16px -18px 6px;height:auto;aspect-ratio:3/2;object-fit:cover;background:var(--land);transition:transform .5s ease}
+.pl:hover .ph{transform:scale(1.03)}
 .pl .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted);font-weight:700}
 .pl .dn{background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:1px 8px}
 .pl h3{font-size:18px;font-weight:700}
-.pl p{margin:0;font-size:15px}
-.pl .tip{font-size:14px;background:var(--fir-soft);color:var(--ink);border-radius:8px;padding:8px 10px}
+.pl p{margin:0;font-size:16px}
+.pl .tip{font-size:15px;background:var(--fir-soft);color:var(--ink);border-radius:8px;padding:8px 10px}
 .pl .tip b{color:var(--fir)}
 .pl a.gm{margin-top:auto;font-size:14px;font-weight:700}
-.empty{color:var(--muted);padding:16px;border:1px dashed var(--line);border-radius:12px}
+.empty{color:var(--muted);padding:20px;background:var(--surface);border-radius:12px}
 </style>
 <section id="places"><div class="wrap">
  <h2>방문지 특징</h2>
@@ -267,7 +274,7 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 </div></section>
 
 <style>
-#lastday .hero{background:var(--gold-soft);border:1px solid var(--gold);border-radius:14px;padding:18px;margin-bottom:16px}
+#lastday .hero{background:var(--gold-soft);border-radius:14px;padding:24px;margin-bottom:18px}
 #lastday .hero h3{font-size:19px;font-weight:900;margin-bottom:6px}
 #lastday .hero p{margin:0 0 6px}
 .calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end;margin-top:12px}
@@ -275,8 +282,8 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 .calc input{font:inherit;font-size:17px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-variant-numeric:tabular-nums}
 .avail{font-weight:900;font-size:18px}
 .fit{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.fit span{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--surface)}
-.fit span.ok{background:var(--fir-soft);color:var(--fir);border-color:var(--fir)}
+.fit span{font-size:13px;font-weight:700;padding:4px 11px;border-radius:99px;background:var(--surface)}
+.fit span.ok{background:var(--fir);color:var(--bg)}
 .fit span.no{color:var(--muted)}
 .lgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
 @media (max-width:820px){.lgrid{grid-template-columns:minmax(0,1fr)}}
@@ -284,18 +291,17 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 .tabs .chip{border-radius:10px;text-align:left;line-height:1.35}
 .tabs .chip small{display:block;font-weight:500;opacity:.85}
 .tl{list-style:none;margin:0;padding:0;display:grid;gap:0}
-.tl li{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:12px 0;border-bottom:1px dashed var(--line)}
-.tl li:last-child{border-bottom:0}
+.tl li{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:12px 0}
 .tl .mn{font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums;font-size:15px}
 .tl h4{margin:0 0 2px;font-size:16px}
-.tl p{margin:0;font-size:14px;color:var(--muted)}
-.tl .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;margin-right:6px}
+.tl p{margin:0;font-size:15px;color:var(--muted)}
+.tl .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--bg);font-size:13px;font-weight:700;margin-right:6px}
 .bmap .water{fill:var(--sea)}
 .bmap .bg{fill:var(--land)}
 .bmap .dot{fill:var(--muted);opacity:.7}
 .bmap .on{fill:var(--accent)}
 .bmap .path{fill:none;stroke:var(--accent);stroke-width:3.5;stroke-dasharray:7 5;stroke-linecap:round;stroke-linejoin:round}
-.bmap text{font:500 12px var(--font);fill:var(--muted);paint-order:stroke;stroke:var(--land);stroke-width:3px}
+.bmap text{font:500 13px var(--font);fill:var(--muted);paint-order:stroke;stroke:var(--land);stroke-width:3px}
 .bmap text.hot{fill:var(--ink);font-weight:700}
 .bmap .nt{fill:#fff;font:700 12px var(--font);stroke:none;text-anchor:middle}
 .chk{margin:0;padding:0;list-style:none;display:grid;gap:8px}
@@ -312,7 +318,7 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
   <div class="calc">
    <label for="tStart">자유시간 시작<input type="time" id="tStart" value="13:00"></label>
    <label for="tEnd">집합 시각<input type="time" id="tEnd" value="17:30"></label>
-   <div><div class="avail" id="availTxt"></div><div style="font-size:12px;color:var(--muted)">집합 30분 전 도착 기준, 예시 값입니다</div></div>
+   <div><div class="avail" id="availTxt"></div><div style="font-size:13px;color:var(--muted)">집합 30분 전 도착 기준, 예시 값입니다</div></div>
   </div>
   <div class="fit" id="fit"></div>
  </div>
@@ -343,38 +349,37 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 
 <style>
 .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:18px}
-.rules .card{border-left:4px solid var(--fir)}
 .rules h3{font-size:16px;margin-bottom:6px}
-.rules p{margin:0;font-size:14px;color:var(--muted)}
+.rules p{margin:0;font-size:15px;color:var(--muted)}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.sh{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:8px;align-content:start}
+.sh{background:var(--surface);border-radius:12px;padding:20px;display:grid;gap:8px;align-content:start}
 .sh .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--muted)}
 .sh .dn{background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:1px 8px}
 .sh h3{font-size:18px}
-.sh ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:15px}
-.sh .when{font-size:14px;background:var(--gold-soft);border-radius:8px;padding:8px 10px}
+.sh ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:16px}
+.sh .when{font-size:15px;background:var(--gold-soft);border-radius:8px;padding:8px 10px}
 .sh .when b{color:var(--gold)}
-.sh .warn{font-size:14px;color:var(--muted)}
+.sh .warn{font-size:15px;color:var(--muted)}
 .sh .warn b{color:var(--accent)}
 .shopnote{margin-top:16px}
-details.opt{border:1px dashed var(--line);border-radius:14px;padding:4px 16px 16px;background:var(--surface)}
+details.opt{border-radius:14px;padding:6px 22px 22px;background:var(--surface)}
 details.opt>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0}
 details.opt>summary::-webkit-details-marker{display:none}
-details.opt>summary h2{font-size:clamp(20px,3.6vw,26px);font-weight:900}
+details.opt>summary h2{font-size:clamp(26px,4vw,42px);font-weight:900;letter-spacing:-.03em}
 details.opt>summary::after{content:"펼치기";margin-left:auto;font-size:13px;font-weight:700;color:var(--accent)}
 details.opt[open]>summary::after{content:"접기"}
-.optag{font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--gold-soft);color:var(--gold);border:1px solid var(--gold)}
-.optsub{font-size:13px;color:var(--muted)}
+.optag{font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--gold-soft);color:var(--gold)}
+.optsub{font-size:14px;color:var(--muted)}
 </style>
 <section id="shop"><div class="wrap">
  <details class="opt" id="shopd"><summary><h2>동선별 쇼핑 가이드</h2><span class="optag">선택</span><span class="optsub">필요할 때만 펼쳐 보세요</span></summary>
  <p class="lead">이 상품은 단체 쇼핑센터를 가지 않습니다. 대신 살 시간은 자유시간과 이동 중 휴게소, 호텔 근처뿐이라서, 도시별로 "그 도시에서 사면 좋은 것"을 일차 순서로 정리했습니다.</p>
 
  <div class="rules">
-  <div class="card"><h3>1. 무겁고 깨지는 것은 마지막 날에</h3><p>올리브오일, 병 제품, 도자기는 짐이 늘어납니다. 8일차 바르셀로나에서 한 번에 사면 가방에 넣고 꺼낼 일이 줄어듭니다.</p></div>
-  <div class="card"><h3>2. 그 도시 특산품은 그 도시에서</h3><p>타일 공예, 상감 세공, 설탕 절임 과일처럼 지역 이름이 붙은 물건은 마지막 날 바르셀로나에서 구하기 어렵습니다. 소량만 그날 사세요.</p></div>
-  <div class="card"><h3>3. 반입 한도를 먼저 확인</h3><p>해외 구입 물품이 US$800을 넘으면 입국 때 관세가 붙을 수 있다고 상품 페이지가 안내합니다. 주류, 향수, 육가공품과 치즈 같은 식품은 별도 기준이 있으니 출발 전에 관세청과 검역본부 안내를 확인하세요.</p></div>
-  <div class="card"><h3>4. 항공 수하물 한도</h3><p>이 항공편은 LCC로 표시되어 있습니다. 위탁 수하물 무게와 기내 반입 규정을 항공사 안내에서 먼저 확인하고, 선물 몫의 여유 무게를 남겨 두세요.</p></div>
+  <div class="card"><h3>무겁고 깨지는 것은 마지막 날에</h3><p>올리브오일, 병 제품, 도자기는 짐이 늘어납니다. 8일차 바르셀로나에서 한 번에 사면 가방에 넣고 꺼낼 일이 줄어듭니다.</p></div>
+  <div class="card"><h3>그 도시 특산품은 그 도시에서</h3><p>타일 공예, 상감 세공, 설탕 절임 과일처럼 지역 이름이 붙은 물건은 마지막 날 바르셀로나에서 구하기 어렵습니다. 소량만 그날 사세요.</p></div>
+  <div class="card"><h3>반입 한도를 먼저 확인</h3><p>해외 구입 물품이 US$800을 넘으면 입국 때 관세가 붙을 수 있다고 상품 페이지가 안내합니다. 주류, 향수, 육가공품과 치즈 같은 식품은 별도 기준이 있으니 출발 전에 관세청과 검역본부 안내를 확인하세요.</p></div>
+  <div class="card"><h3>항공 수하물 한도</h3><p>이 항공편은 LCC로 표시되어 있습니다. 위탁 수하물 무게와 기내 반입 규정을 항공사 안내에서 먼저 확인하고, 선물 몫의 여유 무게를 남겨 두세요.</p></div>
  </div>
 
  <div class="sgrid">
@@ -438,7 +443,7 @@ details.opt[open]>summary::after{content:"접기"}
 <style>
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
 .two .card h3{font-size:17px;margin-bottom:8px}
-.two ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:15px}
+.two ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:16px}
 footer{padding:28px 0 56px;color:var(--muted);font-size:13px}
 </style>
 <section id="prep"><div class="wrap">
@@ -465,12 +470,15 @@ footer{padding:28px 0 56px;color:var(--muted);font-size:13px}
 
 <style>
 .annex dl{margin:0;display:grid;grid-template-columns:minmax(110px,170px) 1fr;gap:0}
-.annex dt,.annex dd{margin:0;padding:9px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.annex dt,.annex dd{margin:0;padding:8px 0;font-size:16px}
 .annex dt{font-weight:700;color:var(--muted)}
 .annex dd{font-variant-numeric:tabular-nums}
 .annex .card+.card{margin-top:14px}
 .annex h3{font-size:17px;margin-bottom:6px}
-.btnlink{display:inline-block;margin-top:6px;padding:10px 16px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none}
+.btnlink{display:inline-block;margin-top:6px;padding:10px 16px;border-radius:999px;background:var(--accent);color:var(--bg);font-weight:700;text-decoration:none;transition:transform .18s ease}
+.btnlink:hover{transform:translateY(-2px)}
+.credits{margin:0;padding:0 0 64px;color:var(--muted);font-size:13px;line-height:1.7}
+.credits a{color:var(--muted)}
 </style>
 <section id="annex" class="annex"><div class="wrap">
  <h2>별첨 하나투어 공식 정보</h2>
@@ -525,6 +533,7 @@ footer{padding:28px 0 56px;color:var(--muted);font-size:13px}
  </div>
 
  <footer style="padding:24px 0 56px;color:var(--muted);font-size:13px">출처: 하나투어 모바일 상품 페이지(상품코드 ESP131261216TWA, 2026-12-07 열람). 방문지와 쇼핑 설명은 일반 관광 정보이며, 개장 시간, 요금, 반입 규정은 바뀔 수 있습니다.</footer>
+ <p class="credits">사진(위키미디어 공용, 장소 설명용 자료 사진): <a href="https://commons.wikimedia.org/wiki/File:Sagrada_Familia_March_2015-10a.jpg">“Sagrada Familia March 2015-10a”</a> by Alvesgaspar, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:Barcelona_parc_G%C3%BCell_la_placa_benches.jpg">“Barcelona parc Güell la placa benches”</a> by Isiwal, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:Alhambra_in_the_evening.jpg">“Alhambra in the evening”</a> by Jebulon, <a href="https://creativecommons.org/publicdomain/mark/1.0/">public domain</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:View_of_Albaic%C3%ADn_from_Alhambra._Granada,_Spain.jpg">“View of Albaicín from Alhambra. Granada, Spain”</a> by Ввласенко, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:Ronda_Spain_Puente-Nuevo-de-Ronda-01.jpg">“Ronda Spain Puente-Nuevo-de-Ronda-01”</a> by CEphoto, Uwe Aranas, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:Plaza_de_Espa%C3%B1a_(Sevilla)_-_01.jpg">“Plaza de España (Sevilla) - 01”</a> by Carlos Delgado, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:Giralda_cath%C3%A9drale_tour_Seville_Espagne.jpg">“Giralda cathédrale tour Seville Espagne”</a> by Jebulon, <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:WLM14ES_-_Molinos_La_Mancha_-_Hugo_D%C3%ADaz-Rega%C3%B1%C3%B3n.jpg">“WLM14ES - Molinos La Mancha - Hugo Díaz-Regañón”</a> by Hugo Díaz-Regañón, <a href="https://creativecommons.org/licenses/by-sa/2.0">CC BY-SA 2.0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:1_toledo_spain_evening_sunset_2014_DXR_edit.jpg">“1 toledo spain evening sunset 2014 DXR edit”</a> by Chensiyuan, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:Plaza_Mayor_de_Madrid_-_01.jpg">“Plaza Mayor de Madrid - 01”</a> by Carlos Delgado, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:Vista_del_Pilar_desde_el_Puente_del_Voluntariado,_Zaragoza,_Espa%C3%B1a_2012-05-16,_DD_01.JPG">“Vista del Pilar desde el Puente del Voluntariado, Zaragoza, España 2012-05-16, DD 01”</a> by Diego Delso, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:Abbey_of_Montserrat_04.jpg">“Abbey of Montserrat 04”</a> by Bernard Gagnon, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:Casa_Mil%C3%A0,_general_view.jpg">“Casa Milà, general view”</a> by Thomas Ledl, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:Casa_Batll%C3%B3_01.jpg">“Casa Batlló 01”</a> by Bernard Gagnon, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:2021_Fira_de_Santa_Ll%C3%BAcia_01.jpg">“2021 Fira de Santa Llúcia 01”</a> by Jordi Gili, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>, via Wikimedia Commons.</p>
 </div></section>
 
 <script>
@@ -677,13 +686,15 @@ function panel(){
  var stops=D.stops.map(function(s){return"<li>"+esc(s)+"</li>"}).join("");
  box.innerHTML='<div class="dayhead"><h3>'+D.d+'일차'+(D.last?'<span class="tag">자유시간 있음</span>':'')+'</h3><span class="date">'+esc(D.date)+'</span></div><div class="route">'+esc(D.route)+'</div><ul class="stops">'+stops+'</ul><div class="meta"><span><b>숙박</b> '+esc(D.stay)+'</span><span><b>식사</b> '+esc(D.meal)+'</span></div>'+(D.last?'<div class="meta"><a href="#lastday">마지막 날 자유시간 계획 보기</a></div>':'');
 }
+var PHOTO={"성 가족 성당(사그라다 파밀리아)":"sagrada","구엘 공원":"guell","알함브라 궁전":"alhambra","알바이신 지구":"albaicin","누에보 다리":"ronda","스페인 광장":"plaza","세비야 대성당과 히랄다 탑":"giralda","콘수에그라 풍차 언덕":"consuegra","톨레도 파라도르 티타임":"toledo","마요르 광장과 마드리드 왕궁":"madrid","필라르 대성당과 필라르 광장":"pilar","몬세라트 수도원":"montserrat","까사 밀라":"mila","까사 바뜨요":"batllo","크리스마스 마켓":"market"};
 function cards(){
  var g=$("pgrid");g.innerHTML="";
  var list=PLACES.filter(function(p){return state.day===0||p.d===state.day});
  if(!list.length){g.appendChild(h("div","empty",state.day===1?"1일차는 이동일이라 방문지가 없습니다.":(state.day===9?"9일차는 귀국일이라 방문지가 없습니다.":"등록된 방문지가 없습니다.")));return}
  list.forEach(function(p){
   var q="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.n+" "+p.c);
-  var c=h("article","pl",'<div class="row"><span class="dn">'+p.d+'일차</span><span>'+esc(p.c)+'</span></div><h3>'+esc(p.n)+'</h3><p>'+esc(p.t)+'</p><div class="tip"><b>팁</b> '+esc(p.tip)+'</div><a class="gm" href="'+q+'" target="_blank" rel="noopener">구글 지도에서 보기</a>');
+  var ph=PHOTO[p.n]?'<img class="ph" src="assets/'+PHOTO[p.n]+'.jpg" alt="'+esc(p.c+' '+p.n)+'" loading="lazy" decoding="async" width="960" height="640">':'';
+  var c=h("article","pl",ph+'<div class="row"><span class="dn">'+p.d+'일차</span><span>'+esc(p.c)+'</span></div><h3>'+esc(p.n)+'</h3><p>'+esc(p.t)+'</p><div class="tip"><b>팁</b> '+esc(p.tip)+'</div><a class="gm" href="'+q+'" target="_blank" rel="noopener">구글 지도에서 보기</a>');
   g.appendChild(c);
  });
 }
@@ -754,6 +765,16 @@ document.querySelectorAll('a[href="#shop"]').forEach(function(a){a.addEventListe
 </script>
 </div>
 
+<script>
+(function(){
+ if(!('IntersectionObserver' in window))return;
+ var els=document.querySelectorAll('#site section>.wrap>h2,#site section>.wrap>.lead,#site section>.wrap>.chips,#site .mapgrid,#site .pl,#site .sh,#site .rules>.card,#site .two>.card,#site .annex .card,#site .lgrid,#site #lastday .hero');
+ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});
+ els.forEach(function(el,i){var sib=el.parentNode?Array.prototype.indexOf.call(el.parentNode.children,el):0;el.style.transitionDelay=Math.min(sib,6)*70+'ms';el.classList.add('rv');io.observe(el)});
+ /* 일차 필터로 다시 그려지는 카드도 바로 보이게 */
+ new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.classList&&n.classList.contains('pl')){n.classList.add('rv');requestAnimationFrame(function(){n.classList.add('in')})}})})}).observe(document.getElementById('pgrid'),{childList:true});
+})();
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>setTimeout(function(){var r=document.documentElement;if(!r.dataset.scene){r.classList.add('no-webgl');}},6000);</script>
 <script type="module">
@@ -770,7 +791,7 @@ let rnd = null;
 try { rnd = new THREE.WebGLRenderer({ canvas:cv, antialias:false, alpha:true, powerPreference:'low-power' }); } catch(e){ rnd = null; }
 let alive = false;
 try { alive = !!(rnd && rnd.getContext && rnd.getContext()); } catch(e){ alive = false; }
-if (!alive) root.classList.add('no-webgl');
+if (!alive || REDUCED) root.classList.add('no-webgl');
 else { try { boot(); } catch(e){ console.error('[scene]', e); root.classList.add('no-webgl'); } }
 
 /* 위경도 -> 구면 좌표 (r=1) */
@@ -1150,8 +1171,11 @@ function boot(){
     v3.copy(world).project(camera);
     if (v3.z > 1){ el.classList.remove('on'); return; }
     const x = (v3.x*0.5+0.5)*W, y = (-v3.y*0.5+0.5)*H;
-    const base = anchor === 'end' ? 'translate(-100%,-50%)' : anchor === 'start' ? 'translate(0,-50%)' : 'translate(-50%,-50%)';
-    el.style.transform = base + ' translate(' + (x+dx).toFixed(1) + 'px,' + (y+dy).toFixed(1) + 'px)';
+    /* 라벨이 화면 가장자리에 붙지 않게 16px 안쪽으로 가둔다 */
+    const w = el._w || (el._w = el.offsetWidth);
+    let left = x + dx - (anchor === 'end' ? w : anchor === 'start' ? 0 : w/2);
+    left = clamp(left, 16, Math.max(16, W - 16 - w));
+    el.style.transform = 'translate(' + left.toFixed(1) + 'px,' + (y+dy).toFixed(1) + 'px) translateY(-50%)';
     el.classList.add('on');
   }
 
