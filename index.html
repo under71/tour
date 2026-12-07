@@ -231,6 +231,7 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 .pin.on{fill:var(--accent);stroke:var(--accent)}
 .lbl{font:700 14px var(--font);fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:4px}
 .lbl.dim{fill:var(--muted);font-weight:500}
+.leg{font:600 12px var(--font);fill:var(--accent,#b4491f);paint-order:stroke;stroke:var(--land);stroke-width:4px;pointer-events:none}
 .cityhit{cursor:pointer;outline:none}
 .cityhit .hit{fill:transparent}
 .pin{transition:r .25s ease}
@@ -612,6 +613,13 @@ var CITY={
  MAD:{n:"마드리드",lon:-3.704,lat:40.417,dx:14,dy:5,a:"start"},
  ZAZ:{n:"사라고사",lon:-0.889,lat:41.649,dx:14,dy:5,a:"start"}
 };
+/* 이동 구간: 하나투어 안내의 45인승 이상 대형 버스 기준, 도로 주행 시간 대략값(휴게·식사 정차 제외). 분 단위 */
+var LEGS={"BCN-VLC":240,"VLC-GRX":330,"GRX-RND":195,"RND-SVQ":105,"SVQ-CSG":270,"CSG-TOL":60,"TOL-MAD":60,"MAD-ZAZ":210,"ZAZ-MON":180,"MON-BCN":60};
+/* 라벨 위치 보정 [선분 위 비율, x, y]: 도시 이름과 겹치지 않게 */
+var LEGOFF={"GRX-RND":[.5,0,-12],"RND-SVQ":[.65,-20,20],"CSG-TOL":[.5,30,0],"TOL-MAD":[.5,46,4],"ZAZ-MON":[.5,0,22],"MON-BCN":[.5,36,-10]};
+function legMin(a,b){return LEGS[a+"-"+b]||0}
+function fmtMin(m){var hh=Math.floor(m/60),mm=m%60;return(hh?hh+"시간":"")+(mm?(hh?" ":"")+mm+"분":"")}
+function dayBus(D){var t=0;for(var i=0;i<D.path.length-1;i++)t+=legMin(D.path[i],D.path[i+1]);return t}
 var DAYS=[
  {d:1,date:"12/16(수)",route:"인천 → 바르셀로나",path:["BCN"],pins:["BCN"],stops:["11:30 인천 출발(TW0407), 18:25 바르셀로나 도착","공항에서 하나투어 피켓을 든 가이드와 만나 호텔로 이동"],stay:"바르셀로나 · 알렉상드르 피라 콩그레스 4성(예정)",meal:"기내식(중식, 석식)"},
  {d:2,date:"12/17(목)",route:"바르셀로나 → 발렌시아",path:["BCN","VLC"],pins:["BCN","VLC"],stops:["성 가족 성당","구엘 공원","발렌시아로 이동"],stay:"발렌시아",meal:"일정표에 별도 표기 없음"},
@@ -720,6 +728,14 @@ function drawMap(){
   if(sel===0||sel!==D.d)gSeg.appendChild(el("polyline",{"class":cls,points:p}));
  });
  if(sel){var D=DAYS[sel-1];if(D.path.length>1){var p2=D.path.map(function(k){var q=cityXY(k);return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ");gSeg.appendChild(el("polyline",{"class":"seg on draw",points:p2,pathLength:1}))}}
+ DAYS.forEach(function(D){
+  if(sel!==0&&sel!==D.d)return;
+  for(var i=0;i<D.path.length-1;i++){
+   var m=legMin(D.path[i],D.path[i+1]);if(!m||(sel===0&&m<150))continue;
+   var a=cityXY(D.path[i]),b=cityXY(D.path[i+1]),o=LEGOFF[D.path[i]+"-"+D.path[i+1]]||[.5,0,-6];
+   gSeg.appendChild(el("text",{x:(a[0]+(b[0]-a[0])*o[0]+o[1]).toFixed(1),y:(a[1]+(b[1]-a[1])*o[0]+o[2]).toFixed(1),"class":"leg","text-anchor":"middle"},"🚌 "+fmtMin(m)));
+  }
+ });
  var active={};
  if(sel===0){Object.keys(CITY).forEach(function(k){active[k]=1})}else{DAYS[sel-1].pins.forEach(function(k){active[k]=1})}
  Object.keys(CITY).forEach(function(k){
@@ -757,12 +773,12 @@ function panel(){
  var box=$("daypanel");
  if(state.day===0){
   var items=DAYS.map(function(D){return'<li><b>'+D.d+'일차 '+esc(D.date)+'</b> '+esc(D.route)+'</li>'}).join("");
-  box.innerHTML='<div class="dayhead"><h3>전체 일정</h3><span class="date">7박 9일</span></div><div class="route">바르셀로나에서 출발해 바르셀로나로 돌아옵니다</div><ul class="stops">'+items+'</ul><div class="meta"><span>지도의 도시나 일차를 누르면 그날의 방문지와 숙박지를 볼 수 있습니다. 바르셀로나처럼 여러 번 들르는 도시는 다시 누를 때마다 다음 일차로 넘어갑니다.</span></div>';
+  box.innerHTML='<div class="dayhead"><h3>전체 일정</h3><span class="date">7박 9일</span></div><div class="route">바르셀로나에서 출발해 바르셀로나로 돌아옵니다</div><ul class="stops">'+items+'</ul><div class="meta"><span><b>이동</b> 스페인 안에서는 모두 대형 버스로 약 '+fmtMin(DAYS.reduce(function(t,D){return t+dayBus(D)},0))+'(정차 제외, 2일차~7일차 합계)</span></div><div class="meta"><span>지도의 도시나 일차를 누르면 그날의 방문지와 숙박지를 볼 수 있습니다. 바르셀로나처럼 여러 번 들르는 도시는 다시 누를 때마다 다음 일차로 넘어갑니다.</span></div>';
   return;
  }
  var D=DAYS[state.day-1];
  var stops=D.stops.map(function(s){return"<li>"+esc(s)+"</li>"}).join("");
- box.innerHTML='<div class="dayhead"><h3>'+D.d+'일차'+(D.last?'<span class="tag">자유시간 있음</span>':'')+'</h3><span class="date">'+esc(D.date)+'</span></div><div class="route">'+esc(D.route)+'</div><ul class="stops">'+stops+'</ul><div class="meta"><span><b>숙박</b> '+esc(D.stay)+'</span><span><b>식사</b> '+esc(D.meal)+'</span></div>'+(D.last?'<div class="meta"><a href="#lastday">마지막 날 자유시간 계획 보기</a></div>':'');
+ box.innerHTML='<div class="dayhead"><h3>'+D.d+'일차'+(D.last?'<span class="tag">자유시간 있음</span>':'')+'</h3><span class="date">'+esc(D.date)+'</span></div><div class="route">'+esc(D.route)+'</div><ul class="stops">'+stops+'</ul>'+(dayBus(D)?'<div class="meta"><span><b>이동</b> 대형 버스 약 '+fmtMin(dayBus(D))+' (정차 제외)</span></div>':'')+'<div class="meta"><span><b>숙박</b> '+esc(D.stay)+'</span><span><b>식사</b> '+esc(D.meal)+'</span></div>'+(D.last?'<div class="meta"><a href="#lastday">마지막 날 자유시간 계획 보기</a></div>':'');
 }
 var PHOTO={"성 가족 성당(사그라다 파밀리아)":"sagrada","구엘 공원":"guell","알함브라 궁전":"alhambra","알바이신 지구":"albaicin","누에보 다리":"ronda","스페인 광장":"plaza","세비야 대성당과 히랄다 탑":"giralda","콘수에그라 풍차 언덕":"consuegra","톨레도 파라도르 티타임":"toledo","마요르 광장과 마드리드 왕궁":"madrid","필라르 대성당과 필라르 광장":"pilar","몬세라트 수도원":"montserrat","까사 밀라":"mila","까사 바뜨요":"batllo","크리스마스 마켓":"market"};
 /* 방문지별 링크: 구글 지도 검색어(현지 표기), 공식 사이트(있을 때), 없으면 한국어 위키백과 */
