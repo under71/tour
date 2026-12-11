@@ -601,7 +601,7 @@ footer{padding:28px 0 56px;color:var(--muted);font-size:13px}
    <dt>인솔자</dt><dd>동행하지 않음. 현지 가이드 미팅 상품이며 가이드는 출발 3일 전에 확정</dd>
    <dt>바르셀로나 공항</dt><dd>입국 심사와 수하물 수령 후 게이트로 나오면 하나투어 피켓을 든 가이드를 만남</dd>
    <dt>입출국 심사</dt><dd>2025-10-12부터 쉥겐 국가 입출국에 EES(얼굴 인식, 지문 등록) 적용. 심사 시간이 길어질 수 있음</dd>
-   <dt>호텔</dt><dd>1일차 알렉상드르 피라 콩그레스 4성(예정). 발렌시아와 그라나다 등 나머지 호텔도 예정 표기이고 출발 3일 전 확정, 1일 전 카카오 알림톡으로 안내</dd>
+   <dt>호텔</dt><dd>1일차 알렉상드르 피라 콩그레스 4성(확정). 발렌시아와 그라나다 등 나머지 호텔도 예정 표기이고 출발 3일 전 확정, 1일 전 카카오 알림톡으로 안내</dd>
    <dt>선택관광</dt><dd>출발 7일 전(12/9)까지 사전 신청 가능, 이후는 현지 확인. 참여하지 않아도 불이익 없음. 목록은 공식 페이지에서 확인</dd>
    <dt>쇼핑</dt><dd>쇼핑센터 방문 없음. 해외 구입 물품이 US$800을 넘으면 입국 때 관세가 붙을 수 있음</dd>
   </dl>
@@ -642,9 +642,9 @@ var GQ={BCN:"Barcelona, Spain",MON:"Monestir de Montserrat, Spain",VLC:"Valencia
 var AIRQ="Aeropuerto de Barcelona-El Prat, Spain",HOTELQ="Hotel Alexandre Fira Congress, Barcelona, Spain";
 function legsOf(D){
  var r=[];
- if(D.d===1)r.push({a:"바르셀로나 공항",b:"호텔(예정)",qa:AIRQ,qb:HOTELQ});
+ if(D.d===1)r.push({a:"바르셀로나 공항",b:"호텔",qa:AIRQ,qb:HOTELQ});
  for(var i=0;i<D.path.length-1;i++){var x=D.path[i],y=D.path[i+1];r.push({a:CITY[x].n,b:CITY[y].n,qa:GQ[x],qb:GQ[y],m:legMin(x,y)})}
- if(D.d===8)r.push({a:"호텔(예정)",b:"바르셀로나 공항",qa:HOTELQ,qb:AIRQ});
+ if(D.d===8)r.push({a:"호텔",b:"바르셀로나 공항",qa:HOTELQ,qb:AIRQ});
  return r;
 }
 function gmapLink(l){return"https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(l.qa)+"&destination="+encodeURIComponent(l.qb)+"&travelmode=driving"}
@@ -656,7 +656,7 @@ function legsHtml(D){
 }
 /* 숙박 호텔: 하나투어 일정표 기준. status "예정"이면 후보만, "확정"이면 pros·info·fac(시설)을 채운다. 출발 3일 전(12/13)까지 확정 예정 */
 var HOTELS={
- 1:{city:"바르셀로나",status:"예정",list:[{n:"알렉상드르 피라 콩그레스",en:"Alexandre Fira Congress"},{n:"호텔 바달로나 타워",en:"Hotel Badalona Tower"},{n:"호텔 BCN 이벤트",en:"Hotel SB BCN Event"},{n:"호텔 악타 산트 저스트",en:"Hotel Acta Sant Just"}]},
+ 1:{city:"바르셀로나",status:"확정",list:[{n:"알렉상드르 피라 콩그레스",en:"Alexandre Fira Congress",info:"바르셀로나 인근 오스피탈레트 데 요브레가트의 피라 그란 비아 전시장 맞은편에 있는 4성급 호텔입니다. 지하철 L9 피라역이 약 100m이고, 공항 두 터미널로 바로 연결됩니다. 시내 중심까지는 약 20분 거리입니다.",pros:["지하철 L9 피라역 약 100m로 공항 이동이 편함(차로 약 10분)","레스토랑, 카페, 루프탑 바가 호텔 안에 있음","객실 와이파이 무료, 부킹닷컴 와이파이 평점 8.6","부킹닷컴 평점 약 8.2(후기 1,000건 이상)"],fac:["레스토랑","카페","루프탑 바","헬스장","와이파이","주차(유료)","조식 뷔페","야외 수영장(6/15~9/15만 운영, 12월 이용 불가)"]}]},
  3:{city:"그라나다",status:"예정",list:[{n:"그란 호텔 루나 데 그라나다",en:"Gran Hotel Luna de Granada"},{n:"호텔 마시아 레알 데 라 알람브라",en:"Hotel Macia Real de La Alhambra"},{n:"호텔 그라나다 바이 피에르 앤드 바캉스",en:"Hotel Granada by Pierre & Vacances"},{n:"옥시덴탈 그라나다",en:"Occidental Granada"}]},
  5:{city:"마드리드",status:"예정",list:[{n:"유로스타스 푸에르타 마드리드",en:"Eurostars Puerta Madrid"}]},
  6:{city:"사라고사",status:"예정",list:[{n:"호텔 에우로스타스 레이 페르난도",en:"Hotel Eurostars Rey Fernando"},{n:"호텔 유로스타 사라고사",en:"Hotel Eurostars Zaragoza"},{n:"트리프 사라고사 호텔",en:"Zentral Ave"},{n:"B&B 호텔 사라고사 로스 엔라세스 역",en:"B&B Hotel Zaragoza Los Enlaces Estación"}]}
