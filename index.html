@@ -268,6 +268,7 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 .hotel .star{font-size:12px;color:var(--gold)}
 .hotel .hinfo{margin:6px 0 0;color:var(--muted)}
 .hotel .pros{margin:6px 0 0;padding-left:18px}
+.hotel .bf{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--fir-soft);color:var(--fir);font-weight:600}
 .fac{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .fac span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--fir-soft);color:var(--fir)}
 .legs{margin-top:16px;display:grid;gap:10px}
@@ -656,7 +657,7 @@ function legsHtml(D){
 }
 /* 숙박 호텔: 하나투어 일정표 기준. status "예정"이면 후보만, "확정"이면 pros·info·fac(시설)을 채운다. 출발 3일 전(12/13)까지 확정 예정 */
 var HOTELS={
- 1:{city:"바르셀로나",status:"확정",list:[{n:"알렉상드르 피라 콩그레스",en:"Alexandre Fira Congress",info:"바르셀로나 인근 오스피탈레트 데 요브레가트의 피라 그란 비아 전시장 맞은편에 있는 4성급 호텔입니다. 지하철 L9 피라역이 약 100m이고, 공항 두 터미널로 바로 연결됩니다. 시내 중심까지는 약 20분 거리입니다.",pros:["지하철 L9 피라역 약 100m로 공항 이동이 편함(차로 약 10분)","레스토랑, 카페, 루프탑 바가 호텔 안에 있음","객실 와이파이 무료, 부킹닷컴 와이파이 평점 8.6","부킹닷컴 평점 약 8.2(후기 1,000건 이상)"],fac:["레스토랑","카페","루프탑 바","헬스장","와이파이","주차(유료)","조식 뷔페","야외 수영장(6/15~9/15만 운영, 12월 이용 불가)"]}]},
+ 1:{city:"바르셀로나",status:"확정",list:[{n:"알렉상드르 피라 콩그레스",en:"Alexandre Fira Congress",info:"바르셀로나 인근 오스피탈레트 데 요브레가트의 피라 그란 비아 전시장 맞은편에 있는 4성급 호텔입니다. 지하철 L9 피라역이 약 100m이고, 공항 두 터미널로 바로 연결됩니다. 시내 중심까지는 약 20분 거리입니다.",pros:["지하철 L9 피라역 약 100m로 공항 이동이 편함(차로 약 10분)","레스토랑, 카페, 루프탑 바가 호텔 안에 있음","객실 와이파이 무료, 부킹닷컴 와이파이 평점 8.6","부킹닷컴 평점 약 8.2(후기 1,000건 이상)"],fac:["레스토랑","카페","루프탑 바","헬스장","와이파이","주차(유료)","조식 뷔페(포함)","야외 수영장(6/15~9/15만 운영, 12월 이용 불가)"]}]},
  3:{city:"그라나다",status:"예정",list:[{n:"그란 호텔 루나 데 그라나다",en:"Gran Hotel Luna de Granada"},{n:"호텔 마시아 레알 데 라 알람브라",en:"Hotel Macia Real de La Alhambra"},{n:"호텔 그라나다 바이 피에르 앤드 바캉스",en:"Hotel Granada by Pierre & Vacances"},{n:"옥시덴탈 그라나다",en:"Occidental Granada"}]},
  5:{city:"마드리드",status:"예정",list:[{n:"유로스타스 푸에르타 마드리드",en:"Eurostars Puerta Madrid"}]},
  6:{city:"사라고사",status:"예정",list:[{n:"호텔 에우로스타스 레이 페르난도",en:"Hotel Eurostars Rey Fernando"},{n:"호텔 유로스타 사라고사",en:"Hotel Eurostars Zaragoza"},{n:"트리프 사라고사 호텔",en:"Zentral Ave"},{n:"B&B 호텔 사라고사 로스 엔라세스 역",en:"B&B Hotel Zaragoza Los Enlaces Estación"}]}
@@ -668,21 +669,21 @@ function hotelHtml(D){
   var f=(x.fac&&x.fac.length)?'<div class="fac">'+x.fac.map(function(t){return'<span>'+esc(t)+'</span>'}).join("")+'</div>':"";
   var p=(x.pros&&x.pros.length)?'<ul class="pros">'+x.pros.map(function(t){return'<li>'+esc(t)+'</li>'}).join("")+'</ul>':"";
   var inf=x.info?'<p class="hinfo">'+esc(x.info)+'</p>':"";
-  return'<div class="hotel"><b>'+esc(x.n)+'</b> <span class="en">'+esc(x.en)+'</span> <span class="star">4성급</span>'+inf+p+f+'</div>'}).join("");
- return'<div class="hotels"><h4>숙박 호텔 <span class="hst '+(conf?"ok":"")+'">'+(conf?"확정":"예정 후보 "+H.list.length+"곳")+'</span></h4>'+(conf?"":'<p class="hnote">출발 3일 전(12/13 전후)까지 하나투어가 확정합니다. 확정되면 장점과 시설을 이곳에 채웁니다.</p>')+rows+'</div>';
+  return'<div class="hotel"><b>'+esc(x.n)+'</b> <span class="en">'+esc(x.en)+'</span> <span class="star">4성급</span> <span class="bf">조식 포함</span>'+inf+p+f+'</div>'}).join("");
+ return'<div class="hotels"><h4>숙박 호텔 <span class="hst '+(conf?"ok":"")+'">'+(conf?"확정":"예정 후보 "+H.list.length+"곳")+'</span></h4><p class="hnote">모든 숙박은 조식이 포함됩니다.</p>'+(conf?"":'<p class="hnote">출발 3일 전(12/13 전후)까지 하나투어가 확정합니다. 확정되면 장점과 시설을 이곳에 채웁니다.</p>')+rows+'</div>';
 }
 function legMin(a,b){return LEGS[a+"-"+b]||0}
 function fmtMin(m){var hh=Math.floor(m/60),mm=m%60;return(hh?hh+"시간":"")+(mm?(hh?" ":"")+mm+"분":"")}
 function dayBus(D){var t=0;for(var i=0;i<D.path.length-1;i++)t+=legMin(D.path[i],D.path[i+1]);return t}
 var DAYS=[
- {d:1,date:"12/16(수)",route:"인천 → 바르셀로나",path:["BCN"],pins:["BCN"],stops:["11:30 인천 출발(TW0407), 18:25 바르셀로나 도착","공항에서 하나투어 피켓을 든 가이드와 만나 호텔로 이동"],stay:"바르셀로나 · 알렉상드르 피라 콩그레스 4성(예정)",meal:"기내식(중식, 석식)"},
- {d:2,date:"12/17(목)",route:"바르셀로나 → 발렌시아",path:["BCN","VLC"],pins:["BCN","VLC"],stops:["성 가족 성당","구엘 공원","발렌시아로 이동"],stay:"발렌시아",meal:"일정표에 별도 표기 없음"},
- {d:3,date:"12/18(금)",route:"발렌시아 → 그라나다",path:["VLC","GRX"],pins:["VLC","GRX"],stops:["알함브라 궁전","헤네랄리페","카를로스 5세 궁전","알카사바","알바이신 지구 조망"],stay:"그라나다",meal:"일정표에 별도 표기 없음"},
- {d:4,date:"12/19(토)",route:"그라나다 → 론다 → 세비야",path:["GRX","RND","SVQ"],pins:["GRX","RND","SVQ"],stops:["누에보 다리","투우장","스페인 광장","세비야 대성당","히랄다 탑","플라멩코 공연(하나팩 2.0 특전)"],stay:"세비야",meal:"일정표에 별도 표기 없음"},
- {d:5,date:"12/20(일)",route:"세비야 → 콘수에그라 → 톨레도 → 마드리드",path:["SVQ","CSG","TOL","MAD"],pins:["SVQ","CSG","TOL","MAD"],stops:["콘수에그라 풍차 언덕","톨레도 대성당","산토 토메 교회","톨레도 파라도르에서 티타임"],stay:"마드리드",meal:"일정표에 별도 표기 없음"},
- {d:6,date:"12/21(월)",route:"마드리드 → 사라고사",path:["MAD","ZAZ"],pins:["MAD","ZAZ"],stops:["프라도 미술관","마요르 광장","마드리드 왕궁","추로스","필라르 대성당","필라르 광장"],stay:"사라고사",meal:"추로스"},
- {d:7,date:"12/22(화)",route:"사라고사 → 몬세라트 → 바르셀로나",path:["ZAZ","MON","BCN"],pins:["ZAZ","MON","BCN"],stops:["몬세라트 수도원","몬세라트 케이블카(하나팩 2.0 특전)"],stay:"바르셀로나",meal:"일정표에 별도 표기 없음"},
- {d:8,date:"12/23(수)",route:"바르셀로나 · 스페인 마지막 날",path:["BCN"],pins:["BCN"],stops:["까사 밀라","까사 바뜨요","바르셀로나 크리스마스 마켓","까딸루냐 광장","람블라스 거리","보께리아 시장","고딕지구","자유시간(아래 계획 참고), 밤 비행기로 출발 예정"],stay:"기내 숙박",meal:"일정표에 별도 표기 없음",last:true},
+ {d:1,date:"12/16(수)",route:"인천 → 바르셀로나",path:["BCN"],pins:["BCN"],stops:["11:30 인천 출발(TW0407), 18:25 바르셀로나 도착","공항에서 하나투어 피켓을 든 가이드와 만나 호텔로 이동"],stay:"바르셀로나 · 알렉상드르 피라 콩그레스 4성(확정)",meal:"기내식(중식, 석식)"},
+ {d:2,date:"12/17(목)",route:"바르셀로나 → 발렌시아",path:["BCN","VLC"],pins:["BCN","VLC"],stops:["성 가족 성당","구엘 공원","발렌시아로 이동"],stay:"발렌시아",meal:"조식 호텔식(포함)"},
+ {d:3,date:"12/18(금)",route:"발렌시아 → 그라나다",path:["VLC","GRX"],pins:["VLC","GRX"],stops:["알함브라 궁전","헤네랄리페","카를로스 5세 궁전","알카사바","알바이신 지구 조망"],stay:"그라나다",meal:"조식 호텔식(포함)"},
+ {d:4,date:"12/19(토)",route:"그라나다 → 론다 → 세비야",path:["GRX","RND","SVQ"],pins:["GRX","RND","SVQ"],stops:["누에보 다리","투우장","스페인 광장","세비야 대성당","히랄다 탑","플라멩코 공연(하나팩 2.0 특전)"],stay:"세비야",meal:"조식 호텔식(포함)"},
+ {d:5,date:"12/20(일)",route:"세비야 → 콘수에그라 → 톨레도 → 마드리드",path:["SVQ","CSG","TOL","MAD"],pins:["SVQ","CSG","TOL","MAD"],stops:["콘수에그라 풍차 언덕","톨레도 대성당","산토 토메 교회","톨레도 파라도르에서 티타임"],stay:"마드리드",meal:"조식 호텔식(포함)"},
+ {d:6,date:"12/21(월)",route:"마드리드 → 사라고사",path:["MAD","ZAZ"],pins:["MAD","ZAZ"],stops:["프라도 미술관","마요르 광장","마드리드 왕궁","추로스","필라르 대성당","필라르 광장"],stay:"사라고사",meal:"조식 호텔식(포함) · 추로스"},
+ {d:7,date:"12/22(화)",route:"사라고사 → 몬세라트 → 바르셀로나",path:["ZAZ","MON","BCN"],pins:["ZAZ","MON","BCN"],stops:["몬세라트 수도원","몬세라트 케이블카(하나팩 2.0 특전)"],stay:"바르셀로나",meal:"조식 호텔식(포함)"},
+ {d:8,date:"12/23(수)",route:"바르셀로나 · 스페인 마지막 날",path:["BCN"],pins:["BCN"],stops:["까사 밀라","까사 바뜨요","바르셀로나 크리스마스 마켓","까딸루냐 광장","람블라스 거리","보께리아 시장","고딕지구","자유시간(아래 계획 참고), 밤 비행기로 출발 예정"],stay:"기내 숙박",meal:"조식 호텔식(포함)",last:true},
  {d:9,date:"12/24(목)",route:"인천 도착",path:[],pins:[],stops:["16:50 인천 도착(TW0408)"],stay:"-",meal:"기내식(상품 페이지 기준 확인 필요)"}
 ];
 var PLACES=[
