@@ -1,0 +1,2351 @@
+{
+ "url": "https://tour.lupa.kr/",
+ "at": "2026-12-07T11:41:39.860Z",
+ "allow": [],
+ "viewports": [
+  {
+   "width": 1440,
+   "height": 900,
+   "load": "load",
+   "screens": 12,
+   "filled": [
+    0.19,
+    0.18,
+    0.06,
+    0.06,
+    0.06,
+    0.05,
+    0.42,
+    0.57,
+    0.51,
+    0.68,
+    0.73,
+    0.73
+   ],
+   "motion": {
+    "elements": 61,
+    "css": 0,
+    "transitions": 46,
+    "scripted": 15,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "page": {
+     "height": 16729,
+     "screens": 18.6,
+     "words": 2295,
+     "img": 15,
+     "video": 0,
+     "canvas": 1,
+     "svg": 2,
+     "sections": 6,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 0,
+     "uiAbuse": false,
+     "realPictures": 15,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [
+      "sagrada.jpg",
+      "guell.jpg",
+      "alhambra.jpg",
+      "albaicin.jpg",
+      "ronda.jpg",
+      "plaza.jpg",
+      "giralda.jpg",
+      "consuegra.jpg"
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "크리스마스 마켓, 겨울의 스페인",
+     "words": 4,
+     "chars": 17,
+     "lines": 2,
+     "size": 66.2,
+     "vw": 4.6,
+     "font": "Noto Sans KR",
+     "weight": 900,
+     "tracking": -0.035,
+     "leading": 1.06,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "left",
+     "widthRatio": 0.39,
+     "top": 177,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "크리스마스 마켓, 겨울의 스페인",
+     "words": 4,
+     "lines": 2,
+     "size": 66.2,
+     "font": "Noto Sans KR"
+    },
+    "headings": [
+     {
+      "text": "열한 개의 지점, 아홉 개의 날",
+      "words": 6,
+      "chars": 17,
+      "lines": 2,
+      "size": 42,
+      "vw": 2.9,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.24,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.18,
+      "top": 74,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "크리스마스 마켓, 겨울의 스페인",
+      "words": 4,
+      "chars": 17,
+      "lines": 2,
+      "size": 66.2,
+      "vw": 4.6,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.035,
+      "leading": 1.06,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.39,
+      "top": 177,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "스페인 일주 9일, 크리스마스 마켓",
+      "words": 5,
+      "chars": 19,
+      "lines": 1,
+      "size": 60,
+      "vw": 4.2,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.73,
+      "top": 6052,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "지도와 일차별 일정",
+      "words": 3,
+      "chars": 10,
+      "lines": 1,
+      "size": 42,
+      "vw": 2.9,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.73,
+      "top": 6753,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "방문지 특징",
+      "words": 2,
+      "chars": 6,
+      "lines": 1,
+      "size": 42,
+      "vw": 2.9,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.73,
+      "top": 7608,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "마지막 날 자유시간 계획",
+      "words": 4,
+      "chars": 13,
+      "lines": 1,
+      "size": 42,
+      "vw": 2.9,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.73,
+      "top": 12315,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "동선별 쇼핑 가이드",
+      "words": 3,
+      "chars": 10,
+      "lines": 1,
+      "size": 42,
+      "vw": 2.9,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.22,
+      "top": 13944,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "준비와 유의",
+      "words": 2,
+      "chars": 6,
+      "lines": 1,
+      "size": 42,
+      "vw": 2.9,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.73,
+      "top": 14195,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "별첨 하나투어 공식 정보",
+      "words": 4,
+      "chars": 13,
+      "lines": 1,
+      "size": 42,
+      "vw": 2.9,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.73,
+      "top": 14867,
+      "tag": "h2",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 9,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": 4,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Noto Sans KR",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      22,
+      42,
+      60,
+      66
+     ],
+     "sizeCount": 13,
+     "notLoaded": [],
+     "body": {
+      "font": "Noto Sans KR",
+      "size": 16,
+      "leading": 1.65,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 13.4
+     },
+     "measureChars": 161,
+     "max": {
+      "size": 66.2,
+      "vw": 4.6,
+      "font": "Noto Sans KR",
+      "text": "크리스마스 마켓,겨울의 스페인"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0.07,
+     "centerShare": 0,
+     "smallText": 3
+    },
+    "eyebrows": [
+     {
+      "text": "무겁고 깨지는 것은 마지막 날에",
+      "above": "준비와 유의",
+      "upper": false,
+      "tracked": false,
+      "mono": false,
+      "pill": false,
+      "size": 16,
+      "top": 14138
+     },
+     {
+      "text": "살 시점",
+      "above": "별첨 하나투어 공식 정보",
+      "upper": false,
+      "tracked": false,
+      "mono": false,
+      "pill": false,
+      "size": 15,
+      "top": 14798
+     }
+    ],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#0f1a1e",
+     "bodyBgHsl": {
+      "h": 196,
+      "s": 0.33,
+      "l": 0.09
+     },
+     "dark": true,
+     "sectionBgs": [
+      {
+       "color": "#0f1a1e",
+       "top": 5940,
+       "hsl": {
+        "h": 196,
+        "s": 0.33,
+        "l": 0.09
+       }
+      },
+      {
+       "color": "#5fc2a0",
+       "top": 5940,
+       "hsl": {
+        "h": 159,
+        "s": 0.45,
+        "l": 0.57
+       }
+      },
+      {
+       "color": "#17262c",
+       "top": 15012,
+       "hsl": {
+        "h": 197,
+        "s": 0.31,
+        "l": 0.13
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#e8efef",
+       "share": 0.69
+      },
+      {
+       "color": "#9fb0b5",
+       "share": 0.24
+      },
+      {
+       "color": "#ef6a82",
+       "share": 0.03
+      },
+      {
+       "color": "#0f1a1e",
+       "share": 0.03
+      },
+      {
+       "color": "#e3b45a",
+       "share": 0
+      }
+     ],
+     "button": {
+      "bg": "#17262c",
+      "hsl": {
+       "h": 197,
+       "s": 0.31,
+       "l": 0.13
+      },
+      "fg": "#e8efef"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 29,
+     "inHero": 1,
+     "radius": "pill",
+     "height": 39,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "일차별 일정 보기"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 68,
+     "boxRadius": 12,
+     "squareMedia": 1,
+     "roundedMedia": 15,
+     "mediaRadius": 12,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 6,
+       "iconTopped": false,
+       "rounded": true,
+       "top": 6223
+      },
+      {
+       "count": 23,
+       "iconTopped": false,
+       "rounded": true,
+       "top": 7808
+      },
+      {
+       "count": 4,
+       "iconTopped": false,
+       "rounded": true,
+       "top": 15012
+      }
+     ]
+    },
+    "heroMedia": [
+     {
+      "type": "canvas",
+      "ratio": 1
+     }
+    ],
+    "nav": {
+     "links": 0,
+     "fixed": false,
+     "height": 616,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "noto sans kr"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "pageH": 16729,
+    "margins": {
+     "left": 72,
+     "right": 217
+    },
+    "sections": [
+     {
+      "sel": "div#stagewrap",
+      "tag": "div",
+      "top": 0,
+      "height": 5940,
+      "words": 82,
+      "media": 1,
+      "middle": 94,
+      "heading": {
+       "text": "크리스마스 마켓,",
+       "size": 66,
+       "tag": "h1"
+      },
+      "left": 72,
+      "right": 220,
+      "textLeft": 72,
+      "textRight": 220,
+      "fullBleed": true,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": true
+     },
+     {
+      "sel": "header.top",
+      "tag": "header",
+      "top": 5940,
+      "height": 616,
+      "words": 79,
+      "media": 0,
+      "middle": 83,
+      "heading": {
+       "text": "스페인 일주 9일, 크리스마스 마켓",
+       "size": 60,
+       "tag": "h2"
+      },
+      "left": 198,
+      "right": 249,
+      "textLeft": 198,
+      "textRight": 249,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#map",
+      "tag": "section",
+      "top": 6613,
+      "height": 856,
+      "words": 115,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "지도와 일차별 일정",
+       "size": 42,
+       "tag": "h2"
+      },
+      "left": 198,
+      "right": 256,
+      "textLeft": 198,
+      "textRight": 256,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#places",
+      "tag": "section",
+      "top": 7468,
+      "height": 4682,
+      "words": 651,
+      "media": 12,
+      "middle": 14,
+      "heading": {
+       "text": "방문지 특징",
+       "size": 42,
+       "tag": "h2"
+      },
+      "left": 198,
+      "right": 198,
+      "textLeft": 198,
+      "textRight": 217,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#lastday",
+      "tag": "section",
+      "top": 12151,
+      "height": 1636,
+      "words": 96,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": 218,
+      "right": 345,
+      "textLeft": 218,
+      "textRight": 345,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#shop",
+      "tag": "section",
+      "top": 13786,
+      "height": 245,
+      "words": 8,
+      "media": 0,
+      "middle": 20,
+      "heading": {
+       "text": "동선별 쇼핑 가이드",
+       "size": 42,
+       "tag": "h2"
+      },
+      "left": 220,
+      "right": 695,
+      "textLeft": 220,
+      "textRight": 695,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#prep",
+      "tag": "section",
+      "top": 14031,
+      "height": 672,
+      "words": 0,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": null,
+      "right": null,
+      "textLeft": null,
+      "textRight": null,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#annex.annex",
+      "tag": "section",
+      "top": 14703,
+      "height": 2026,
+      "words": 253,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": 198,
+      "right": 201,
+      "textLeft": 198,
+      "textRight": 201,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "크리스마스 마켓, 겨울의 스페인",
+      "size": 66,
+      "top": 177,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 216,
+      "n": 16
+     },
+     {
+      "x": 569,
+      "n": 12
+     },
+     {
+      "x": 921,
+      "n": 12
+     },
+     {
+      "x": 198,
+      "n": 6
+     },
+     {
+      "x": 72,
+      "n": 3
+     },
+     {
+      "x": 92,
+      "n": 1
+     },
+     {
+      "x": 240,
+      "n": 1
+     },
+     {
+      "x": 806,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 52,
+    "bodySize": 16,
+    "stage": false,
+    "explains": false,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "load": "load",
+   "screens": 12,
+   "filled": [
+    0.23,
+    0.21,
+    0.08,
+    0.08,
+    0.09,
+    0.07,
+    0.43,
+    0.79,
+    0.68,
+    0.85,
+    0.91,
+    0.91
+   ],
+   "motion": {
+    "elements": 61,
+    "css": 0,
+    "transitions": 46,
+    "scripted": 15,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "page": {
+     "height": 21115,
+     "screens": 20.6,
+     "words": 2295,
+     "img": 15,
+     "video": 0,
+     "canvas": 1,
+     "svg": 2,
+     "sections": 6,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 0,
+     "uiAbuse": false,
+     "realPictures": 12,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [
+      "sagrada.jpg",
+      "guell.jpg",
+      "alhambra.jpg",
+      "albaicin.jpg",
+      "ronda.jpg",
+      "plaza.jpg",
+      "giralda.jpg",
+      "consuegra.jpg"
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "크리스마스 마켓, 겨울의 스페인",
+     "words": 4,
+     "chars": 17,
+     "lines": 2,
+     "size": 35.3,
+     "vw": 4.6,
+     "font": "Noto Sans KR",
+     "weight": 900,
+     "tracking": -0.035,
+     "leading": 1.06,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "left",
+     "widthRatio": 0.43,
+     "top": 263,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "크리스마스 마켓, 겨울의 스페인",
+     "words": 4,
+     "lines": 2,
+     "size": 35.3,
+     "font": "Noto Sans KR"
+    },
+    "headings": [
+     {
+      "text": "열한 개의 지점, 아홉 개의 날",
+      "words": 6,
+      "chars": 17,
+      "lines": 2,
+      "size": 26,
+      "vw": 3.4,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.24,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.21,
+      "top": 40,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "크리스마스 마켓, 겨울의 스페인",
+      "words": 4,
+      "chars": 17,
+      "lines": 2,
+      "size": 35.3,
+      "vw": 4.6,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.035,
+      "leading": 1.06,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.43,
+      "top": 263,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "스페인 일주 9일, 크리스마스 마켓",
+      "words": 5,
+      "chars": 19,
+      "lines": 1,
+      "size": 38.4,
+      "vw": 5,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.95,
+      "top": 6820,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "지도와 일차별 일정",
+      "words": 3,
+      "chars": 10,
+      "lines": 1,
+      "size": 30.7,
+      "vw": 4,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.95,
+      "top": 7524,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "방문지 특징",
+      "words": 2,
+      "chars": 6,
+      "lines": 1,
+      "size": 30.7,
+      "vw": 4,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.95,
+      "top": 8867,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "마지막 날 자유시간 계획",
+      "words": 4,
+      "chars": 13,
+      "lines": 1,
+      "size": 30.7,
+      "vw": 4,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.95,
+      "top": 15615,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "동선별 쇼핑 가이드",
+      "words": 3,
+      "chars": 10,
+      "lines": 1,
+      "size": 30.7,
+      "vw": 4,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.3,
+      "top": 18074,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "준비와 유의",
+      "words": 2,
+      "chars": 6,
+      "lines": 1,
+      "size": 30.7,
+      "vw": 4,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.95,
+      "top": 18248,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "별첨 하나투어 공식 정보",
+      "words": 4,
+      "chars": 13,
+      "lines": 1,
+      "size": 30.7,
+      "vw": 4,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.95,
+      "top": 18948,
+      "tag": "h2",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 9,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": 4,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Noto Sans KR",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      22,
+      26,
+      31,
+      35,
+      38
+     ],
+     "sizeCount": 14,
+     "notLoaded": [],
+     "body": {
+      "font": "Noto Sans KR",
+      "size": 16,
+      "leading": 1.65,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": null
+     },
+     "measureChars": 113,
+     "max": {
+      "size": 38.4,
+      "vw": 5,
+      "font": "Noto Sans KR",
+      "text": "스페인 일주 9일, 크리스마스 마켓"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0.07,
+     "centerShare": 0,
+     "smallText": 3
+    },
+    "eyebrows": [
+     {
+      "text": "3일차",
+      "above": "별첨 하나투어 공식 정보",
+      "upper": false,
+      "tracked": false,
+      "mono": false,
+      "pill": false,
+      "size": 13,
+      "top": 18913
+     }
+    ],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#0f1a1e",
+     "bodyBgHsl": {
+      "h": 196,
+      "s": 0.33,
+      "l": 0.09
+     },
+     "dark": true,
+     "sectionBgs": [
+      {
+       "color": "#0f1a1e",
+       "top": 6758,
+       "hsl": {
+        "h": 196,
+        "s": 0.33,
+        "l": 0.09
+       }
+      },
+      {
+       "color": "#5fc2a0",
+       "top": 6758,
+       "hsl": {
+        "h": 159,
+        "s": 0.45,
+        "l": 0.57
+       }
+      },
+      {
+       "color": "#142a35",
+       "top": 7710,
+       "hsl": {
+        "h": 200,
+        "s": 0.45,
+        "l": 0.14
+       }
+      },
+      {
+       "color": "#17262c",
+       "top": 8354,
+       "hsl": {
+        "h": 197,
+        "s": 0.31,
+        "l": 0.13
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#e8efef",
+       "share": 0.69
+      },
+      {
+       "color": "#9fb0b5",
+       "share": 0.24
+      },
+      {
+       "color": "#ef6a82",
+       "share": 0.03
+      },
+      {
+       "color": "#0f1a1e",
+       "share": 0.03
+      },
+      {
+       "color": "#e3b45a",
+       "share": 0
+      }
+     ],
+     "button": {
+      "bg": "#17262c",
+      "hsl": {
+       "h": 197,
+       "s": 0.31,
+       "l": 0.13
+      },
+      "fg": "#e8efef"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 29,
+     "inHero": 1,
+     "radius": "pill",
+     "height": 39,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "일차별 일정 보기"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 67,
+     "boxRadius": 12,
+     "squareMedia": 1,
+     "roundedMedia": 15,
+     "mediaRadius": 12,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 6,
+       "iconTopped": false,
+       "rounded": true,
+       "top": 6967
+      },
+      {
+       "count": 23,
+       "iconTopped": false,
+       "rounded": true,
+       "top": 9053
+      }
+     ]
+    },
+    "heroMedia": [
+     {
+      "type": "canvas",
+      "ratio": 1
+     }
+    ],
+    "nav": {
+     "links": 0,
+     "fixed": false,
+     "height": 632,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "noto sans kr"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "pageH": 21115,
+    "margins": {
+     "left": 18,
+     "right": 27
+    },
+    "sections": [
+     {
+      "sel": "div#stagewrap",
+      "tag": "div",
+      "top": 0,
+      "height": 6758,
+      "words": 82,
+      "media": 1,
+      "middle": 39,
+      "heading": {
+       "text": "크리스마스 마켓,",
+       "size": 35,
+       "tag": "h1"
+      },
+      "left": 38,
+      "right": 29,
+      "textLeft": 38,
+      "textRight": 29,
+      "fullBleed": true,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": true
+     },
+     {
+      "sel": "header.top",
+      "tag": "header",
+      "top": 6758,
+      "height": 632,
+      "words": 79,
+      "media": 0,
+      "middle": 39,
+      "heading": {
+       "text": "스페인 일주 9일, 크리스마스 마켓",
+       "size": 38,
+       "tag": "h2"
+      },
+      "left": 18,
+      "right": 55,
+      "textLeft": 18,
+      "textRight": 55,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#map",
+      "tag": "section",
+      "top": 7448,
+      "height": 1343,
+      "words": 115,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "지도와 일차별 일정",
+       "size": 31,
+       "tag": "h2"
+      },
+      "left": 18,
+      "right": 18,
+      "textLeft": 18,
+      "textRight": 79,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#places",
+      "tag": "section",
+      "top": 8791,
+      "height": 6723,
+      "words": 435,
+      "media": 8,
+      "middle": 0,
+      "heading": {
+       "text": "방문지 특징",
+       "size": 31,
+       "tag": "h2"
+      },
+      "left": 18,
+      "right": 18,
+      "textLeft": 18,
+      "textRight": 38,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#lastday",
+      "tag": "section",
+      "top": 15514,
+      "height": 2466,
+      "words": 96,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": 38,
+      "right": 43,
+      "textLeft": 38,
+      "textRight": 43,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#shop",
+      "tag": "section",
+      "top": 17980,
+      "height": 167,
+      "words": 8,
+      "media": 0,
+      "middle": 20,
+      "heading": {
+       "text": "동선별 쇼핑 가이드",
+       "size": 31,
+       "tag": "h2"
+      },
+      "left": 40,
+      "right": 289,
+      "textLeft": 40,
+      "textRight": 289,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#prep",
+      "tag": "section",
+      "top": 18147,
+      "height": 701,
+      "words": 0,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": null,
+      "right": null,
+      "textLeft": null,
+      "textRight": null,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#annex.annex",
+      "tag": "section",
+      "top": 18848,
+      "height": 2268,
+      "words": 253,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": 18,
+      "right": 18,
+      "textLeft": 18,
+      "textRight": 18,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "크리스마스 마켓, 겨울의 스페인",
+      "size": 35,
+      "top": 263,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 36,
+      "n": 20
+     },
+     {
+      "x": 409,
+      "n": 12
+     },
+     {
+      "x": 18,
+      "n": 6
+     },
+     {
+      "x": 58,
+      "n": 2
+     }
+    ],
+    "leftBlocks": 40,
+    "bodySize": 16,
+    "stage": false,
+    "explains": false,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "load": "load",
+   "screens": 12,
+   "filled": [
+    0.46,
+    0.43,
+    0.15,
+    0.15,
+    0.16,
+    0.11,
+    0.83,
+    0.71,
+    0.67,
+    0.8,
+    0.86,
+    0.92
+   ],
+   "motion": {
+    "elements": 61,
+    "css": 0,
+    "transitions": 46,
+    "scripted": 15,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "page": {
+     "height": 26986,
+     "screens": 32,
+     "words": 2285,
+     "img": 15,
+     "video": 0,
+     "canvas": 1,
+     "svg": 2,
+     "sections": 6,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 0,
+     "uiAbuse": false,
+     "realPictures": 6,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [
+      "sagrada.jpg",
+      "guell.jpg",
+      "alhambra.jpg",
+      "albaicin.jpg",
+      "ronda.jpg",
+      "plaza.jpg"
+     ],
+     "blendText": 0,
+     "sideScrollers": 1,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "크리스마스 마켓, 겨울의 스페인",
+     "words": 4,
+     "chars": 17,
+     "lines": 2,
+     "size": 35.1,
+     "vw": 9,
+     "font": "Noto Sans KR",
+     "weight": 900,
+     "tracking": -0.035,
+     "leading": 1.06,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "center",
+     "widthRatio": 0.9,
+     "top": 26,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "크리스마스 마켓, 겨울의 스페인",
+     "words": 4,
+     "lines": 2,
+     "size": 35.1,
+     "font": "Noto Sans KR"
+    },
+    "headings": [
+     {
+      "text": "열한 개의 지점, 아홉 개의 날",
+      "words": 6,
+      "chars": 17,
+      "lines": 2,
+      "size": 24,
+      "vw": 6.2,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.24,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.38,
+      "top": 22,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "크리스마스 마켓, 겨울의 스페인",
+      "words": 4,
+      "chars": 17,
+      "lines": 2,
+      "size": 35.1,
+      "vw": 9,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.035,
+      "leading": 1.06,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.9,
+      "top": 26,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "스페인 일주 9일, 크리스마스 마켓",
+      "words": 5,
+      "chars": 19,
+      "lines": 2,
+      "size": 30,
+      "vw": 7.7,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.035,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 5289,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "지도와 일차별 일정",
+      "words": 3,
+      "chars": 10,
+      "lines": 1,
+      "size": 26,
+      "vw": 6.7,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 6238,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "방문지 특징",
+      "words": 2,
+      "chars": 6,
+      "lines": 1,
+      "size": 26,
+      "vw": 6.7,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 7537,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "마지막 날 자유시간 계획",
+      "words": 4,
+      "chars": 13,
+      "lines": 1,
+      "size": 26,
+      "vw": 6.7,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 18565,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "동선별 쇼핑 가이드",
+      "words": 3,
+      "chars": 10,
+      "lines": 1,
+      "size": 26,
+      "vw": 6.7,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.51,
+      "top": 21566,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "준비와 유의",
+      "words": 2,
+      "chars": 6,
+      "lines": 1,
+      "size": 26,
+      "vw": 6.7,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 21762,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "별첨 하나투어 공식 정보",
+      "words": 4,
+      "chars": 13,
+      "lines": 1,
+      "size": 26,
+      "vw": 6.7,
+      "font": "Noto Sans KR",
+      "weight": 900,
+      "tracking": -0.03,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 22904,
+      "tag": "h2",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 9,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": 4,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Noto Sans KR",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      24,
+      26,
+      30,
+      35
+     ],
+     "sizeCount": 13,
+     "notLoaded": [],
+     "body": {
+      "font": "Noto Sans KR",
+      "size": 16,
+      "leading": 1.65,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": null
+     },
+     "measureChars": 54,
+     "max": {
+      "size": 35.1,
+      "vw": 9,
+      "font": "Noto Sans KR",
+      "text": "크리스마스 마켓,겨울의 스페인"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0.07,
+     "centerShare": 0,
+     "smallText": 3
+    },
+    "eyebrows": [
+     {
+      "text": "2일차",
+      "above": "별첨 하나투어 공식 정보",
+      "upper": false,
+      "tracked": false,
+      "mono": false,
+      "pill": false,
+      "size": 13,
+      "top": 22810
+     }
+    ],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#0f1a1e",
+     "bodyBgHsl": {
+      "h": 196,
+      "s": 0.33,
+      "l": 0.09
+     },
+     "dark": true,
+     "sectionBgs": [
+      {
+       "color": "#0f1a1e",
+       "top": 5233,
+       "hsl": {
+        "h": 196,
+        "s": 0.33,
+        "l": 0.09
+       }
+      },
+      {
+       "color": "#5fc2a0",
+       "top": 5233,
+       "hsl": {
+        "h": 159,
+        "s": 0.45,
+        "l": 0.57
+       }
+      },
+      {
+       "color": "#142a35",
+       "top": 6491,
+       "hsl": {
+        "h": 200,
+        "s": 0.45,
+        "l": 0.14
+       }
+      },
+      {
+       "color": "#17262c",
+       "top": 6849,
+       "hsl": {
+        "h": 197,
+        "s": 0.31,
+        "l": 0.13
+       }
+      },
+      {
+       "color": "#3a2f17",
+       "top": 18774,
+       "hsl": {
+        "h": 41,
+        "s": 0.43,
+        "l": 0.16
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#e8efef",
+       "share": 0.69
+      },
+      {
+       "color": "#9fb0b5",
+       "share": 0.24
+      },
+      {
+       "color": "#ef6a82",
+       "share": 0.03
+      },
+      {
+       "color": "#0f1a1e",
+       "share": 0.03
+      },
+      {
+       "color": "#e3b45a",
+       "share": 0
+      }
+     ],
+     "button": {
+      "bg": "#17262c",
+      "hsl": {
+       "h": 197,
+       "s": 0.31,
+       "l": 0.13
+      },
+      "fg": "#e8efef"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 29,
+     "inHero": 1,
+     "radius": "pill",
+     "height": 39,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "일차별 일정 보기"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 69,
+     "boxRadius": 12,
+     "squareMedia": 1,
+     "roundedMedia": 15,
+     "mediaRadius": 12,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 6,
+       "iconTopped": false,
+       "rounded": true,
+       "top": 5488
+      }
+     ]
+    },
+    "heroMedia": [
+     {
+      "type": "canvas",
+      "ratio": 1
+     }
+    ],
+    "nav": {
+     "links": 0,
+     "fixed": false,
+     "height": 876,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "noto sans kr"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "pageH": 26986,
+    "margins": {
+     "left": 18,
+     "right": 18
+    },
+    "sections": [
+     {
+      "sel": "div#stagewrap",
+      "tag": "div",
+      "top": 0,
+      "height": 5233,
+      "words": 72,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "크리스마스 마켓,",
+       "size": 35,
+       "tag": "h1"
+      },
+      "left": 20,
+      "right": 29,
+      "textLeft": 20,
+      "textRight": 29,
+      "fullBleed": true,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": true
+     },
+     {
+      "sel": "header.top",
+      "tag": "header",
+      "top": 5233,
+      "height": 876,
+      "words": 79,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "스페인 일주 9일, 크리스마스 마켓",
+       "size": 30,
+       "tag": "h2"
+      },
+      "left": 18,
+      "right": 37,
+      "textLeft": 18,
+      "textRight": 37,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#map",
+      "tag": "section",
+      "top": 6166,
+      "height": 1275,
+      "words": 115,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "지도와 일차별 일정",
+       "size": 26,
+       "tag": "h2"
+      },
+      "left": 18,
+      "right": 18,
+      "textLeft": 18,
+      "textRight": 43,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#places",
+      "tag": "section",
+      "top": 7441,
+      "height": 11028,
+      "words": 204,
+      "media": 4,
+      "middle": 0,
+      "heading": {
+       "text": "성 가족 성당(사그라다 파밀리아)",
+       "size": 18,
+       "tag": "h3"
+      },
+      "left": 18,
+      "right": 18,
+      "textLeft": 18,
+      "textRight": 26,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#lastday",
+      "tag": "section",
+      "top": 18469,
+      "height": 3007,
+      "words": 96,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": 38,
+      "right": 39,
+      "textLeft": 38,
+      "textRight": 39,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#shop",
+      "tag": "section",
+      "top": 21476,
+      "height": 190,
+      "words": 8,
+      "media": 0,
+      "middle": 20,
+      "heading": {
+       "text": "동선별 쇼핑 가이드",
+       "size": 26,
+       "tag": "h2"
+      },
+      "left": 40,
+      "right": 108,
+      "textLeft": 40,
+      "textRight": 108,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#prep",
+      "tag": "section",
+      "top": 21666,
+      "height": 1142,
+      "words": 0,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": null,
+      "right": null,
+      "textLeft": null,
+      "textRight": null,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#annex.annex",
+      "tag": "section",
+      "top": 22808,
+      "height": 4178,
+      "words": 253,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": 18,
+      "right": 19,
+      "textLeft": 18,
+      "textRight": 19,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "크리스마스 마켓, 겨울의 스페인",
+      "size": 35,
+      "top": 26,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [
+     {
+      "text": "쇼핑 가이드(선택)",
+      "side": "right",
+      "px": 0
+     }
+    ],
+    "edges": [
+     {
+      "x": 36,
+      "n": 16
+     },
+     {
+      "x": 18,
+      "n": 8
+     },
+     {
+      "x": 60,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 25,
+    "bodySize": 15,
+    "stage": false,
+    "explains": false,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  }
+ ],
+ "findings": [
+  {
+   "level": "FAIL",
+   "id": "eyebrow",
+   "width": 1440,
+   "message": "2 eyebrow/kicker label(s) above headings: \"무겁고 깨지는 것은 마지막 날에\" above \"준비와 유의\"; \"살 시점\" above \"별첨 하나투어 공식 정보\"",
+   "fix": "Delete them. If the label carried real information, fold it into the headline or the supporting sentence.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "card-rows",
+   "width": 1440,
+   "message": "3 rows of identical boxed cards.",
+   "fix": "Vary the composition; not every section is a card grid.",
+   "alsoAt": [
+    768
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "size-count",
+   "width": 1440,
+   "message": "13 different font sizes (12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 42, 60, 66).",
+   "fix": "A page needs about five: display, heading, lead, body, small.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "no-footage",
+   "width": 1440,
+   "message": "No video anywhere on the page.",
+   "fix": "Look for one honest clip with scripts/assets.mjs --video (the place, the material, the process) and use it as a muted loop with a poster frame. Defend its absence only if no clip fits the subject."
+  },
+  {
+   "level": "WARN",
+   "id": "measure",
+   "width": 1440,
+   "message": "Longest paragraph runs about 161 characters per line.",
+   "fix": "Cap paragraphs at 45–75 characters (max-width: 60ch).",
+   "alsoAt": [
+    768
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "small-text",
+   "width": 1440,
+   "message": "3 text block(s) under 13px.",
+   "fix": "Nothing meant to be read goes below 13px.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "off-centre",
+   "width": 1440,
+   "message": "The page sits off-centre: its content comes to 72px from the left edge but only to 217px from the right, at 1440px.",
+   "fix": "Give the page one pair of equal margins. Check the wrapper for a max-width without margin-inline: auto, a grid with an empty last column, or padding on one side only. If one side is meant to hold air, it must still be closed by something that reaches the margin (a picture, the navigation's last item, a figure)."
+  },
+  {
+   "level": "WARN",
+   "id": "pinned-over-picture",
+   "width": 1440,
+   "message": "Pinned large text slides across pictures while the page scrolls: \"크리스마스 마켓, 겨울의 스페인\" (screen 2, 100% over a picture); \"열한 개의 지점, 아홉 개의 날\" (screen 6, 100% over a picture)",
+   "fix": "Jurors read a pinned title crossing drawings or photographs as a collision. Keep the pictures in the column the title does not occupy, or unpin it.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "long-pin",
+   "width": 1440,
+   "message": "The same large text stays on screen for 6 screens in a row: \"열한 개의 지점, 아홉 개의 날\"",
+   "fix": "A pinned element earns two screens, and something must change at each. Shorten the run or give every screen its own content."
+  },
+  {
+   "level": "FAIL",
+   "id": "empty-screens",
+   "width": 1440,
+   "message": "6 of 12 desktop screens are almost empty ground (under 20% of the screen holds text, a picture or a colour field): screens 1, 2, 3, 4, 5, 6.",
+   "fix": "An empty screen is a rest only once per page. Elsewhere it means the section is underbuilt: set its content larger, give it the full information, put it on a colour field, or cut it."
+  },
+  {
+   "level": "WARN",
+   "id": "side-scroll",
+   "width": 390,
+   "message": "1 row(s) scroll sideways with content past their edge.",
+   "fix": "Jurors and most visitors read a row cut at the edge as clipped, not as scrollable. Wrap it onto more lines, or end it inside the grid."
+  },
+  {
+   "level": "FAIL",
+   "id": "edge-text",
+   "width": 390,
+   "message": "1 text block(s) sit within 12px of the screen edge: \"쇼핑 가이드(선택)\" (0px from the right)",
+   "fix": "Keep text inside the page margin (16–20px). Only display type deliberately bled past the edge may touch it."
+  },
+  {
+   "level": "FAIL",
+   "id": "covered-text",
+   "width": 390,
+   "message": "Large text lies under another element at some scroll position: \"크리스마스 마켓, 겨울의 스페인\" (screen 2, 44% hidden)",
+   "fix": "Nothing may sit on top of a headline or statement. Move the picture, shorten the pinned run, or raise the text above it (z-index) and give it a ground."
+  }
+ ],
+ "images": [
+  {
+   "viewport": "desktop",
+   "width": 1440,
+   "fold": "/Volumes/WD_NVMe_1T/DEV/tour/.taste-skill/live/desktop-fold.jpg",
+   "pages": [
+    "/Volumes/WD_NVMe_1T/DEV/tour/.taste-skill/live/desktop-page-01.jpg",
+    "/Volumes/WD_NVMe_1T/DEV/tour/.taste-skill/live/desktop-page-02.jpg",
+    "/Volumes/WD_NVMe_1T/DEV/tour/.taste-skill/live/desktop-page-03.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "tablet",
+   "width": 768,
+   "fold": "/Volumes/WD_NVMe_1T/DEV/tour/.taste-skill/live/tablet-fold.jpg",
+   "pages": [
+    "/Volumes/WD_NVMe_1T/DEV/tour/.taste-skill/live/tablet-page-01.jpg",
+    "/Volumes/WD_NVMe_1T/DEV/tour/.taste-skill/live/tablet-page-02.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "mobile",
+   "width": 390,
+   "fold": "/Volumes/WD_NVMe_1T/DEV/tour/.taste-skill/live/mobile-fold.jpg",
+   "pages": [
+    "/Volumes/WD_NVMe_1T/DEV/tour/.taste-skill/live/mobile-page-01.jpg",
+    "/Volumes/WD_NVMe_1T/DEV/tour/.taste-skill/live/mobile-page-02.jpg"
+   ],
+   "film": []
+  }
+ ]
+}
