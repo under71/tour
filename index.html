@@ -640,12 +640,12 @@ var LEGS={"BCN-VLC":240,"VLC-GRX":330,"GRX-RND":195,"RND-SVQ":105,"SVQ-CSG":270,
 var LEGOFF={"GRX-RND":[.5,0,-12],"RND-SVQ":[.65,-20,20],"CSG-TOL":[.5,30,0],"TOL-MAD":[.5,46,4],"ZAZ-MON":[.5,0,22],"MON-BCN":[.5,36,-10]};
 /* 구글 지도 검색어(출발지·도착지). 호텔은 예정이라 도시 이름으로 검색 */
 var GQ={BCN:"Barcelona, Spain",MON:"Monestir de Montserrat, Spain",VLC:"Valencia, Spain",GRX:"Alhambra, Granada, Spain",RND:"Puente Nuevo, Ronda, Spain",SVQ:"Sevilla, Spain",CSG:"Molinos de viento, Consuegra, Spain",TOL:"Toledo, Spain",MAD:"Madrid, Spain",ZAZ:"Zaragoza, Spain"};
-var AIRQ="Aeropuerto de Barcelona-El Prat, Spain",HOTELQ="Hotel Alexandre Fira Congress, Barcelona, Spain";
+var AIRQ="Aeropuerto de Barcelona-El Prat, Spain",HOTELQ="Hotel Alexandre Fira Congress, Barcelona, Spain",HOTELQ8="Hotel HCC Regente, Barcelona, Spain";
 function legsOf(D){
  var r=[];
- if(D.d===1)r.push({a:"바르셀로나 공항",b:"호텔",qa:AIRQ,qb:HOTELQ});
+ if(D.d===1)r.push({a:"바르셀로나 공항",b:"알렉상드르 피라 콩그레스",qa:AIRQ,qb:HOTELQ});
  for(var i=0;i<D.path.length-1;i++){var x=D.path[i],y=D.path[i+1];r.push({a:CITY[x].n,b:CITY[y].n,qa:GQ[x],qb:GQ[y],m:legMin(x,y)})}
- if(D.d===8)r.push({a:"호텔",b:"바르셀로나 공항",qa:HOTELQ,qb:AIRQ});
+ if(D.d===8)r.push({a:"호텔 HCC 리헨테",b:"바르셀로나 공항",qa:HOTELQ8,qb:AIRQ});
  return r;
 }
 function gmapLink(l){return"https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(l.qa)+"&destination="+encodeURIComponent(l.qb)+"&travelmode=driving"}
