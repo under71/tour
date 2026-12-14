@@ -210,7 +210,7 @@ section>.wrap>.lead{color:var(--ink);margin:12px 0 24px;max-width:68ch;font-size
 </header>
 
 <nav class="jump" aria-label="바로가기"><div class="wrap">
- <a class="home" href="./" aria-label="홈으로(처음 화면)">⌂ 홈</a><a href="#map">지도·일정</a><a href="#places">방문지 특징</a><a href="#journal">여행일기</a><a href="#lastday">마지막 날 자유시간</a><a href="#shop">쇼핑 가이드(선택)</a><a href="#prep">준비·유의</a><a href="#annex">별첨 하나투어 정보</a>
+ <a class="home" href="./" aria-label="홈으로(처음 화면)">⌂ 홈</a><a href="#departure">출국 체크리스트</a><a href="#map">지도·일정</a><a href="#places">방문지 특징</a><a href="#journal">여행일기</a><a href="#lastday">마지막 날 자유시간</a><a href="#shop">쇼핑 가이드(선택)</a><a href="#prep">준비·유의</a><a href="#annex">별첨 하나투어 정보</a>
 </div></nav>
 
 <style>
@@ -281,6 +281,34 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 @media (max-width:480px){.legrow{grid-template-columns:110px 1fr}.minimap{width:110px;height:96px}}
 .tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--fir-soft);color:var(--fir);margin-left:6px}
 </style>
+
+<section id="departure"><div class="wrap">
+ <h2>출국 체크리스트와 공항 이동</h2>
+ <p class="lead">12월 15일 준비부터 12월 16일 새벽 차량 이동, 주차와 충전까지 한곳에 정리했습니다.</p>
+ <div class="facts">
+  <div class="fact"><b>미팅</b><span>12/16 08:30 · 인천공항 T1 3층 1번 출입문</span></div>
+  <div class="fact"><b>항공</b><span>TW0407 11:30 인천 → 18:25 바르셀로나</span></div>
+  <div class="fact"><b>예약주차</b><span>T1 P5 · 12/16 08:30 ~ 12/24 18:00</span></div>
+  <div class="fact"><b>입차 허용</b><span>예약 시간 전후 4시간 이내</span></div>
+  <div class="fact"><b>주차장 도착 목표</b><span>08:00 전후</span></div>
+  <div class="fact"><b>귀국</b><span>TW0408 · 12/24 16:50 인천 도착 후 출차</span></div>
+ </div>
+ <h3>12월 15일 준비</h3>
+ <ul>
+  <li>차량 배터리 100% 충전해 두기. 겨울 고속도로 실주행거리는 약 320~340km로 보고 충전 계획을 세웁니다.</li>
+  <li>여권, 항공과 호텔 바우처, 여행자보험 서류 확인</li>
+  <li>짐 꾸리기와 기내 반입 물품 확인</li>
+  <li>집 맥미니 정전 후 자동 재시작 확인됨. NAS 정전 후 자동 재시작과 Wake on LAN 설정 확인</li>
+ </ul>
+ <h3>12월 16일 차량 경로와 충전</h3>
+ <ul>
+  <li><b>추천, 덕평 슈퍼차저 경로:</b> 03:20 각산 출발, 중부내륙과 영동고속도로 경유 약 355km. 덕평자연휴게소 V4 슈퍼차저에서 약 25분 충전하고 08:00 전후 P5 도착. 양방향 모두 슈퍼차저가 있어 귀가 때도 같은 곳을 씁니다.</li>
+  <li><b>대안, 경부 신탄진 경로:</b> 03:40 각산 출발, 경부고속도로 경유 약 340km. 신탄진휴게소 서울방향 NACS 급속충전에서 약 20분 충전하고 08:00 전후 P5 도착. 귀가 때는 신탄진을 쓸 수 없어 안성휴게소 부산방향 NACS 급속충전을 이용합니다.</li>
+  <li>기흥휴게소는 부산방향 전용이라 출국 길에 쓸 수 없고, 천안삼거리휴게소는 서울방향 전용이라 귀가 길에 쓸 수 없습니다.</li>
+ </ul>
+ <p class="note">어느 경로든 충전 시간을 넣으면 04:00 출발은 빠듯합니다. 덕평안은 03:20, 경부안은 03:40 출발이 안전합니다.</p>
+</div></section>
+
 <section id="map"><div class="wrap">
  <h2>지도와 일차별 일정</h2>
  <p class="lead">지도에서 도시를 누르거나 일차를 고르면 그날의 이동 구간과 방문지가 펼쳐집니다. 선은 도시를 직선으로 이은 개략 경로이고, 실제 버스 경로와는 다릅니다.</p>
