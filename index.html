@@ -123,6 +123,16 @@ h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}a{color:var(--accent)}
  .rv.in{opacity:1;transform:none}
 }
 </style>
+<style>
+/* tasteskill 적용: 큰 타이포, 색면, 여백 리듬 (기능·데이터 무변경) */
+section>.wrap>h2,details.opt>summary h2{font-size:clamp(30px,4.6vw,52px);line-height:1.12}
+section>.wrap>.lead{font-size:18px;line-height:1.7}
+.wrap{padding-left:clamp(18px,4vw,40px);padding-right:clamp(18px,4vw,40px)}
+.fact{border-radius:16px;padding:18px 20px}
+.hotel,.legrow{padding:14px 16px}
+img{border-radius:16px}
+::selection{background:var(--accent);color:var(--bg)}
+</style>
 </head>
 <body>
 <div id="stagewrap" role="region" aria-label="서울 출발부터 스페인 일주까지의 여정">
@@ -268,7 +278,7 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 .hst{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--gold-soft);color:var(--gold);margin-left:6px}
 .hst.ok{background:var(--fir-soft);color:var(--fir)}
 .hnote{margin:0;font-size:13px;color:var(--muted)}
-.hotel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.hotel{background:color-mix(in srgb,var(--fir) 7%,var(--surface));border-radius:14px;padding:10px 12px;font-size:14px}
 .hotel .en{color:var(--muted);font-size:12px}
 .hotel .star{font-size:12px;color:var(--gold)}
 .hotel .hinfo{margin:6px 0 0;color:var(--muted)}
@@ -278,7 +288,7 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 .fac span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--fir-soft);color:var(--fir)}
 .legs{margin-top:16px;display:grid;gap:10px}
 .legs h4{margin:0;font-size:15px}
-.legrow{display:grid;grid-template-columns:190px 1fr;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px}
+.legrow{display:grid;grid-template-columns:190px 1fr;gap:12px;align-items:center;background:color-mix(in srgb,var(--accent) 5%,var(--surface));border-radius:14px;padding:8px}
 .minimap{width:190px;height:130px;border:0;border-radius:8px;background:var(--land)}
 .legtxt{display:grid;gap:4px;font-size:14px;color:var(--muted)}
 .legtxt b{color:var(--ink)}
@@ -686,7 +696,7 @@ function gmapEmbed(l){return"https://maps.google.com/maps?saddr="+encodeURICompo
 function legsHtml(D){
  var L=legsOf(D);if(!L.length)return"";
  return'<div class="legs"><h4>버스 이동 구간 · 구글 지도</h4>'+L.map(function(l){
-  return'<div class="legrow"><iframe class="minimap" loading="lazy" referrerpolicy="no-referrer" title="'+esc(l.a+" → "+l.b)+' 미니 지도" src="'+gmapEmbed(l)+'"></iframe><div class="legtxt"><b>'+esc(l.a)+' → '+esc(l.b)+'</b>'+(l.m?'<span>🚌 약 '+fmtMin(l.m)+'</span>':'<span>🚌 시내 이동(시간은 교통에 따라 다름)</span>')+'<a href="'+gmapLink(l)+'" target="_blank" rel="noopener">구글 지도에서 길 보기 ↗</a></div></div>'}).join("")+'</div>';
+  return'<div class="legrow"><iframe class="minimap" loading="lazy" referrerpolicy="no-referrer" title="'+esc(l.a+" → "+l.b)+' 미니 지도" src="'+gmapEmbed(l)+'"></iframe><div class="legtxt"><b>'+esc(l.a)+' → '+esc(l.b)+'</b>'+(l.m?'<span>버스 약 '+fmtMin(l.m)+'</span>':'<span>버스 시내 이동(시간은 교통에 따라 다름)</span>')+'<a href="'+gmapLink(l)+'" target="_blank" rel="noopener">구글 지도에서 길 보기 ↗</a></div></div>'}).join("")+'</div>';
 }
 /* 숙박 호텔: 하나투어 일정표 기준. status "예정"이면 후보만, "확정"이면 pros·info·fac(시설)을 채운다. 출발 3일 전(12/13)까지 확정 예정 */
 var HOTELS={
@@ -824,7 +834,7 @@ function drawMap(){
   for(var i=0;i<D.path.length-1;i++){
    var m=legMin(D.path[i],D.path[i+1]);if(!m||(sel===0&&m<150))continue;
    var a=cityXY(D.path[i]),b=cityXY(D.path[i+1]),o=LEGOFF[D.path[i]+"-"+D.path[i+1]]||[.5,0,-6];
-   gSeg.appendChild(el("text",{x:(a[0]+(b[0]-a[0])*o[0]+o[1]).toFixed(1),y:(a[1]+(b[1]-a[1])*o[0]+o[2]).toFixed(1),"class":"leg","text-anchor":"middle"},"🚌 "+fmtMin(m)));
+   gSeg.appendChild(el("text",{x:(a[0]+(b[0]-a[0])*o[0]+o[1]).toFixed(1),y:(a[1]+(b[1]-a[1])*o[0]+o[2]).toFixed(1),"class":"leg","text-anchor":"middle"},fmtMin(m)));
   }
  });
  var active={};
