@@ -24,7 +24,7 @@ test('falls back to plain text', async () => {
 
 // SNS 공유 (가짜 데이터)
 const post = { id: 'x1', day: 2, place: '바르셀로나', title: '가우디 & 성당', body: '테스트 본문입니다.\n\n#테스트태그 #바르셀로나' };
-const LINK = 'https://tour.lupa.kr/#entry-x1';
+const LINK = 'https://tour.lupa.kr/spain/#entry-x1';
 
 test('shareLinks builds post link and web share URLs', () => {
   const s = shareLinks(post);

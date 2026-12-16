@@ -8,7 +8,7 @@ const URL_ = (Deno.env.get('SUPABASE_URL') ?? '');
 const ANON = (Deno.env.get('SUPABASE_ANON_KEY') ?? '');
 const SERVICE = (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
 const DRY = Deno.env.get('THREADS_DRY_RUN') === '1';
-const SITE = 'https://tour.lupa.kr/';
+const SITE = 'https://tour.lupa.kr/spain/';
 const GRAPH = 'https://graph.threads.net/v1.0';
 const ORIGINS = ['https://tour.lupa.kr', 'http://127.0.0.1:8765', 'http://localhost:8765'];
 

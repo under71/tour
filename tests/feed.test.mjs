@@ -7,7 +7,7 @@ const e = (o) => ({ id: 'a', day: 4, place: '론다', title: '다리', body: '�
 
 test('empty feed points to the write page', () => {
   const h = feedHtml([], url);
-  assert.ok(h.includes('여행이 시작되면') && h.includes('write.html'));
+  assert.ok(h.includes('여행이 시작되면') && h.includes('href="../write.html"'));
 });
 test('groups by day in order with dated headings', () => {
   const h = feedHtml([e({ id: 'b', day: 2 }), e({ id: 'a', day: 4 })], url);

@@ -2,4 +2,4 @@
 // service role 키나 스레드 토큰은 여기 절대 넣지 않는다.
 export const SUPABASE_URL = 'https://obybdderabhjkxxinjmo.supabase.co';
 export const SUPABASE_ANON_KEY = 'sb_publishable_rTswqfEOkIbCdsvlofs9gg_eIeXMdky';
-export const SITE_URL = 'https://tour.lupa.kr/';
+export const SITE_URL = 'https://tour.lupa.kr/spain/';

@@ -17,7 +17,7 @@ function card(e, url) {
 }
 
 export function feedHtml(entries, url) {
-  if (!entries.length) return '<p class="jempty">여행이 시작되면 가족이 올린 사진과 이야기가 여기에 쌓입니다. <a href="write.html">여행일기 쓰기</a></p>';
+  if (!entries.length) return '<p class="jempty">여행이 시작되면 가족이 올린 사진과 이야기가 여기에 쌓입니다. <a href="../write.html">여행일기 쓰기</a></p>';
   const byDay = new Map();
   [...entries].sort((a, b) => a.day - b.day || String(a.created_at).localeCompare(String(b.created_at)))
     .forEach(e => { if (!byDay.has(e.day)) byDay.set(e.day, []); byDay.get(e.day).push(e); });

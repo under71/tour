@@ -1,6 +1,6 @@
 // 네이버 블로그용 원고 복사, 사진 받기, SNS 공유
 import { naverHtml, BASE_TAGS } from './core.js';
-const SITE = 'https://tour.lupa.kr/';
+const SITE = 'https://tour.lupa.kr/spain/';
 
 export const entryLink = entry => `${SITE}#entry-${encodeURIComponent(entry.id)}`;
 

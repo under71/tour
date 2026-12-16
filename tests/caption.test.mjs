@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { threadsCaption } from '../supabase/functions/_shared/caption.js';
 
 test('caption shape', () => {
-  const c = threadsCaption({ title: '누에보 다리', body: '멋졌다', day: 4, place: '론다' }, 'https://tour.lupa.kr/#entry-x');
-  assert.equal(c, '누에보 다리\n멋졌다\n\n#스페인여행 · 4일차 론다\nhttps://tour.lupa.kr/#entry-x');
+  const c = threadsCaption({ title: '누에보 다리', body: '멋졌다', day: 4, place: '론다' }, 'https://tour.lupa.kr/spain/#entry-x');
+  assert.equal(c, '누에보 다리\n멋졌다\n\n#스페인여행 · 4일차 론다\nhttps://tour.lupa.kr/spain/#entry-x');
 });
 test('caption without title or place', () => {
   assert.equal(threadsCaption({ title: '', body: '좋다', day: 2, place: null }, 'L'), '좋다\n\n#스페인여행 · 2일차\nL');
