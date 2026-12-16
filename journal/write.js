@@ -13,6 +13,7 @@ const PLACES = {
   8: ['까사 밀라', '까사 바뜨요', '크리스마스 마켓', '람블라스 거리', '보께리아 시장', '고딕지구'], 9: ['공항', '기내']
 };
 const MAX = 10;
+const TAGS = '#스페인여행 #가족여행 #네식구 #스페인일주';
 const $ = id => document.getElementById(id);
 const formDraft = store('form'), upDraft = store('upload');
 let files = [], editing = null;
@@ -46,8 +47,10 @@ function showFiles() {
   $('count').textContent = files.length ? `${files.length}/${MAX}장` : '';
 }
 function fields() {
-  return { day: +$('day').value, place: $('place').value, title: $('title').value.trim(), body: $('body').value.trim(), threads: $('threads').checked };
+  return { day: +$('day').value, place: $('place').value, title: $('title').value.trim(), body: $('body').value.trim(), tags: $('tags').value.trim(), threads: $('threads').checked };
 }
+// 태그를 본문 끝에 한 줄 띄워 붙인다. 이미 같은 태그 문자열이 있으면 그대로 둔다.
+const withTags = (body, tags) => !tags || body.includes(tags) ? body : (body ? body + '\n\n' + tags : tags);
 async function saveForm() { if (!editing) await formDraft.save({ ...fields(), files }); }
 function say(msg, kind = '') { $('status').textContent = msg; $('status').className = 'status ' + kind; }
 
@@ -61,13 +64,13 @@ async function onSubmit(e) {
   $('go').disabled = true;
   try {
     if (editing) {
-      await api.saveEntry({ ...editing, day: f.day, place: f.place || null, title: f.title, body: f.body }, name);
+      await api.saveEntry({ ...editing, day: f.day, place: f.place || null, title: f.title, body: withTags(f.body, f.tags) }, name);
       say('고쳤습니다. 스레드에 이미 올라간 글은 그대로입니다.', 'ok'); editing = null; resetForm();
     } else {
       let done = 0;
       const tracked = { ...api, uploadPhoto: async (...a) => { const p = await api.uploadPhoto(...a); say(`사진 ${++done}/${files.length} 올리는 중`); return p; } };
       say(files.length ? `사진 0/${files.length} 올리는 중` : '올리는 중');
-      const r = await submitEntry({ ...f, files }, { ...tracked, saveEntry: entry => tracked.saveEntry(entry, name) }, upDraft, resize);
+      const r = await submitEntry({ ...f, body: withTags(f.body, f.tags), files }, { ...tracked, saveEntry: entry => tracked.saveEntry(entry, name) }, upDraft, resize);
       await formDraft.clear(); resetForm();
       let msg = '올렸습니다.';
       if (r.skipped) msg += ` 사진 ${r.skipped}장은 형식을 읽지 못해 빠졌습니다(JPEG로 저장 후 다시 올려 주세요).`;
@@ -80,7 +83,7 @@ async function onSubmit(e) {
     say(`${err.message || err} 연결이 돌아오면 [올리기]를 다시 누르세요. 쓰던 글과 이미 올린 사진은 남아 있습니다.`, 'err');
   } finally { $('go').disabled = false; }
 }
-function resetForm() { $('title').value = ''; $('body').value = ''; files = []; showFiles(); $('go').textContent = '올리기'; $('cancel').hidden = true; $('photosRow').hidden = false; }
+function resetForm() { $('title').value = ''; $('body').value = ''; $('tags').value = TAGS; files = []; showFiles(); $('go').textContent = '올리기'; $('cancel').hidden = true; $('photosRow').hidden = false; }
 
 async function listMine() {
   const id = api.myId(); const all = await api.listEntries();
@@ -94,7 +97,7 @@ async function listMine() {
     st.textContent = { posted: '스레드에 올라감', failed: '스레드 게시 실패', pending: '스레드 올리는 중', off: '스레드에 안 올림' }[e.threads_status] || '';
     const row = document.createElement('div'); row.className = 'mrow';
     const b = (label, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = label; x.onclick = fn; row.append(x); };
-    b('고치기', () => { editing = e; $('day').value = e.day; fillPlaces(); $('place').value = e.place || ''; $('title').value = e.title; $('body').value = e.body;
+    b('고치기', () => { editing = e; $('day').value = e.day; fillPlaces(); $('place').value = e.place || ''; $('title').value = e.title; $('body').value = e.body; $('tags').value = '';
       $('photosRow').hidden = true; $('go').textContent = '고친 내용 저장'; $('cancel').hidden = false; $('body').focus(); });
     if (e.threads_status !== 'posted') b('스레드에 올리기', async () => {
       say('스레드에 올리는 중'); try { const r = await api.requestThreads(e.id); say(r.status === 'posted' ? '스레드에 올라갔습니다.' : '스레드 게시 실패: ' + (r.error || ''), r.status === 'posted' ? 'ok' : 'err'); } catch (x) { say('스레드 게시 실패: ' + x.message, 'err'); } listMine(); });
@@ -105,7 +108,7 @@ async function listMine() {
 async function showApp() {
   $('name').value = api.savedName();
   const d = await formDraft.load();
-  if (d) { $('day').value = d.day; fillPlaces(); $('place').value = d.place || ''; $('title').value = d.title; $('body').value = d.body; $('threads').checked = d.threads; files = d.files || []; showFiles();
+  if (d) { $('day').value = d.day; fillPlaces(); $('place').value = d.place || ''; $('title').value = d.title; $('body').value = d.body; $('tags').value = d.tags ?? TAGS; $('threads').checked = d.threads; files = d.files || []; showFiles();
     say('올리다 멈춘 글이 있습니다. [올리기]를 누르면 이어서 올립니다.'); }
   listMine();
 }
@@ -115,7 +118,7 @@ async function init() {
   $('app').hidden = false; $('mineWrap').hidden = false;
   fillDays();
   $('day').onchange = () => { fillPlaces(); saveForm(); };
-  ['place', 'title', 'body', 'threads'].forEach(id => $(id).addEventListener('change', saveForm));
+  ['place', 'title', 'body', 'tags', 'threads'].forEach(id => $(id).addEventListener('change', saveForm));
   $('name').addEventListener('change', () => api.saveName($('name').value.trim()));
   $('pick').onchange = e => {
     const add = [...e.target.files]; e.target.value = '';
