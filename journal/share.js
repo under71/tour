@@ -1,13 +1,53 @@
-// 네이버 블로그용 원고 복사와 사진 받기
-import { naverHtml } from './core.js';
+// 네이버 블로그용 원고 복사, 사진 받기, SNS 공유
+import { naverHtml, BASE_TAGS } from './core.js';
 const SITE = 'https://tour.lupa.kr/';
+
+export const entryLink = entry => `${SITE}#entry-${encodeURIComponent(entry.id)}`;
+
+// 본문 속 해시태그(없으면 기본 태그)
+export function entryTags(entry) {
+  const found = [...new Set(String(entry.tags || entry.body || '').match(/#[^\s#]+/g) || [])];
+  return found.length ? found.join(' ') : BASE_TAGS;
+}
+
+// SNS 공유용 순수 데이터: 각 대상의 웹 공유 URL 또는 복사할 텍스트
+export function shareLinks(entry) {
+  const url = entryLink(entry);
+  const title = entry.title || `${entry.day}일차${entry.place ? ' ' + entry.place : ''} 여행일기`;
+  const bodyNoTags = String(entry.body || '').replace(/#[^\s#]+/g, '').replace(/\s+/g, ' ').trim();
+  const excerpt = bodyNoTags.length > 120 ? bodyNoTags.slice(0, 120) + '…' : bodyNoTags;
+  const e = encodeURIComponent;
+  return {
+    url, title,
+    text: excerpt ? `${title} - ${excerpt}` : title,
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${e(url)}`,
+    threads: `https://www.threads.net/intent/post?text=${e(title + '\n' + url)}`,
+    instagramCaption: [title, excerpt, entryTags(entry), url].filter(Boolean).join('\n\n')
+  };
+}
+
+const navDeps = () => globalThis.navigator ? { share: navigator.share?.bind(navigator), clipboard: navigator.clipboard, open: (u) => globalThis.open(u, '_blank', 'noopener') } : {};
+
+// 공유 시트(navigator.share) 우선, 없으면 링크 복사. 결과: 'shared' | 'copied' | 'cancelled'
+export async function shareOrCopy(entry, deps = navDeps()) {
+  const s = shareLinks(entry);
+  if (deps.share) {
+    try { await deps.share({ title: s.title, text: s.text, url: s.url }); return 'shared'; }
+    catch (err) { if (err?.name === 'AbortError') return 'cancelled'; }
+  }
+  await deps.clipboard.writeText(s.url);
+  return 'copied';
+}
+
+export async function copyLink(entry, deps = navDeps()) { await deps.clipboard.writeText(entryLink(entry)); return 'copied'; }
+export async function copyInstagram(entry, deps = navDeps()) { await deps.clipboard.writeText(shareLinks(entry).instagramCaption); return 'copied'; }
 
 function plain(entry, link) {
   return [entry.title, entry.body, `${entry.day}일차${entry.place ? ' · ' + entry.place : ''}`, link].filter(Boolean).join('\n\n');
 }
 
 export async function copyForNaver(entry, url, deps = globalThis.navigator ? { clipboard: navigator.clipboard, ClipboardItem: globalThis.ClipboardItem } : {}) {
-  const link = `${SITE}#entry-${entry.id}`;
+  const link = entryLink(entry);
   const html = naverHtml(entry, (entry.photos || []).map(url), link);
   const text = plain(entry, link);
   try {
@@ -37,10 +77,31 @@ export async function downloadPhotos(entry, url) {
 // 여행일기 카드에 버튼을 붙인다(feed.js의 hooks로 등록)
 export function attach(box, entry, api) {
   const btn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'jbtn'; b.textContent = label; b.onclick = () => fn(b); box.prepend(b); return b; };
+  const say = (b, msg, label) => { b.textContent = msg; setTimeout(() => { b.textContent = label; }, 2500); };
+  const s = shareLinks(entry);
+  const open = u => window.open(u, '_blank', 'noopener');
+  // prepend라 화면에는 역순으로 보인다: 공유하기 · 링크 복사 · 페이스북 · 쓰레드 · 카카오톡 · 인스타그램 · 네이버 · 사진
   if (entry.photos?.length) btn('사진 모두 받기', async b => { b.disabled = true; b.textContent = '받는 중'; try { await downloadPhotos(entry, api.photoUrl); b.textContent = '받았음'; } catch { b.textContent = '다시 받기'; } b.disabled = false; });
   btn('네이버용 원고 복사', async b => {
     const how = await copyForNaver(entry, api.photoUrl).catch(() => null);
-    b.textContent = how === 'html' ? '복사됨 · 네이버 글쓰기에 붙여 넣기' : how === 'text' ? '글만 복사됨' : '복사 실패';
-    setTimeout(() => { b.textContent = '네이버용 원고 복사'; }, 2500);
+    say(b, how === 'html' ? '복사됨 · 네이버 글쓰기에 붙여 넣기' : how === 'text' ? '글만 복사됨' : '복사 실패', '네이버용 원고 복사');
+  });
+  btn('인스타그램', async b => {
+    const r = await copyInstagram(entry).catch(() => null);
+    say(b, r ? '캡션·링크 복사됨 · 인스타 글쓰기에 붙여 넣기' : '복사 실패', '인스타그램');
+  });
+  btn('카카오톡', async b => {
+    const r = await shareOrCopy(entry).catch(() => null);
+    say(b, r === 'shared' ? '공유함' : r === 'copied' ? '링크 복사됨 · 카톡에 붙여넣기' : r === 'cancelled' ? '취소함' : '복사 실패', '카카오톡');
+  });
+  btn('쓰레드', () => open(s.threads));
+  btn('페이스북', () => open(s.facebook));
+  btn('링크 복사', async b => {
+    const r = await copyLink(entry).catch(() => null);
+    say(b, r ? '링크 복사됨' : '복사 실패', '링크 복사');
+  });
+  btn('공유하기', async b => {
+    const r = await shareOrCopy(entry).catch(() => null);
+    say(b, r === 'shared' ? '공유함' : r === 'copied' ? '링크 복사됨' : r === 'cancelled' ? '취소함' : '공유 실패', '공유하기');
   });
 }

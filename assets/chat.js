@@ -67,7 +67,7 @@
     if (/거리|얼마나|몇 ?km|멀/.test(q)) return { text: head + "아래 '여기서 거리' 버튼을 누르면 현재 위치를 허용받아 직선거리를 계산해요. 실제 길찾기는 Google Maps 링크에서 확인하세요.", links: [["Google Maps 길찾기(현재 위치→숙소)", dirLink(h, "driving")], ["대중교통 길찾기", dirLink(h, "transit")]] , needLocation: true };
     if (/가는|길찾기|어떻게 가|교통|지하철|택시|버스|공항에서/.test(q)) {
       var t = head;
-      if (h.day === 1) t += "공항에서는 하나투어 피켓을 든 가이드를 만나 호텔로 이동하는 일정이에요. 따로 가면 지하철 L9 피라역(호텔에서 약 100m)이 공항 두 터미널과 바로 연결되고, 차로는 약 10분 거리예요.";
+      if (h.day === 1) t += "공항에서 호텔로 갈 때는 지하철 L9 피라역(호텔에서 약 100m)이 공항 두 터미널과 바로 연결되고, 차로는 약 10분 거리예요.";
       else t += h.info;
       return { text: t, links: [["현재 위치→숙소 길찾기", dirLink(h, "driving")], ["대중교통 길찾기", dirLink(h, "transit")], ["공항→숙소(대중교통)", airportLink(h)]] };
     }

@@ -1,0 +1,16 @@
+# 공개 레포(GitHub Pages): 구버전·문서·작업기록·도구 산출물 재유입 방지
+.DS_Store
+.bkit/
+.taste-skill/
+.superpowers/
+.rustdesk_*
+tour.zip
+*.zip
+index_v*.html
+*.bak.html
+samples/
+docs/
+tour-소스/
+인수인계서.md
+버전기록.txt
+스페인 일주 9일.html
