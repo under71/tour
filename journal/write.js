@@ -1,7 +1,7 @@
 import * as api from './api.js';
 import { store } from './draft.js';
 import { submitEntry } from './submit.js';
-import { tripDayFor, fitBox, formatMadrid } from './core.js';
+import { tripDayFor, fitBox, formatMadrid, defaultTags, restoredTags } from './core.js';
 
 // shortcut: index.html의 DAYS/PLACES와 같은 목록을 여기 한 번 더 둔다. 일정이 바뀌면 두 곳 모두 고친다.
 const DAYS = ['12/16(수) 바르셀로나 도착', '12/17(목) 바르셀로나 → 발렌시아', '12/18(금) 그라나다', '12/19(토) 론다 · 세비야',
@@ -13,7 +13,6 @@ const PLACES = {
   8: ['까사 밀라', '까사 바뜨요', '크리스마스 마켓', '람블라스 거리', '보께리아 시장', '고딕지구'], 9: ['공항', '기내']
 };
 const MAX = 10;
-const TAGS = '#스페인여행 #가족여행 #네식구 #스페인일주';
 const $ = id => document.getElementById(id);
 const formDraft = store('form'), upDraft = store('upload');
 let files = [], editing = null;
@@ -83,7 +82,7 @@ async function onSubmit(e) {
     say(`${err.message || err} 연결이 돌아오면 [올리기]를 다시 누르세요. 쓰던 글과 이미 올린 사진은 남아 있습니다.`, 'err');
   } finally { $('go').disabled = false; }
 }
-function resetForm() { $('title').value = ''; $('body').value = ''; $('tags').value = TAGS; files = []; showFiles(); $('go').textContent = '올리기'; $('cancel').hidden = true; $('photosRow').hidden = false; }
+function resetForm() { $('title').value = ''; $('body').value = ''; $('tags').value = defaultTags(new Date()); files = []; showFiles(); $('go').textContent = '올리기'; $('cancel').hidden = true; $('photosRow').hidden = false; }
 
 async function listMine() {
   const id = api.myId(); const all = await api.listEntries();
@@ -108,7 +107,7 @@ async function listMine() {
 async function showApp() {
   $('name').value = api.savedName();
   const d = await formDraft.load();
-  if (d) { $('day').value = d.day; fillPlaces(); $('place').value = d.place || ''; $('title').value = d.title; $('body').value = d.body; $('tags').value = d.tags ?? TAGS; $('threads').checked = d.threads; files = d.files || []; showFiles();
+  if (d) { $('day').value = d.day; fillPlaces(); $('place').value = d.place || ''; $('title').value = d.title; $('body').value = d.body; $('tags').value = restoredTags(d, new Date()); $('threads').checked = d.threads; files = d.files || []; showFiles();
     say('올리다 멈춘 글이 있습니다. [올리기]를 누르면 이어서 올립니다.'); }
   listMine();
 }
@@ -117,6 +116,7 @@ async function init() {
   if (!api.configured) { $('setup').hidden = false; $('mineWrap').hidden = true; return; }
   $('app').hidden = false; $('mineWrap').hidden = false;
   fillDays();
+  $('tags').value = defaultTags(new Date());
   $('day').onchange = () => { fillPlaces(); saveForm(); };
   ['place', 'title', 'body', 'tags', 'threads'].forEach(id => $(id).addEventListener('change', saveForm));
   $('name').addEventListener('change', () => api.saveName($('name').value.trim()));

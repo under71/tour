@@ -17,6 +17,25 @@ export function tripDayFor(date) {
   return Math.min(9, Math.max(1, d));
 }
 
+// 스페인 현지(Europe/Madrid) 날짜 YYYY-MM-DD
+export function madridDate(date) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+}
+
+// 여행일기 기본 태그: 공통 4개 + 그날(마드리드 날짜) 도시 태그. 기간 밖은 공통 태그만.
+export const BASE_TAGS = '#스페인여행 #가족여행 #네식구 #스페인일주';
+export const CITY_TAGS = {
+  '2026-12-16': '#바르셀로나', '2026-12-17': '#바르셀로나 #발렌시아', '2026-12-18': '#그라나다',
+  '2026-12-19': '#론다 #세비야', '2026-12-20': '#콘수에그라 #톨레도', '2026-12-21': '#마드리드 #사라고사',
+  '2026-12-22': '#몬세라트 #바르셀로나', '2026-12-23': '#바르셀로나'
+};
+export function defaultTags(date) {
+  const city = CITY_TAGS[madridDate(date)];
+  return city ? `${BASE_TAGS} ${city}` : BASE_TAGS;
+}
+// 임시저장 복원: 저장된 태그가 있으면(빈 문자열 포함) 그대로, 없을 때만 기본 태그.
+export const restoredTags = (draft, date) => draft?.tags ?? defaultTags(date);
+
 const WD = { Sun: '일', Mon: '월', Tue: '화', Wed: '수', Thu: '목', Fri: '금', Sat: '토' };
 export function formatMadrid(iso) {
   const p = madridParts(new Date(iso));
