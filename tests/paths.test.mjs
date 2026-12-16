@@ -26,6 +26,12 @@ test('root is the family archive linking to spain/', () => {
   for (const t of ['보홀', '태국', '일본', '제주']) assert.ok(h.includes(t), t);
   assert.ok(existsSync(new URL('../assets/sagrada.jpg', import.meta.url)));
 });
+test('root redirects old #entry- links to spain/', () => {
+  const h = read('index.html');
+  const head = h.slice(h.indexOf('<head>'), h.indexOf('</head>'));
+  const s = "<script>if(location.hash.indexOf('#entry-')===0)location.replace('spain/'+location.hash)</script>";
+  assert.ok(head.startsWith('<head>\n' + s), 'redirect is first in head');
+});
 test('write page links home to archive and journal to spain', () => {
   const h = read('write.html');
   assert.ok(h.includes('<a href="./">⌂ 홈</a>') && h.includes('href="spain/#journal"'));
