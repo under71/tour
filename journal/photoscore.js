@@ -1,0 +1,77 @@
+// 가족 사진(업로드·갤러리) 순수 로직: 브라우저와 node 테스트가 함께 쓴다.
+// 사진은 시놀로지 NAS에 저장되고, 맥미니의 사진 서버(photos.lupa.kr)가 가족 로그인 토큰을 확인한 뒤에만 보여준다.
+// 공개 URL은 없다. 모든 요청은 Authorization: Bearer <Supabase access_token>.
+export const PHOTO_API = 'https://photos.lupa.kr';
+export const MAX_BYTES = 50 * 1024 * 1024;
+export const PHOTO_DATES = ['2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'];
+
+// 'YYYY-MM-DD' → 일차(1~9), 기간 밖 0 (서버 lib.mjs tripDay와 같은 규칙)
+export function photoDay(date) {
+  const i = PHOTO_DATES.indexOf(String(date || ''));
+  return i < 0 ? 0 : i + 1;
+}
+
+// 사진 메타(exif.js photoMeta 결과: date, time, source) → 서버에 보낼 taken_at(현지 벽시계, 오프셋 없음). 없으면 ''(서버가 업로드 시각 사용)
+export function takenAtFor(meta) {
+  if (!meta?.date || !/^\d{4}-\d{2}-\d{2}$/.test(meta.date)) return '';
+  const t = /^\d{2}:\d{2}(:\d{2})?$/.test(meta.time || '') ? meta.time : '12:00';
+  return `${meta.date}T${t.length === 5 ? t + ':00' : t}`;
+}
+
+// 미리보기 문구: "촬영 12/17 10:23 · 2일차" / "파일 날짜 12/15 09:00 · 여행 기간 밖" / "촬영 시각 없음 · 업로드 시각 기준"
+export function previewLabel(meta) {
+  if (!meta?.date) return '촬영 시각 없음 · 업로드 시각 기준';
+  const [, mo, d] = meta.date.split('-');
+  const head = `${meta.source === 'exif' ? '촬영' : '파일 날짜'} ${+mo}/${+d}${meta.time ? ' ' + meta.time : ''}`;
+  const day = photoDay(meta.date);
+  return `${head} · ${day ? day + '일차' : '여행 기간 밖'}`;
+}
+
+const IMAGE_EXT = /\.(jpe?g|png|heic|heif|webp|avif)$/i;
+const IMAGE_TYPE = /^image\/(jpeg|png|heic|heif|webp|avif)$/i;
+// 올리기 전 클라이언트 검사(최종 판정은 서버가 파일 내용으로 한다). 오류 문구 또는 ''.
+export function checkFile(f) {
+  if (!f) return '파일이 없습니다.';
+  if (!(IMAGE_TYPE.test(f.type || '') || IMAGE_EXT.test(f.name || ''))) return '사진 파일(JPG·PNG·HEIC·WEBP)만 올릴 수 있습니다.';
+  if (!(f.size > 0)) return '빈 파일입니다.';
+  if (f.size > MAX_BYTES) return '50MB보다 큰 파일은 올릴 수 없습니다.';
+  return '';
+}
+
+// 서버 응답 코드 → 안내 문구
+export function errorText(status) {
+  return ({
+    0: '사진 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
+    401: '로그인이 만료됐습니다. 새로고침 후 다시 로그인해 주세요.',
+    403: '이 계정은 가족 사진을 볼 수 없습니다.',
+    413: '50MB보다 큰 파일은 올릴 수 없습니다.',
+    415: '사진 파일(JPG·PNG·HEIC·WEBP)만 올릴 수 있습니다.',
+    503: '사진 저장소(NAS) 또는 로그인 확인 서버가 잠시 응답하지 않습니다. 잠시 뒤 다시 시도해 주세요.'
+  })[status] || `사진 서버 오류(${status})가 났습니다. 잠시 뒤 다시 시도해 주세요.`;
+}
+
+// 갤러리 그룹 제목: "2일차 · 12/17" / "여행 전후 · 12/15" / "날짜 미상"
+export function groupTitle(g) {
+  if (!g?.date) return '날짜 미상';
+  const [, mo, d] = g.date.split('-');
+  const day = g.day || photoDay(g.date);
+  return `${day ? day + '일차' : '여행 기간 밖'} · ${+mo}/${+d}`;
+}
+
+// 서버 경로("day2_2026-12-17/파일명") → API URL. 경로 조각마다 인코딩한다.
+export function fileUrl(kind, p) {
+  if (kind !== 'thumb' && kind !== 'photo') throw new Error('bad kind');
+  return `${PHOTO_API}/${kind}/${String(p).split('/').map(encodeURIComponent).join('/')}`;
+}
+
+export function uploadUrl(name, takenAt) {
+  const q = new URLSearchParams({ filename: String(name || 'photo') });
+  if (takenAt) q.set('taken_at', takenAt);
+  return `${PHOTO_API}/upload?${q}`;
+}
+
+// "13:05" 같은 표시용 시각
+export function shortTime(takenAt) {
+  const m = String(takenAt || '').match(/T(\d{2}):(\d{2})/);
+  return m ? `${m[1]}:${m[2]}` : '';
+}

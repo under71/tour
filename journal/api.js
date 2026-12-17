@@ -4,8 +4,8 @@
 // 사진 버킷은 비공개라 공개 URL이 없다. 화면은 서명 URL(signedPhotoUrls/photoUrl, 1시간)만 쓴다.
 // 지우기는 사이트에서 하지 않는다(대표님이 Supabase 대시보드에서 직접 지운다).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261217g8';
-import { lowerEmail, assertCanWrite, assertCanRead, authorEmailFor, isMine, writeAuthState, splitRedirect } from './authcore.js?v=20261217g8';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261217g9';
+import { lowerEmail, assertCanWrite, assertCanRead, authorEmailFor, isMine, writeAuthState, splitRedirect } from './authcore.js?v=20261217g9';
 
 export const configured = !SUPABASE_URL.includes('YOUR-PROJECT');
 const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -65,6 +65,11 @@ export async function signInWithGoogle(redirectPath = '/write.html') {
 }
 export function takeReturnHash() {
   try { const h = sessionStorage.getItem('tj_return_hash') || ''; sessionStorage.removeItem('tj_return_hash'); return h; } catch { return ''; }
+}
+// 가족 사진 서버(photos.lupa.kr)용: 현재 세션 access_token 또는 ''(비로그인). 서버가 이 토큰으로 is_family를 다시 판정한다.
+export async function accessToken() {
+  if (!sb) return '';
+  try { const { data } = await sb.auth.getSession(); return data?.session?.access_token || ''; } catch { return ''; }
 }
 export async function signOut() { try { await sb?.auth.signOut(); } catch { /* 이미 로그아웃 */ } }
 export function onAuthChange(cb) {

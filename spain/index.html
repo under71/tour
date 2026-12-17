@@ -241,14 +241,14 @@ section>.wrap>.lead{color:var(--ink);margin:12px 0 24px;max-width:68ch;font-size
 </header>
 
 <section id="dashboard"><div class="wrap">
- <figure class="dbanner"><img src="../assets/sagrada-exterior.jpg?v=20261217g8" alt="가우디 성 가족 성당(사그라다 파밀리아) 전경, 첨탑이 보이는 외관" width="1600" height="1067" decoding="async"><figcaption>가우디 성 가족 성당 · 바르셀로나</figcaption></figure>
+ <figure class="dbanner"><img src="../assets/sagrada-exterior.jpg?v=20261217g9" alt="가우디 성 가족 성당(사그라다 파밀리아) 전경, 첨탑이 보이는 외관" width="1600" height="1067" decoding="async"><figcaption>가우디 성 가족 성당 · 바르셀로나</figcaption></figure>
  <h2>일자별 대시보드</h2>
  <div id="dashchips" role="group" aria-label="대시보드 일차 선택"></div>
  <div id="dashpanel" aria-live="polite"></div>
 </div></section>
 
 <nav class="jump" aria-label="바로가기"><div class="wrap">
- <a class="home" href="../" aria-label="가족 여행 기록 홈으로">⌂ 홈</a><a href="#dashboard">대시보드</a><a href="#map">지도·일정</a><a href="#places">방문지 특징</a><a href="#food">패키지 포함 식사</a><a href="#journal">여행일기</a><a href="#lastday">마지막 날 자유시간</a><a href="#shop">쇼핑 가이드(선택)</a><a href="#prep">준비·유의</a><a href="#annex">별첨 참고 정보</a>
+ <a class="home" href="../" aria-label="가족 여행 기록 홈으로">⌂ 홈</a><a href="#dashboard">대시보드</a><a href="#map">지도·일정</a><a href="#places">방문지 특징</a><a href="#food">패키지 포함 식사</a><a href="#journal">여행일기</a><a href="#photos">가족 사진</a><a href="#lastday">마지막 날 자유시간</a><a href="#shop">쇼핑 가이드(선택)</a><a href="#prep">준비·유의</a><a href="#annex">별첨 참고 정보</a>
 </div></nav>
 
 <style>
@@ -396,7 +396,46 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
  <p class="lead">여행일기는 가족 4명만 보고 쓸 수 있습니다. 허용된 구글 계정으로 로그인하면 전체 기록을 일차순으로 보여주고, 일자를 누르거나 위 일정에서 일차를 고르면 그날 기록만 보입니다.</p>
  <div class="chips" id="jfilter" role="group" aria-label="여행일기 일자 선택"></div><p class="jstatus" id="jstatus" aria-live="polite"></p><div id="jfeed"><p class="jempty">여행일기 로그인 상태를 확인하는 중입니다.</p></div>
 </div></section>
-<script type="module" src="../journal/feed.js?v=20261217g8"></script>
+<script type="module" src="../journal/feed.js?v=20261217g9"></script>
+
+<style>
+#photos .pbox{display:grid;gap:12px;margin:8px 0 20px}
+#photos .pbox[hidden]{display:none}
+#photos .pbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--accent);color:var(--bg);font:700 15px var(--font);cursor:pointer;text-decoration:none;width:max-content}
+#photos .pbtn.ghost{background:var(--accent-soft);color:var(--accent)}
+#photos .pbtn:disabled{opacity:.6;cursor:wait}
+#photos .pnote{margin:0;color:var(--muted);font-size:14px}
+#photos .ppreview{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+#photos .ppreview li{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;background:var(--surface);border-radius:10px;padding:8px;font-size:13px;overflow-wrap:anywhere}
+#photos .ppreview li img,#photos .pnoimg{width:64px;height:64px;object-fit:cover;border-radius:8px;display:grid;place-items:center;background:var(--land);font-weight:700;color:var(--muted)}
+#photos .ppreview li b{display:block;font-size:13px}
+#photos .pmeta{display:block;color:var(--muted);font-weight:700}
+#photos .ppreview li.bad .pmeta,#photos .ppreview li.bad .pst{color:var(--accent)}
+#photos .ppreview li.done{outline:2px solid var(--fir)}
+#photos .pactions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#photos .pactions[hidden]{display:none}
+#photos .pgroup{margin-top:24px}
+#photos .pgroup h3{font-size:clamp(18px,2.4vw,24px);font-weight:900;margin:0 0 10px}
+#photos .pgroup h3 small{font-size:14px;color:var(--muted);font-weight:700}
+#photos .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+#photos .pcell{position:relative;padding:0;border:0;border-radius:8px;overflow:hidden;aspect-ratio:1;background:var(--land);cursor:zoom-in}
+#photos .pcell img,#photos .pcell .pph{width:100%;height:100%;object-fit:cover;display:block}
+#photos .pcell .pph.err::after{content:"!";display:grid;place-items:center;height:100%;color:var(--accent);font-weight:900}
+#photos .pcell i{position:absolute;left:4px;bottom:4px;font:700 11px var(--font);font-style:normal;color:#fff;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:99px}
+#photos .plink{margin-left:8px;color:var(--accent);font-weight:700}
+.pview{max-width:min(96vw,1400px);max-height:94vh;border:0;border-radius:14px;padding:12px;background:var(--surface);color:var(--ink)}
+.pview::backdrop{background:rgba(0,0,0,.75)}
+.pview img{display:block;max-width:100%;max-height:80vh;margin:8px auto 0;object-fit:contain}
+.pview .pbtn{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;margin-right:8px;border:0;border-radius:999px;background:var(--accent-soft);color:var(--accent);font:700 14px var(--font);cursor:pointer;text-decoration:none}
+.pview .pvst{margin:8px 0 0;color:var(--muted);font-weight:700}
+</style>
+<section id="photos"><div class="wrap">
+ <h2>가족 사진</h2>
+ <p class="lead">가족 사진은 여행일기처럼 허용된 가족 구글 계정으로 로그인해야 보고 올릴 수 있습니다. 올린 사진은 촬영 시각(EXIF) 기준으로 일차별로 나뉘어 집 NAS에 원본 그대로 저장되고, 공개 주소는 없습니다.</p>
+ <div class="pbox" id="pupload" hidden></div>
+ <p class="jstatus" id="pstatus" aria-live="polite"></p><div id="pgallery"><p class="jempty">가족 사진 로그인 상태를 확인하는 중입니다.</p></div>
+</div></section>
+<script type="module" src="../journal/photos.js?v=20261217g9"></script>
 
 <style>
 #lastday .hero{background:var(--gold-soft);border-radius:14px;padding:24px;margin-bottom:18px}
@@ -1550,9 +1589,9 @@ section.folded>.wrap>h2::after,section.folded .jbar h2::after{content:" ▸ 펼�
   });
 })();
 </script>
-<script defer src="../assets/chat.js?v=20261217g8"></script>
-<script defer src="dashboard.js?v=20261217g8"></script>
-<script defer src="sidebar.js?v=20261217g8"></script>
-<script defer src="restaurants.js?v=20261217g8"></script>
+<script defer src="../assets/chat.js?v=20261217g9"></script>
+<script defer src="dashboard.js?v=20261217g9"></script>
+<script defer src="sidebar.js?v=20261217g9"></script>
+<script defer src="restaurants.js?v=20261217g9"></script>
 </body>
 </html>

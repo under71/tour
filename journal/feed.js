@@ -2,10 +2,10 @@
 // 비로그인·비가족·판정 불가면 일기 내용 대신 로그인 안내만 보이고 목록 조회(listEntries)를 하지 않는다.
 // 허용 가족이면 기본은 전체 기록, 일자 칩/?date=/일정 일차 선택 시 그 일자만 보인다.
 // JS 캐시가 4시간이라 import에 버전 쿼리를 붙여 배포 즉시 새 코드가 닿게 한다.
-import { SUPABASE_URL } from './config.js?v=20261217g8';
-import { feedHtml, DAY_DATES, dayForDate, dateForDay, entryDay } from './feedhtml.js?v=20261217g8';
-import { attach } from './share.js?v=20261217g8';
-import { canRetryThreads, AUTH_TEXT } from './authcore.js?v=20261217g8';
+import { SUPABASE_URL } from './config.js?v=20261217g9';
+import { feedHtml, DAY_DATES, dayForDate, dateForDay, entryDay } from './feedhtml.js?v=20261217g9';
+import { attach } from './share.js?v=20261217g9';
+import { canRetryThreads, AUTH_TEXT } from './authcore.js?v=20261217g9';
 
 const root = document.getElementById('jfeed');
 let filterBox = document.getElementById('jfilter');
@@ -128,7 +128,7 @@ async function load() {
   if (!root) return;
   const seq = ++loadSeq;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) { root.innerHTML = feedHtml([], () => ''); return; }
-  apiRef = apiRef || await import('./api.js?v=20261217g8');
+  apiRef = apiRef || await import('./api.js?v=20261217g9');
   let access;
   try { access = await apiRef.currentAccess(); } catch { access = { user: null, state: 'checking', isFamily: null }; }
   if (seq !== loadSeq) return;

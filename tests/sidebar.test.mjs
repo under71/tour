@@ -9,7 +9,7 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
 test('메뉴 항목 목록과 순서', () => {
   assert.deepEqual(S.MENU, [
-    ['대시보드', '#dashboard'], ['일차별 일정', '#map'], ['여행일기', '#journal'], ['방문지', '#places'], ['패키지 포함 식사', '#food'],
+    ['대시보드', '#dashboard'], ['일차별 일정', '#map'], ['여행일기', '#journal'], ['가족 사진', '#photos'], ['방문지', '#places'], ['패키지 포함 식사', '#food'],
     ['일기 쓰기', '../write.html'], ['마지막 날', '#lastday'], ['쇼핑 가이드', '#shop'],
     ['준비·유의', '#prep'], ['별첨', '#annex'], ['홈', '../']
   ]);
@@ -17,7 +17,7 @@ test('메뉴 항목 목록과 순서', () => {
 
 test('해시 링크 대상 섹션이 spain/index.html에 모두 있다', () => {
   const h = read('spain/index.html');
-  assert.deepEqual(S.sectionIds(), ['dashboard', 'map', 'journal', 'places', 'food', 'lastday', 'shop', 'prep', 'annex']);
+  assert.deepEqual(S.sectionIds(), ['dashboard', 'map', 'journal', 'photos', 'places', 'food', 'lastday', 'shop', 'prep', 'annex']);
   for (const id of S.sectionIds()) assert.ok(h.includes(`<section id="${id}"`), id);
   assert.ok(h.includes('id="shopd"'));
 });
@@ -73,6 +73,6 @@ test('채팅보다 낮은 z-index, 왼쪽 배치, 접근성 속성', () => {
 test('spain/index.html 에 sidebar.js defer 태그 1개(g6)', () => {
   const h = read('spain/index.html');
   const tags = h.match(/<script[^>]*sidebar\.js[^>]*><\/script>/g) || [];
-  assert.deepEqual(tags, ['<script defer src="sidebar.js?v=20261217g8"></script>']);
+  assert.deepEqual(tags, ['<script defer src="sidebar.js?v=20261217g9"></script>']);
   assert.ok(h.indexOf('sidebar.js') > h.indexOf('assets/chat.js'), '채팅 스크립트 뒤에 로드');
 });
