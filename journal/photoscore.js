@@ -75,3 +75,18 @@ export function shortTime(takenAt) {
   const m = String(takenAt || '').match(/T(\d{2}):(\d{2})/);
   return m ? `${m[1]}:${m[2]}` : '';
 }
+
+// 업로드 진행률(0~100 정수). total이 0 이하·NaN이면 0, loaded가 음수·NaN이면 0, loaded>total이면 100.
+// 순수 함수는 단순 반올림+클램프만 한다. 완료 전 99 상한은 화면(photos.js)에서 적용한다.
+export function filePercent(loaded, total) {
+  const t = Number(total), l = Number(loaded);
+  if (!(t > 0) || !(l > 0)) return 0;
+  return Math.min(100, Math.round(l / t * 100));
+}
+
+// 전체 진행률: (처리 끝난 파일 바이트 합 + 현재 파일 전송 바이트) / 전체 바이트
+export function overallPercent(doneBytes, currentLoaded, totalBytes) {
+  const d = Number(doneBytes) > 0 ? Number(doneBytes) : 0;
+  const c = Number(currentLoaded) > 0 ? Number(currentLoaded) : 0;
+  return filePercent(d + c, totalBytes);
+}

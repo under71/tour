@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { photoDay, takenAtFor, previewLabel, checkFile, errorText, groupTitle, fileUrl, uploadUrl, shortTime, PHOTO_API, MAX_BYTES } from '../journal/photoscore.js';
+import { photoDay, takenAtFor, previewLabel, checkFile, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, PHOTO_API, MAX_BYTES } from '../journal/photoscore.js';
 import { tripDayFor } from '../journal/core.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -80,7 +80,7 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   const sec = h.slice(h.indexOf('<section id="photos">'), h.indexOf('</section>', h.indexOf('<section id="photos">')));
   assert.ok(sec.includes('<h2>가족 사진</h2>') && sec.includes('id="pupload" hidden') && sec.includes('id="pgallery"'));
   assert.ok(sec.includes('로그인'));
-  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g10"></script>'));
+  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g11"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
   // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
@@ -99,4 +99,70 @@ test('공개 코드에 이메일·비밀값·NAS 정보 없음', () => {
   }
   const h = read('spain/index.html');
   assert.ok(!/service_role|sb_secret_|192\.168\.|\/Volumes\//.test(h));
+});
+
+test('진행률: filePercent 경계값(0·중간·초과·total 0·음수·NaN)', () => {
+  assert.equal(filePercent(0, 100), 0);
+  assert.equal(filePercent(50, 100), 50);
+  assert.equal(filePercent(1, 3), 33);
+  assert.equal(filePercent(2, 3), 67);
+  assert.equal(filePercent(995, 1000), 100, 'round: 99.5 → 100 (표시 쪽에서 완료 전 99 상한)');
+  assert.equal(filePercent(100, 100), 100);
+  assert.equal(filePercent(150, 100), 100, '초과는 100으로 클램프');
+  assert.equal(filePercent(10, 0), 0);
+  assert.equal(filePercent(10, -5), 0);
+  assert.equal(filePercent(10, NaN), 0);
+  assert.equal(filePercent(-10, 100), 0);
+  assert.equal(filePercent(NaN, 100), 0);
+  assert.equal(filePercent(undefined, undefined), 0);
+  for (const v of [filePercent(7, 13), filePercent(12345, 99999)]) assert.ok(Number.isInteger(v));
+});
+
+test('진행률: overallPercent = (완료 바이트 + 현재 전송) / 전체', () => {
+  assert.equal(overallPercent(0, 0, 1000), 0);
+  assert.equal(overallPercent(300, 200, 1000), 50);
+  assert.equal(overallPercent(1000, 0, 1000), 100);
+  assert.equal(overallPercent(900, 500, 1000), 100, '초과 클램프');
+  assert.equal(overallPercent(100, 0, 0), 0);
+  assert.equal(overallPercent(100, 0, -1), 0);
+  assert.equal(overallPercent(100, 0, NaN), 0);
+  assert.equal(overallPercent(-100, 50, 1000), 5, '음수 완료 바이트는 0');
+  assert.equal(overallPercent(100, -50, 1000), 10, '음수 전송 바이트는 0');
+  assert.equal(overallPercent(NaN, NaN, 1000), 0);
+  assert.equal(overallPercent(1, 0, 3), 33);
+});
+
+test('photos.js: 업로드는 XHR(진행률), 토큰 게이트 유지, 나머지는 authFetch', () => {
+  const p = read('journal/photos.js');
+  const up = p.slice(p.indexOf('async function uploadFile'), p.indexOf('function setBar'));
+  assert.ok(up.includes('new XMLHttpRequest()') && up.includes('xhr.upload.onprogress') && up.includes('lengthComputable'));
+  assert.ok(up.includes('await api.accessToken()') && up.includes('if (!token)') && up.includes('errorText(401)'), '토큰 없으면 요청 안 함');
+  assert.ok(up.indexOf('if (!token)') < up.indexOf('new XMLHttpRequest()'));
+  assert.ok(up.includes("setRequestHeader('Authorization', `Bearer ${token}`)"));
+  assert.ok(up.includes("setRequestHeader('Content-Type', 'application/octet-stream')"));
+  assert.ok(up.includes('uploadUrl(f.name, takenAtFor(meta))') && up.includes('xhr.send(f)'));
+  assert.ok(up.includes('fail(0)') && up.includes('fail(xhr.status)'), '네트워크 오류 0, 비2xx는 status');
+  // 업로드는 더 이상 authFetch를 쓰지 않는다
+  assert.ok(!/authFetch\(uploadUrl/.test(p));
+  const go = p.slice(p.indexOf("box.querySelector('#pgo').onclick"), p.indexOf('// ── 갤러리 ──'));
+  assert.ok(!go.includes('authFetch') && go.includes('uploadFile('));
+  assert.ok(go.includes('e.status === 401 || e.status === 403'), '401/403이면 중단');
+  assert.ok(go.includes('loadGallery()'));
+  // 진행바 마크업·접근성
+  assert.ok(p.includes('id="poverall" hidden') && p.includes('aria-label="전체 업로드 진행률"'));
+  assert.ok(p.includes("setAttribute('aria-valuenow'"));
+  const ov = p.slice(p.indexOf('<div class="poverall"'), p.indexOf('</div>`;', p.indexOf('<div class="poverall"')));
+  assert.ok(!ov.includes('aria-live'), '전체 바 텍스트는 aria-live 없음');
+  assert.ok(p.includes('<span id="pprog" aria-live="polite"></span>'), '기존 #pprog 유지');
+  assert.ok(p.includes('cancel.disabled = true') && p.includes('input.disabled = true'), '업로드 중 취소·파일선택 비활성');
+  // 갤러리·썸네일·원본은 여전히 authFetch
+  for (const s of ['authFetch(`${PHOTO_API}/list`)', "authFetch(fileUrl('thumb'", "authFetch(fileUrl('photo'"]) assert.ok(p.includes(s), s);
+});
+
+test('spain/index.html: 진행바 CSS는 테마 변수만, 모바일 넘침 방지', () => {
+  const h = read('spain/index.html');
+  const css = h.split('\n').filter(l => /^#photos \.(pbar|poverall)/.test(l)).join('\n');
+  assert.ok(css.includes('height:10px') && css.includes('height:6px') && css.includes('transition:width'));
+  assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(/i.test(css), '하드코딩 색 없음');
+  assert.ok(h.includes('#photos .ppreview li{display:grid;grid-template-columns:64px minmax(0,1fr);'));
 });
