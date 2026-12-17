@@ -1,9 +1,9 @@
 // 스페인 페이지의 여행일기 섹션. 기본은 전체 기록, 일자 칩/?date=/일정 일차 선택 시 그 일자만 보인다.
 // JS 캐시가 4시간이라 import에 버전 쿼리를 붙여 배포 즉시 새 코드가 닿게 한다.
-import { SUPABASE_URL } from './config.js?v=20261217g2';
-import { feedHtml, DAY_DATES, dayForDate, dateForDay, entryDay } from './feedhtml.js?v=20261217g2';
-import { attach } from './share.js?v=20261217g2';
-import { canRetryThreads } from './authcore.js?v=20261217g2';
+import { SUPABASE_URL } from './config.js?v=20261217g3';
+import { feedHtml, DAY_DATES, dayForDate, dateForDay, entryDay } from './feedhtml.js?v=20261217g3';
+import { attach } from './share.js?v=20261217g3';
+import { canRetryThreads } from './authcore.js?v=20261217g3';
 
 const root = document.getElementById('jfeed');
 let filterBox = document.getElementById('jfilter');
@@ -27,6 +27,7 @@ let selectedDay = initialDay();
 let allEntries = [];
 let apiRef = null;
 let userRef = null;
+let famRef = null; // 서버 판정(is_family). 비로그인이면 RPC를 부르지 않는다.
 
 function syncUrl() {
   const u = new URL(location.href);
@@ -68,8 +69,8 @@ function render() {
     const e = byId[box.dataset.id];
     if (!e) return;
     hooks.forEach(fn => fn(box, e, apiRef));
-    // 스레드 재게시는 허용된 로그인 사용자의 본인 글(author_email == 로그인 이메일)만. 열람은 로그인과 무관.
-    if (canRetryThreads(e, userRef)) {
+    // 스레드 재게시는 서버가 가족으로 판정한 로그인 사용자의 본인 글(author_email == 로그인 이메일)만. 열람은 로그인과 무관.
+    if (canRetryThreads(e, userRef, famRef)) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'jbtn'; b.textContent = '스레드 다시 올리기';
       b.onclick = async () => { b.disabled = true; b.textContent = '올리는 중'; try { const r = await apiRef.requestThreads(e.id); b.textContent = r.status === 'posted' ? '스레드에 올라감' : '실패, 다시 누르기'; } catch { b.textContent = '실패, 다시 누르기'; } b.disabled = false; };
       box.append(b);
@@ -86,11 +87,13 @@ document.addEventListener('tour:day', ev => {
 async function load() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) { root.innerHTML = feedHtml([], () => ''); return; }
-  apiRef = await import('./api.js?v=20261217g2');
+  apiRef = await import('./api.js?v=20261217g3');
   try { allEntries = await apiRef.listEntries(); }
   catch { root.innerHTML = '<p class="jempty">여행일기를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.</p>'; return; }
   // 비로그인이면 null(열람은 그대로). 실패해도 공유 버튼 부착까지 막지 않는다.
   userRef = await Promise.resolve().then(() => apiRef.currentUser?.()).catch(() => null);
+  // 로그인 사용자일 때만 서버 판정. 실패하면 null(재게시 버튼 없음, fail-closed).
+  famRef = userRef ? await Promise.resolve().then(() => apiRef.isFamily?.()).catch(() => null) : null;
   render();
   const m = location.hash.match(/^#entry-(.+)$/);
   if (m) document.getElementById('entry-' + m[1])?.scrollIntoView({ block: 'start' });

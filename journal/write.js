@@ -1,5 +1,5 @@
-import * as api from './api.js?v=20261217g2';
-import { writeAuthState, canPostThreads, AUTH_TEXT } from './authcore.js?v=20261217g2';
+import * as api from './api.js?v=20261217g3';
+import { canPostThreads, AUTH_TEXT } from './authcore.js?v=20261217g3';
 import { store } from './draft.js';
 import { submitEntry } from './submit.js';
 import { tripDayFor, fitBox, formatMadrid, defaultTags, restoredTags } from './core.js';
@@ -179,7 +179,7 @@ async function listMine() {
       return { files: igCache.get(e.id), caption: captionFromEntry(e) };
     }, ev.target));
     // 스레드 게시는 본인 로그인 글만(레거시 기기 식별자 글은 서버도 거부한다)
-    if (e.threads_status !== 'posted' && canPostThreads(e, user)) b('스레드에 올리기', async () => {
+    if (e.threads_status !== 'posted' && canPostThreads(e, user, userFam)) b('스레드에 올리기', async () => {
       say('스레드에 올리는 중'); try { const r = await api.requestThreads(e.id); say(r.status === 'posted' ? '스레드에 올라갔습니다.' : '스레드 게시 실패: ' + (r.error || ''), r.status === 'posted' ? 'ok' : 'err'); } catch (x) { say('스레드 게시 실패: ' + x.message, 'err'); } listMine(); });
     li.append(t, st, row); ul.append(li);
   });
@@ -196,7 +196,7 @@ async function showApp() {
 
 // ── 글쓰기 로그인 게이트 ──
 // 확인이 끝나기 전에는 폼을 보이지 않는다(#app은 처음부터 hidden). 열람 페이지는 로그인과 무관하다.
-let user = null, started = false, blockedEmail = '';
+let user = null, userFam = null, started = false, blockedEmail = '';
 function showGate(state) {
   $('app').hidden = true; $('mineWrap').hidden = true; $('gate').hidden = false;
   const checking = state === 'checking';
@@ -207,17 +207,28 @@ function showGate(state) {
   $('login').hidden = checking;
   $('login').textContent = state === 'forbidden' ? '다른 구글 계정으로 로그인' : '구글 계정으로 로그인';
 }
+// 매 호출마다 순번을 올려, 늦게 끝난 이전 확인 결과가 최신 상태를 덮어쓰지 않게 한다(비동기 경합 가드).
+let authSeq = 0;
 async function refreshAuth() {
-  const u = await api.currentUser();
-  const state = writeAuthState(u);
+  const seq = ++authSeq;
+  let access;
+  try { access = await api.currentAccess(); } catch { access = { user: null, state: 'checking', isFamily: null, failed: true }; }
+  if (seq !== authSeq) return; // 더 새로운 확인이 진행 중
+  const { user: u, state } = access;
   if (state === 'forbidden') {
-    // 허용되지 않은 계정은 세션을 남기지 않는다. 안내 문구는 blockedEmail로 계속 유지한다.
-    blockedEmail = u.email; user = null;
+    // 서버가 가족이 아니라고 판정한 계정은 세션을 남기지 않는다. 안내 문구는 blockedEmail로 계속 유지한다.
+    blockedEmail = u.email; user = null; userFam = null;
     await api.signOut();
+    if (seq !== authSeq) return;
     return showGate('forbidden');
   }
-  if (state === 'login-required') { user = null; return showGate(blockedEmail ? 'forbidden' : 'login-required'); }
-  blockedEmail = ''; user = u;
+  if (state === 'login-required' && !access.failed) { user = null; userFam = null; return showGate(blockedEmail ? 'forbidden' : 'login-required'); }
+  if (state !== 'allowed') {
+    // 판정 불가(RPC 오류·서버 미적용 등): 글쓰기 차단(fail-closed). 세션은 유지하고 새로고침을 안내한다.
+    user = null; userFam = null;
+    return showGate('checking');
+  }
+  blockedEmail = ''; user = u; userFam = access.isFamily;
   $('gate').hidden = true; $('app').hidden = false; $('mineWrap').hidden = false;
   $('whoami').textContent = `${u.email} 로그인 중`;
   if (!started) { started = true; startApp(); } else listMine();

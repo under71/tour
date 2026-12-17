@@ -3,18 +3,27 @@
 -- 기준
 --   * 읽기(entries select, trip-photos 사진 select): 누구나(anon 포함). 로그인 불필요.
 --   * 쓰기(entries insert/update/delete, trip-photos insert/update/delete): authenticated + family 허용목록.
---   * 허용목록은 family 표(아래 upsert). 같은 목록이 프론트 journal/authcore.js에도 있다(바꾸면 두 곳 모두).
+--   * 허용목록은 family 표에만 있다. 공개 저장소·프론트 코드에는 두지 않는다.
+--     family 표는 anon/authenticated 모두 직접 조회 불가(select 정책 없음 + revoke all).
+--     프론트는 security definer RPC public.is_family() 의 boolean 결과만 받는다(로그인 사용자만 호출 가능).
 --
 -- 적용 순서(이 파일은 아직 DB에 적용하지 않았다)
 --   1) Supabase Authentication → Providers → Google 활성화(Client ID/Secret), Site URL / Redirect URLs에
 --      https://tour.lupa.kr/write.html 등록.
---   2) 구글 로그인 동작 확인 후 SQL Editor에서 이 파일 실행. 003의 "누구나 쓰기" 정책을 이 파일이 대체한다.
---      실행 전까지는 003 정책(누구나 쓰기)이 살아 있다.
---   3) 이 파일은 drop policy if exists / create or replace / on conflict 로 다시 실행해도 안전하다.
+--   2) SQL Editor에서 이 파일을 실행한다. 저장소 밖 비공개 적용 파일(이 파일 전체 + family seed insert)이 있으면
+--      그 파일 하나를 실행하면 된다. 003의 "누구나 쓰기" 정책을 이 파일이 대체한다.
+--   3) family seed(가족 이메일·이름 insert)는 이 저장소에 없다. 대시보드 SQL Editor에서 비공개 파일로만 실행한다.
+--      형식: public.family 표에 (email, name) 행을 넣고 이미 있는 email은 건너뛴다(on conflict do nothing).
+--   4) 이 파일은 drop policy if exists / create or replace 로 다시 실행해도 안전하다.
+--
+-- 주의
+--   * 미적용 상태에서 새 클라이언트(캐시버스터 g3 이후)는 is_family RPC가 가족 판정을 주지 못하므로
+--     글쓰기 폼을 열지 않는다(fail-closed).
+--   * 그러나 DB의 003 "누구나 쓰기" 정책은 이 파일을 적용하기 전까지 그대로 남아 있다(anon 키로 직접 쓰기 가능).
 
 -- ── 이메일 정규화 ─────────────────────────────────────────────────
 -- 비교용 정규화: trim + 소문자, gmail.com/googlemail.com이면 로컬파트의 점을 없애고 도메인을 gmail.com으로 통일.
--- Gmail은 점 유무가 같은 메일함인데 구글 로그인 JWT email은 점 포함 형태(예: [REDACTED])로 온다.
+-- Gmail은 점 유무가 같은 메일함인데 구글 로그인 JWT email은 점 포함 형태로 온다.
 -- 같은 규칙이 프론트 journal/authcore.js의 normalizeEmail에도 있다(바꾸면 두 곳 모두).
 create or replace function public.norm_email(e text) returns text
 language sql immutable set search_path = pg_catalog as $$
@@ -28,7 +37,8 @@ $$;
 grant execute on function public.norm_email(text) to anon, authenticated;
 
 -- ── family 판정 헬퍼 ───────────────────────────────────────────────
--- security definer + search_path 고정: entries/storage 정책 안에서 family 표 RLS를 다시 타지 않게(재귀 방지).
+-- security definer + search_path 고정: family 표를 직접 조회할 수 없는 호출자도 boolean 결과만 얻는다.
+-- (entries/storage 정책 안에서 family 표 RLS를 다시 타지 않게 하는 재귀 방지 역할도 한다.)
 create or replace function public.is_family() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (
@@ -37,7 +47,8 @@ language sql stable security definer set search_path = public as $$
   );
 $$;
 revoke all on function public.is_family() from public;
-grant execute on function public.is_family() to anon, authenticated;
+revoke all on function public.is_family() from anon;
+grant execute on function public.is_family() to authenticated;
 
 -- 로그인 사용자의 이메일(norm_email 정규화). 비로그인이면 ''.
 create or replace function public.jwt_email() returns text
@@ -48,6 +59,7 @@ grant execute on function public.jwt_email() to anon, authenticated;
 
 -- 레거시 글 판정: author_email이 family 허용 이메일이 아닌 글
 -- (= 로그인 도입 전 브라우저 식별자(deviceId, UUID)가 author_email에 들어간 글).
+-- RLS 정책(authenticated 대상)에서만 쓴다. anon이 임의 문자열로 명단을 탐색하지 못하게 anon/public 실행권을 뺀다.
 create or replace function public.is_legacy_author(author text) returns boolean
 language sql stable security definer set search_path = public as $$
   select not exists (
@@ -55,23 +67,16 @@ language sql stable security definer set search_path = public as $$
   );
 $$;
 revoke all on function public.is_legacy_author(text) from public;
-grant execute on function public.is_legacy_author(text) to anon, authenticated;
+revoke all on function public.is_legacy_author(text) from anon;
+grant execute on function public.is_legacy_author(text) to authenticated;
 
--- ── family 허용 4명 ────────────────────────────────────────────────
+-- ── family 표(명단 비공개) ─────────────────────────────────────────
 -- 001 스키마: family(email text primary key, name text not null).
--- 이름을 모르므로 이메일 앞부분을 넣고, 이미 있으면 기존 이름을 덮어쓰지 않는다.
-insert into public.family (email, name) values
-  ('[REDACTED]',    'REDACTED'),
-  ('[REDACTED]', 'REDACTED'),
-  ('[REDACTED]',    'REDACTED'),
-  ('[REDACTED]',    'REDACTED')
-on conflict (email) do nothing;
-
--- family 표: 001의 family_self(본인 행만 select) 유지. anon은 직접 못 읽는다(명단 비공개).
+-- RLS는 켜 두고 select 정책은 두지 않는다(001의 family_self 제거). 표 권한도 anon/authenticated 모두 회수.
+-- 명단 조회·수정은 대시보드(postgres/service_role)에서만 한다. seed는 위 적용 순서 3) 참고.
 alter table public.family enable row level security;
 drop policy if exists family_self on public.family;
-create policy family_self on public.family for select to authenticated
-  using (public.jwt_email() <> '' and public.norm_email(email) = public.jwt_email());
+revoke all on table public.family from anon, authenticated;
 
 -- ── entries ───────────────────────────────────────────────────────
 alter table public.entries enable row level security;

@@ -1,9 +1,10 @@
 // Supabase 연결. 브라우저에는 anon 키만 있다.
 // 읽기(여행일기 목록·사진)는 누구나, 쓰기(작성·수정·사진·스레드)는 구글 로그인한 허용 가족만 된다(DB RLS가 최종 방어선).
+// 가족 여부는 서버 RPC public.is_family()가 판정한다(허용 목록은 공개 코드에 없다). 판정 실패는 글쓰기 차단(fail-closed).
 // 지우기는 사이트에서 하지 않는다(대표님이 Supabase 대시보드에서 직접 지운다).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { lowerEmail, assertCanWrite, authorEmailFor, isMine, writeAuthState } from './authcore.js?v=20261217g2';
+import { lowerEmail, assertCanWrite, authorEmailFor, isMine, writeAuthState } from './authcore.js?v=20261217g3';
 
 export const configured = !SUPABASE_URL.includes('YOUR-PROJECT');
 const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -28,8 +29,26 @@ export async function currentUser() {
     return email ? { email, name: savedName() } : null;
   } catch { return null; }
 }
-// 'login-required' | 'forbidden' | 'allowed'
-export async function authState() { return writeAuthState(await currentUser()); }
+
+// 서버 판정: true(가족) | false(가족 아님) | null(판정 불가: 오류·미적용·boolean 아님 → fail-closed). throw 하지 않는다.
+export async function isFamily() {
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb.rpc('is_family');
+    if (error) return null;
+    return typeof data === 'boolean' ? data : null;
+  } catch { return null; }
+}
+
+// { user, state }: 비로그인이면 RPC 없이 login-required. 로그인 상태면 매번 서버 판정을 받는다.
+export async function currentAccess() {
+  const user = await currentUser();
+  if (!user) return { user: null, state: 'login-required', isFamily: null };
+  const fam = await isFamily();
+  return { user, state: writeAuthState(user, fam), isFamily: fam };
+}
+// 'login-required' | 'forbidden' | 'allowed' | 'checking'(판정 불가)
+export async function authState() { return (await currentAccess()).state; }
 
 export async function signInWithGoogle() {
   const { error } = await sb.auth.signInWithOAuth({
@@ -45,8 +64,11 @@ export function onAuthChange(cb) {
   return () => data?.subscription?.unsubscribe();
 }
 
-// 쓰기 가드: 허용된 로그인 이메일(소문자)을 돌려주거나 오류를 던진다.
-async function writerEmail() { return assertCanWrite(await currentUser()); }
+// 쓰기 가드: 매번 서버 판정을 받아, 허용된 로그인 이메일(소문자)을 돌려주거나 오류를 던진다.
+async function writerEmail() {
+  const user = await currentUser();
+  return assertCanWrite(user, user ? await isFamily() : null);
+}
 
 export async function uploadPhoto(entryId, n, blob) {
   await writerEmail();
