@@ -24,6 +24,31 @@
   "saved": "2026-12-07T11:33:47.719Z"
  },
  {
+  "file": "assets/sagrada-exterior.jpg",
+  "media": "image",
+  "ref": "commons:121206268",
+  "title": "Sagrada Familia (July 2022) 08",
+  "creator": "Maksim Sokolov (maxergon.com)",
+  "creatorUrl": "https://commons.wikimedia.org/wiki/User:Maksimsokolov",
+  "date": "2022-07-12",
+  "license": "CC BY-SA 4.0",
+  "licenseCode": "by-sa",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "creditRequired": true,
+  "page": "https://commons.wikimedia.org/wiki/File:Sagrada_Familia_(July_2022)_08.jpg",
+  "via": "Wikimedia Commons",
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Sagrada_Familia_%28July_2022%29_08.jpg/1920px-Sagrada_Familia_%28July_2022%29_08.jpg",
+  "width": 1600,
+  "height": 1067,
+  "bytes": 330148,
+  "credit": "\"Sagrada Familia (July 2022) 08\" by Maksim Sokolov (maxergon.com), CC BY-SA 4.0, via Wikimedia Commons",
+  "notes": [
+   "Share-alike: an altered version (recoloured, combined with other pictures) must be shared under the same licence.",
+   "Resized from the 1920px Commons thumbnail to 1600px wide for the /spain dashboard banner (exterior view)."
+  ],
+  "saved": "2026-12-17T05:22:27.000Z"
+ },
+ {
   "file": "assets/guell.jpg",
   "media": "image",
   "ref": "commons:38863014",

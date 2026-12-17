@@ -76,20 +76,143 @@ test('일별 값 추출과 빈 값 —', () => {
   assert.equal(D.fmt(14.6), '15');
 });
 
-test('폴리라인 순서: 방문지 → 숙소(1~7일차)', () => {
+test('폴리라인: 묶음별 방문지 순서선, 숙소는 가까울 때만 끝에 연결(1~7일차)', () => {
+  // 2일차: 발렌시아 숙소(300km+)로는 선을 긋지 않음
   const p2 = D.routePoints(D.DAYS[1]);
-  assert.equal(p2.length, 3);
-  assert.deepEqual(p2.at(-1), D.DAYS[1].hotel.p);
-  assert.equal(D.routePoints(D.DAYS[7]).length, D.DAYS[7].stops.length);
+  assert.deepEqual(p2, [[D.DAYS[1].stops[0].p, D.DAYS[1].stops[1].p]]);
+  assert.ok(!p2.flat().some(q => q === D.DAYS[1].hotel.p));
+  // 3일차: 그라나다 숙소가 가까움 → 방문지 3곳 뒤에 숙소
+  const p3 = D.routePoints(D.DAYS[2]);
+  assert.equal(p3.length, 1);
+  assert.equal(p3[0].length, 4);
+  assert.deepEqual(p3[0].at(-1), D.DAYS[2].hotel.p);
+  // 4일차: 론다(단독) 선 없음, 세비야 3곳 → 세비야 숙소
+  const p4 = D.routePoints(D.DAYS[3]);
+  assert.equal(p4.length, 1);
+  assert.deepEqual(p4[0], [...D.DAYS[3].stops.slice(1).map(s => s.p), D.DAYS[3].hotel.p]);
+  // 5일차: 마드리드 숙소는 톨레도에서 멀어 제외 → 톨레도 두 곳만
+  assert.deepEqual(D.routePoints(D.DAYS[4]), [[D.DAYS[4].stops[1].p, D.DAYS[4].stops[2].p]]);
+  // 6일차: 마드리드 3곳 선 + 필라르 → 사라고사 숙소, 두 도시 사이는 잇지 않음
+  const p6 = D.routePoints(D.DAYS[5]);
+  assert.equal(p6.length, 2);
+  assert.deepEqual(p6[0], D.DAYS[5].stops.slice(0, 3).map(s => s.p));
+  assert.deepEqual(p6[1], [D.DAYS[5].stops[3].p, D.DAYS[5].hotel.p]);
+  // 7일차: 몬세라트 1곳, 바르셀로나 숙소 35km → 선 없음
+  assert.deepEqual(D.routePoints(D.DAYS[6]), []);
+  // 8일차(기내 숙박): 방문지만, 숙소 안 붙음
+  const p8 = D.routePoints(D.DAYS[7]);
+  assert.equal(p8.length, 1);
+  assert.equal(p8[0].length, D.DAYS[7].stops.length);
+  // 모든 선의 인접 점은 NEAR_KM 이내(먼 도시 간 선 금지)
+  for (const d of D.DAYS) for (const ln of D.routePoints(d))
+    for (let i = 1; i < ln.length; i++) assert.ok(D.distKm(ln[i - 1], ln[i]) <= D.NEAR_KM, `${d.day}일차 선 길이`);
+});
+
+test('거리 계산(하버사인)', () => {
+  assert.equal(D.distKm([41.4, 2.17], [41.4, 2.17]), 0);
+  const bv = D.distKm(D.DAYS[1].stops[0].p, D.DAYS[1].hotel.p); // 성 가족 성당 → 발렌시아 숙소
+  assert.ok(bv > 290 && bv < 320, String(bv));
+  const sg = D.distKm(D.DAYS[1].stops[0].p, D.DAYS[1].stops[1].p); // 성당 → 구엘 공원 약 2km
+  assert.ok(sg > 1.5 && sg < 2.5, String(sg));
+});
+
+test('클러스터링: 두 도시로 갈리는 날만 묶음 2개', () => {
+  const labels = d => D.clusterStops(d.stops).map(c => c.label);
+  const idx = d => D.clusterStops(d.stops).map(c => c.idx);
+  assert.deepEqual(labels(D.DAYS[3]), ['론다', '세비야']);
+  assert.deepEqual(idx(D.DAYS[3]), [[0], [1, 2, 3]]);
+  assert.deepEqual(labels(D.DAYS[4]), ['콘수에그라', '톨레도']);
+  assert.deepEqual(idx(D.DAYS[4]), [[0], [1, 2]]);
+  assert.deepEqual(labels(D.DAYS[5]), ['마드리드', '사라고사']);
+  assert.deepEqual(idx(D.DAYS[5]), [[0, 1, 2], [3]]);
+  for (const n of [1, 2, 3, 7, 8, 9]) assert.equal(D.clusterStops(D.DAYS[n - 1].stops).length, 1, `${n}일차 단일 묶음`);
+  // 순서와 무관하게 가까운 점은 같은 묶음, 모든 스톱이 정확히 한 번씩 들어감
+  const mixed = [{ n: 'a', p: [40.41, -3.70] }, { n: 'b', p: [41.65, -0.88] }, { n: 'c', p: [40.42, -3.71] }];
+  assert.deepEqual(D.clusterStops(mixed).map(c => c.idx), [[0, 2], [1]]);
+  for (const d of D.DAYS) {
+    const all = D.clusterStops(d.stops).flatMap(c => c.idx).sort((a, b) => a - b);
+    assert.deepEqual(all, d.stops.map((_, i) => i));
+  }
+});
+
+test('미니맵 포커스: 숙소 제외, 첫 관광 묶음 기본, 전환 버튼', () => {
+  // 2일차: 성 가족 성당·구엘 공원만 맞춤, 발렌시아 숙소는 핀/범위 모두 제외, 버튼 없음
+  const v2 = D.mapView(D.DAYS[1]);
+  assert.deepEqual(v2.fit, [D.DAYS[1].stops[0].p, D.DAYS[1].stops[1].p]);
+  assert.equal(v2.showHotel, false);
+  assert.deepEqual(v2.tabs, []);
+  const lat = v2.fit.map(p => p[0]), lon = v2.fit.map(p => p[1]);
+  assert.ok(Math.min(...lat) > 41.39 && Math.max(...lat) < 41.42 && Math.min(...lon) > 2.14 && Math.max(...lon) < 2.18, '바르셀로나 시내 범위');
+  for (const [w, h] of [[700, 360], [1040, 360], [340, 280]]) {
+    const z = D.fitZoom(v2.fit, w, h);
+    assert.ok(z >= 12 && z <= 14, `2일차 줌 ${z} (${w}x${h})`);
+  }
+  // 4일차: 기본 론다, 세비야로 전환, 숙소(세비야)는 표시
+  const v4 = D.mapView(D.DAYS[3]);
+  assert.deepEqual(v4.tabs, ['론다', '세비야']);
+  assert.equal(v4.focus, 0);
+  assert.deepEqual(v4.fit, [D.DAYS[3].stops[0].p]);
+  assert.equal(v4.showHotel, true);
+  assert.equal(v4.hotelCluster, 1);
+  const v4s = D.mapView(D.DAYS[3], 1);
+  assert.deepEqual(v4s.fit, D.DAYS[3].stops.slice(1).map(s => s.p));
+  assert.ok(!v4s.fit.includes(D.DAYS[3].hotel.p), '숙소는 맞춤 대상 아님');
+  assert.ok(D.fitZoom(v4s.fit, 700, 360) >= 13);
+  // 5일차: 콘수에그라 → 톨레도, 마드리드 숙소는 지도 밖
+  const v5 = D.mapView(D.DAYS[4]);
+  assert.deepEqual(v5.tabs, ['콘수에그라', '톨레도']);
+  assert.deepEqual(v5.fit, [D.DAYS[4].stops[0].p]);
+  assert.equal(v5.showHotel, false);
+  assert.deepEqual(D.mapView(D.DAYS[4], 1).fit, D.DAYS[4].stops.slice(1).map(s => s.p));
+  // 6일차: 마드리드 기본, 사라고사 전환(숙소 근처 → 표시)
+  const v6 = D.mapView(D.DAYS[5]);
+  assert.deepEqual(v6.tabs, ['마드리드', '사라고사']);
+  assert.deepEqual(v6.fit, D.DAYS[5].stops.slice(0, 3).map(s => s.p));
+  assert.ok(D.fitZoom(v6.fit, 700, 360) >= 13);
+  assert.deepEqual(D.mapView(D.DAYS[5], 1).fit, [D.DAYS[5].stops[3].p]);
+  assert.equal(v6.hotelCluster, 1);
+  // 범위 밖 포커스는 첫 묶음으로
+  assert.equal(D.mapView(D.DAYS[5], 9).focus, 0);
+  assert.equal(D.mapView(D.DAYS[5], -1).focus, 0);
+  // 7일차: 몬세라트, 바르셀로나 숙소 35km → 숙소 핀 없음
+  assert.equal(D.mapView(D.DAYS[6]).showHotel, false);
+  // 3·8일차: 숙소 근처 → 핀 표시
+  assert.equal(D.mapView(D.DAYS[2]).showHotel, true);
+  assert.equal(D.mapView(D.DAYS[7]).showHotel, true);
+  // 어떤 날도 맞춤 범위에 숙소 좌표가 섞이지 않음(방문지와 같은 좌표인 9일차 제외)
+  for (const d of D.DAYS.slice(0, 8)) for (let k = 0; k < D.mapView(d).clusters.length; k++)
+    assert.ok(!D.mapView(d, k).fit.includes(d.hotel.p), `${d.day}일차`);
+});
+
+test('줌 계산(fitZoom): 단일 점·최대 줌·넓은 범위', () => {
+  assert.equal(D.fitZoom([[41.59, 1.84]], 700, 360), 13);
+  assert.equal(D.fitZoom([[37.176, -3.588], [37.1768, -3.5835]], 700, 360), 15); // maxZoom 클램프
+  // 예전 동작(바르셀로나 + 발렌시아 숙소 전체)은 줌 7 이하 → 새 동작과 확연히 다름
+  assert.ok(D.fitZoom([...D.DAYS[1].stops.map(s => s.p), D.DAYS[1].hotel.p], 700, 360) <= 7);
 });
 
 test('spain/index.html 대시보드 마크업', () => {
   const h = read('spain/index.html');
   const top = h.indexOf('</header>'), sec = h.indexOf('<section id="dashboard">'), jump = h.indexOf('<nav class="jump"');
   assert.ok(top > 0 && sec > top && jump > sec, 'header → dashboard → nav.jump 순서');
-  assert.ok(h.includes('src="../assets/sagrada.jpg"'));
+  assert.ok(/<figure class="dbanner"><img src="\.\.\/assets\/sagrada-exterior\.jpg\?v=[^"]+"/.test(h), '대문은 전경 사진');
+  assert.ok(!/<figure class="dbanner"><img src="\.\.\/assets\/sagrada\.jpg/.test(h), '대문에 천장 사진 금지');
+  assert.ok(h.includes('"sagrada"'), '방문지 카드는 기존 sagrada.jpg 유지');
   assert.ok(h.includes('id="dashchips"') && h.includes('id="dashpanel"'));
   assert.ok(/<nav class="jump"[\s\S]*?<a href="#dashboard">대시보드<\/a><a href="#map">/.test(h));
   assert.ok(/<script defer src="dashboard\.js\?v=[^"]+"><\/script>/.test(h));
   assert.ok(!/@[a-z0-9-]+\.(com|kr|net)/i.test(read('spain/dashboard.js')), '이메일 없음');
+});
+
+test('대문 전경 사진 파일과 출처', () => {
+  const buf = readFileSync(new URL('../assets/sagrada-exterior.jpg', import.meta.url));
+  assert.ok(buf[0] === 0xff && buf[1] === 0xd8, 'JPEG');
+  assert.ok(buf.length < 600 * 1024, '웹용 크기');
+  readFileSync(new URL('../assets/sagrada.jpg', import.meta.url)); // 기존 파일 유지
+  const cr = JSON.parse(read('assets/credits.json'));
+  const e = cr.find(x => x.file === 'assets/sagrada-exterior.jpg');
+  assert.ok(e && e.creator && e.license && e.page.startsWith('https://commons.wikimedia.org/wiki/File:'));
+  assert.ok(e.width > e.height, '가로 사진');
+  assert.ok(cr.some(x => x.file === 'assets/sagrada.jpg'));
+  assert.ok(read('spain/index.html').includes(e.page), '페이지 출처 표기');
 });

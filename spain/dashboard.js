@@ -39,25 +39,25 @@
     { day: 4, date: '2026-12-19', title: '론다 · 세비야 · 플라멩코', route: '그라나다 → 론다 → 세비야',
       city: '세비야', wx: C.svq, tz: 'Europe/Madrid',
       transport: '버스 3시간 15분 + 1시간 45분',
-      stops: [{ n: '론다 누에보 다리', p: [36.746, -5.161] },
-              { n: '스페인 광장', p: [37.3772, -5.9869] },
-              { n: '세비야 대성당', p: [37.3858, -5.9931] },
-              { n: '플라멩코 공연', p: [37.389, -5.985] }],
+      stops: [{ n: '론다 누에보 다리', p: [36.746, -5.161], c: '론다' },
+              { n: '스페인 광장', p: [37.3772, -5.9869], c: '세비야' },
+              { n: '세비야 대성당', p: [37.3858, -5.9931], c: '세비야' },
+              { n: '플라멩코 공연', p: [37.389, -5.985], c: '세비야' }],
       hotel: { name: 'AC 호텔 세비야 포럼', city: '세비야', status: '확정', p: H.forum } },
     { day: 5, date: '2026-12-20', title: '콘수에그라 풍차 · 톨레도', route: '세비야 → 콘수에그라 → 톨레도 → 마드리드',
       city: '마드리드', wx: C.mad, tz: 'Europe/Madrid',
       transport: '버스 4시간 30분 + 1시간 + 1시간 30분',
-      stops: [{ n: '콘수에그라 풍차 언덕', p: [39.459, -3.605] },
-              { n: '톨레도 대성당', p: [39.8568, -4.0237] },
-              { n: '톨레도 파라도르 티타임', p: [39.8510, -4.0200] }],
+      stops: [{ n: '콘수에그라 풍차 언덕', p: [39.459, -3.605], c: '콘수에그라' },
+              { n: '톨레도 대성당', p: [39.8568, -4.0237], c: '톨레도' },
+              { n: '톨레도 파라도르 티타임', p: [39.8510, -4.0200], c: '톨레도' }],
       hotel: { name: '유로스타스 푸에르타 마드리드', city: '마드리드', status: '확정', p: H.puerta } },
     { day: 6, date: '2026-12-21', title: '프라도 · 왕궁 · 필라르 대성당', route: '마드리드 → 사라고사',
       city: '사라고사', wx: C.zaz, tz: 'Europe/Madrid',
       transport: '버스 약 4시간',
-      stops: [{ n: '프라도 미술관', p: [40.4138, -3.6921] },
-              { n: '마요르 광장', p: [40.4155, -3.7074] },
-              { n: '마드리드 왕궁', p: [40.4180, -3.7143] },
-              { n: '필라르 대성당', p: [41.6566, -0.8786] }],
+      stops: [{ n: '프라도 미술관', p: [40.4138, -3.6921], c: '마드리드' },
+              { n: '마요르 광장', p: [40.4155, -3.7074], c: '마드리드' },
+              { n: '마드리드 왕궁', p: [40.4180, -3.7143], c: '마드리드' },
+              { n: '필라르 대성당', p: [41.6566, -0.8786], c: '사라고사' }],
       hotel: { name: '에우로스타스 레이 페르난도', city: '사라고사', status: '확정', p: H.fernando } },
     { day: 7, date: '2026-12-22', title: '몬세라트 수도원', route: '사라고사 → 몬세라트 → 바르셀로나',
       city: '바르셀로나', wx: C.bcn, tz: 'Europe/Madrid',
@@ -134,16 +134,75 @@
     return out;
   }
   function fmt(v) { return v === null || v === undefined ? '—' : String(Math.round(v)); }
-  /* 폴리라인: 방문지 순서 → 숙소(1~7일차) */
+  /* ---- 미니맵 포커스(순수 함수) ----
+     관광 스폿을 거리 기준으로 묶고(NEAR_KM 이내면 같은 묶음), 지도는 한 묶음만 확대해 보여 준다.
+     숙소는 fitBounds 대상이 아니며, 어느 묶음과든 NEAR_KM 이내일 때만 핀/선에 포함한다. */
+  var NEAR_KM = 15, SINGLE_ZOOM = 13, MAX_ZOOM = 15;
+  function distKm(a, b) {
+    var R = 6371, r = Math.PI / 180;
+    var dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r;
+    var h = Math.sin(dLa / 2) * Math.sin(dLa / 2) +
+      Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  /* 방문 순서대로 훑으며 기존 묶음의 어떤 점과도 km 이내면 합류, 아니면 새 묶음. 반환: [{ idx:[스톱 번호], pts, label }] */
+  function clusterStops(stops, km) {
+    var lim = km || NEAR_KM, out = [];
+    stops.forEach(function (s, i) {
+      var hit = null;
+      for (var k = 0; k < out.length && !hit; k++) {
+        for (var j = 0; j < out[k].pts.length; j++) if (distKm(out[k].pts[j], s.p) <= lim) { hit = out[k]; break; }
+      }
+      if (hit) { hit.idx.push(i); hit.pts.push(s.p); }
+      else out.push({ idx: [i], pts: [s.p], label: s.c || s.n });
+    });
+    return out;
+  }
+  function nearAny(p, pts, km) {
+    for (var i = 0; i < pts.length; i++) if (distKm(p, pts[i]) <= (km || NEAR_KM)) return true;
+    return false;
+  }
+  /* 숙소가 가까운 묶음 번호(없으면 -1) */
+  function hotelCluster(d, clusters) {
+    var cs = clusters || clusterStops(d.stops);
+    for (var k = 0; k < cs.length; k++) if (nearAny(d.hotel.p, cs[k].pts)) return k;
+    return -1;
+  }
+  /* 폴리라인: 묶음별 방문지 순서선. 숙소는 1~7일차이고 마지막 묶음 근처일 때만 그 선 끝에 잇는다(먼 숙소로는 긋지 않음). */
   function routePoints(d) {
-    var pts = d.stops.map(function (s) { return s.p; });
-    if (d.day <= 7) pts.push(d.hotel.p);
-    return pts;
+    var cs = clusterStops(d.stops), hk = hotelCluster(d, cs);
+    return cs.map(function (c, k) {
+      var line = c.pts.slice();
+      if (d.day <= 7 && hk === k && k === cs.length - 1) line.push(d.hotel.p);
+      return line;
+    }).filter(function (l) { return l.length > 1; });
+  }
+  /* 지도 상태: 포커스 묶음(기본 0 = 그날 첫 관광지), 맞출 점(숙소 제외), 숙소 표시 여부, 전환 버튼 라벨 */
+  function mapView(d, focus) {
+    var cs = clusterStops(d.stops), hk = hotelCluster(d, cs);
+    var f = focus >= 0 && focus < cs.length ? focus : 0;
+    return { clusters: cs, focus: f, fit: cs[f].pts.slice(), showHotel: hk >= 0, hotelCluster: hk,
+      tabs: cs.length > 1 ? cs.map(function (c) { return c.label; }) : [], lines: routePoints(d) };
+  }
+  /* Leaflet getBoundsZoom 과 같은 계산(Web Mercator, 정수 줌): 지도 크기 w×h, 사방 여백 pad 안에 pts가 들어가는 최대 줌 */
+  function fitZoom(pts, w, h, pad, maxZoom) {
+    var mz = maxZoom === undefined ? MAX_ZOOM : maxZoom, p = pad === undefined ? 30 : pad;
+    function proj(q, z) {
+      var sc = 256 * Math.pow(2, z), s = Math.sin(q[0] * Math.PI / 180);
+      return [sc * (q[1] + 180) / 360, sc * (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI))];
+    }
+    var la = pts.map(function (q) { return q[0]; }), lo = pts.map(function (q) { return q[1]; });
+    var sw = [Math.min.apply(null, la), Math.min.apply(null, lo)], ne = [Math.max.apply(null, la), Math.max.apply(null, lo)];
+    if (sw[0] === ne[0] && sw[1] === ne[1]) return SINGLE_ZOOM;
+    var a = proj(sw, 0), b = proj(ne, 0), bw = Math.abs(b[0] - a[0]), bh = Math.abs(b[1] - a[1]);
+    var scale = Math.min((w - 2 * p) / bw, (h - 2 * p) / bh);
+    return Math.max(0, Math.min(mz, Math.floor(Math.log(scale) / Math.LN2)));
   }
 
   var API = { DAYS: DAYS, WX: WX, START: START, END: END, weatherLabel: weatherLabel, weatherUrl: weatherUrl,
     weatherKey: weatherKey, dayUrl: dayUrl, madridDate: madridDate, todayDay: todayDay, parseDay: parseDay,
-    pickDaily: pickDaily, fmt: fmt, routePoints: routePoints };
+    pickDaily: pickDaily, fmt: fmt, routePoints: routePoints, distKm: distKm, clusterStops: clusterStops,
+    hotelCluster: hotelCluster, mapView: mapView, fitZoom: fitZoom, NEAR_KM: NEAR_KM };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (typeof document === 'undefined') return;
   root.TourDashboard = API;
@@ -154,7 +213,7 @@
   var CSS = [
     'section#dashboard{padding-top:clamp(16px,3vw,32px)}',
     '#dashboard .dbanner{margin:0 0 22px;border-radius:14px;overflow:hidden;background:var(--surface);position:relative}',
-    '#dashboard .dbanner img{display:block;width:100%;height:clamp(220px,42vw,480px);object-fit:cover}',
+    '#dashboard .dbanner img{display:block;width:100%;height:clamp(220px,42vw,480px);object-fit:cover;object-position:50% 12%}',
     '#dashboard .dbanner figcaption{position:absolute;left:0;right:0;bottom:0;padding:28px 16px 10px;font-size:14px;font-weight:700;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.6))}',
     '#dashchips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 16px}',
     '#dashchips button{font:inherit;font-size:14px;font-weight:700;padding:8px 13px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums;line-height:1.2}',
@@ -176,11 +235,14 @@
     '.dwxmeta .st{font-weight:700}.dwxmeta .src{color:var(--muted);font-size:12px}',
     '.dwxmeta .err{color:var(--accent);font-weight:700}',
     '.dwxmeta button{font:inherit;font-size:13px;font-weight:700;padding:4px 12px;border-radius:99px;border:0;background:var(--accent);color:var(--bg);cursor:pointer}',
-    '.dmapwrap{background:var(--surface);border-radius:12px;padding:10px;border:1px solid var(--line)}',
+    '.dmapwrap{background:var(--surface);border-radius:12px;padding:10px;border:1px solid var(--line);position:relative}',
+    '.dmaptabs{position:absolute;top:18px;right:18px;z-index:1001;display:flex;gap:4px;background:rgba(255,255,255,.92);padding:3px;border-radius:99px;box-shadow:0 1px 4px rgba(0,0,0,.25)}',
+    '.dmaptabs button{font:inherit;font-size:13px;font-weight:700;padding:5px 11px;border-radius:99px;border:0;background:transparent;color:#222;cursor:pointer;line-height:1.2}',
+    '.dmaptabs button[aria-pressed="true"]{background:var(--accent);color:#fff}',
     '#dashmap{height:360px;border-radius:8px;background:var(--sea)}',
     '@media (max-width:600px){#dashmap{height:280px}}',
     '#dashmap.flat{height:auto;padding:12px}',
-    '.dlegend{display:flex;gap:14px;font-size:13px;color:var(--muted);padding:8px 2px 0}',
+    '.dlegend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);padding:8px 2px 0}',
     '.dlegend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}',
     '.dpin{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font:900 13px/1 var(--font);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}',
     '.dpin.h{background:var(--fir);border-radius:6px;font-size:14px}',
@@ -197,7 +259,7 @@
   ].join('\n');
 
   var cache = {};          // weatherKey → Promise<json> (같은 좌표 재요청 금지)
-  var cur = 1, todayInfo = null, map = null, layer = null;
+  var cur = 1, todayInfo = null, map = null, layer = null, focusIdx = 0;
 
   function getWeather(d) {
     var k = weatherKey(d);
@@ -220,8 +282,15 @@
     }).join('');
   }
 
+  function tabsHtml(mv) {
+    if (!mv.tabs.length) return '';
+    return '<div class="dmaptabs" role="group" aria-label="지도 지역 전환">' + mv.tabs.map(function (t, k) {
+      return '<button type="button" data-focus="' + k + '" aria-pressed="' + (k === mv.focus) + '">' + esc(t) + '</button>';
+    }).join('') + '</div>';
+  }
+
   function panelHtml(d) {
-    var h = d.hotel, off = h.status !== '확정';
+    var h = d.hotel, off = h.status !== '확정', mv = mapView(d, focusIdx);
     return '<div class="dhead"><h3>' + d.day + '일차 · ' + esc(d.title) + '</h3><span>' +
       esc(d.date.replace(/-/g, '.')) + ' · ' + esc(d.route) + '</span></div>' +
       '<div class="dwx" aria-label="' + esc(d.city) + ' 날씨">' +
@@ -230,8 +299,10 @@
       '<div class="wcard"><b>바람 최대</b><span class="v" data-k="wind">…</span></div></div>' +
       '<div class="dwxmeta"><span class="st" data-k="st">' + esc(d.city) + ' 날씨 불러오는 중…</span>' +
       '<span class="src">날씨: Open-Meteo, 페이지 열 때 갱신</span></div>' +
-      '<div class="dmapwrap"><div id="dashmap" role="region" aria-label="' + d.day + '일차 동선 지도"></div>' +
-      '<div class="dlegend"><span><i style="background:var(--accent)"></i>방문지(번호 순)</span><span><i style="background:var(--fir);border-radius:3px"></i>숙소</span></div></div>' +
+      '<div class="dmapwrap">' + tabsHtml(mv) + '<div id="dashmap" role="region" aria-label="' + d.day + '일차 동선 지도"></div>' +
+      '<div class="dlegend"><span><i style="background:var(--accent)"></i>방문지(번호 순)</span>' +
+      (mv.showHotel ? '<span><i style="background:var(--fir);border-radius:3px"></i>숙소</span>'
+        : '<span data-k="hnote">숙소(' + esc(d.hotel.city) + ')는 지도 범위 밖</span>') + '</div></div>' +
       '<div class="dinfo"><div class="ib"><h4>숙소</h4><div class="hn">' + esc(h.name) +
       '<span class="dbadge' + (off ? ' off' : '') + '">' + esc(h.status) + '</span></div>' +
       '<div>' + esc(h.city) + '</div><div class="tr"><b>교통</b> ' + esc(d.transport) + '</div></div>' +
@@ -285,21 +356,32 @@
     }
     el.setAttribute('aria-label', d.day + '일차 동선 지도');
     layer.clearLayers();
-    var pts = routePoints(d);
+    var mv = mapView(d, focusIdx);
     var accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#a8233a';
-    if (pts.length > 1) L.polyline(pts, { color: accent, weight: 4, opacity: 0.8, dashArray: '6 6' }).addTo(layer);
+    mv.lines.forEach(function (ln) {   // 묶음별 방문지 순서선(먼 숙소로는 긋지 않음)
+      L.polyline(ln, { color: accent, weight: 4, opacity: 0.8, dashArray: '6 6' }).addTo(layer);
+    });
     d.stops.forEach(function (s, i) {
       L.marker(s.p, { title: s.n, icon: L.divIcon({ className: '', html: '<span class="dpin">' + (i + 1) + '</span>', iconSize: [26, 26], iconAnchor: [13, 13] }) })
         .bindTooltip((i + 1) + '. ' + s.n).addTo(layer);
     });
-    var hl = d.hotel.pinLabel || d.hotel.name;
-    L.marker(d.hotel.p, { title: '숙소: ' + hl, icon: L.divIcon({ className: '', html: '<span class="dpin h">H</span>', iconSize: [26, 26], iconAnchor: [13, 13] }) })
-      .bindTooltip('숙소: ' + hl).addTo(layer);
+    if (mv.showHotel) {   // 숙소는 관광 스폿 근처(NEAR_KM 이내)일 때만 핀
+      var hl = d.hotel.pinLabel || d.hotel.name;
+      L.marker(d.hotel.p, { title: '숙소: ' + hl, icon: L.divIcon({ className: '', html: '<span class="dpin h">H</span>', iconSize: [26, 26], iconAnchor: [13, 13] }) })
+        .bindTooltip('숙소: ' + hl).addTo(layer);
+    }
     map.invalidateSize();
-    var all = d.stops.map(function (s) { return s.p; }).concat([d.hotel.p]);
-    var b = L.latLngBounds(all);
-    if (b.getNorthEast().equals(b.getSouthWest())) map.setView(d.hotel.p, 11);
-    else map.fitBounds(b, { padding: [30, 30], maxZoom: 15 });
+    var b = L.latLngBounds(mv.fit);   // 숙소 제외, 포커스 묶음만
+    if (b.getNorthEast().equals(b.getSouthWest())) map.setView(mv.fit[0], SINGLE_ZOOM);
+    else map.fitBounds(b, { padding: [30, 30], maxZoom: MAX_ZOOM });
+  }
+
+  function setFocus(k) {
+    focusIdx = k;
+    Array.prototype.forEach.call(document.querySelectorAll('#dashpanel .dmaptabs button'), function (b) {
+      b.setAttribute('aria-pressed', String(+b.getAttribute('data-focus') === k));
+    });
+    drawMap(DAYS[cur - 1]);
   }
 
   function select(n, push) {
@@ -309,6 +391,7 @@
       b.setAttribute('aria-pressed', String(+b.getAttribute('data-day') === n));
     });
     var panel = document.getElementById('dashpanel');
+    focusIdx = 0;   // 날을 바꾸면 그날 첫 관광 묶음부터
     if (map) { var mc = map.getContainer(); if (mc.parentNode) mc.parentNode.removeChild(mc); }
     panel.innerHTML = panelHtml(d);
     drawMap(d);
@@ -333,6 +416,10 @@
     chips.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button[data-day]') : null;
       if (b) select(+b.getAttribute('data-day'), true);
+    });
+    panel.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.dmaptabs button[data-focus]') : null;
+      if (b) setFocus(+b.getAttribute('data-focus'));
     });
     select(cur, false);
     root.addEventListener('resize', function () { if (map) map.invalidateSize(); });
