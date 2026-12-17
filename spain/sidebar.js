@@ -63,7 +63,9 @@
     "#tsb-panel a:hover{background:var(--accent-soft,#f6e3e6)}" +
     "#tsb-panel a[aria-current=\"true\"]{background:var(--accent-soft,#f6e3e6);color:var(--accent,#a8233a);font-weight:700}" +
     "#tsb-panel li.sep{height:1px;margin:4px 8px;background:var(--line,#d6dedd)}" +
-    "@media print{#tsb-btn,#tsb-panel{display:none}}";
+    "#tsb-top{position:fixed;left:calc(24px + var(--tsb-w,110px));bottom:calc(16px + env(safe-area-inset-bottom));z-index:" + Z + ";min-height:48px;border:1px solid var(--line,#d6dedd);border-radius:999px;padding:12px 16px;background:var(--surface,#fff);color:var(--ink,#16242b);font:700 15px var(--font,sans-serif);box-shadow:0 6px 24px rgba(0,0,0,.22);cursor:pointer}" +
+    "#tsb-top[hidden]{display:none}#tsb-top:focus-visible{outline:3px solid var(--accent,#a8233a);outline-offset:2px}" +
+    "@media print{#tsb-btn,#tsb-panel,#tsb-top{display:none}}";
   document.head.appendChild(css);
 
   var btn = document.createElement("button");
@@ -113,6 +115,20 @@
 
   document.body.appendChild(panel);
   document.body.appendChild(btn);
+
+  // 맨 위로: 메뉴 버튼 바로 오른쪽, 한 화면 넘게 내려갔을 때만 보인다
+  var topBtn = document.createElement("button");
+  topBtn.id = "tsb-top"; topBtn.type = "button"; topBtn.textContent = "↑ 맨 위로"; topBtn.hidden = true;
+  topBtn.setAttribute("aria-label", "페이지 맨 위로 이동");
+  topBtn.addEventListener("click", function () {
+    var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+  });
+  document.body.appendChild(topBtn);
+  document.documentElement.style.setProperty("--tsb-w", btn.offsetWidth + "px");
+  function syncTop() { topBtn.hidden = window.scrollY < window.innerHeight; }
+  window.addEventListener("scroll", syncTop, { passive: true });
+  syncTop();
 
   // 채팅 창이 열리면 메뉴 패널을 닫는다(채팅 쪽 코드는 그대로)
   function watchChat() {

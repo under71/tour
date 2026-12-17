@@ -2,10 +2,10 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g14';
-import { photoMeta } from './exif.js?v=20261217g14';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, PHOTO_API } from './photoscore.js?v=20261217g14';
-import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g14';
+import { SUPABASE_URL } from './config.js?v=20261217g15';
+import { photoMeta } from './exif.js?v=20261217g15';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, PHOTO_API } from './photoscore.js?v=20261217g15';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g15';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -250,7 +250,7 @@ async function openPhoto(p) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g14', i)));
+  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g15', i)));
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; return showGate(access.state); }

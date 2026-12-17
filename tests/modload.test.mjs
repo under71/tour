@@ -29,7 +29,7 @@ test('불러오기 실패 안내: 다시 불러오기 버튼, 오류 문구 이�
 test('가족 사진·여행일기: api.js는 재시도로 불러오고, 실패하면 다시 불러오기 안내', () => {
   for (const f of ['journal/photos.js', 'journal/feed.js']) {
     const s = read(f);
-    assert.match(s, /importRetry\(i => import\(retryUrl\('\.\/api\.js\?v=20261217g14', i\)\)\)/, f);
+    assert.match(s, /importRetry\(i => import\(retryUrl\('\.\/api\.js\?v=20261217g15', i\)\)\)/, f);
     assert.doesNotMatch(s, /await import\('\.\/api\.js/, f);
     assert.match(s, /\.catch\(e => \{[\s\S]*loadFailHtml\(/, f);
   }
@@ -45,4 +45,18 @@ test('스페인 페이지: 새로고침 버튼, 기본 접힘 섹션, 해시 이
   for (const id of ['dashboard', 'journal', 'photos']) assert.ok(!fold.includes(`"${id}"`), id);
   assert.match(h, /addEventListener\("hashchange", function\(\)\{ unfoldFor\(location\.hash\); \}\)/);
   assert.match(h, /unfoldFor\(location\.hash\); \/\/ 주소에/);
+});
+
+test('스페인 페이지: 한 번에 한 섹션만 펼침(대시보드 예외), 방문지는 여행 중 오늘 일차', () => {
+  const h = read('spain/index.html');
+  const show = h.match(/function showOnly\(sec\)\{[\s\S]*?\n  \}/)[0];
+  assert.match(show, /sec\.id === "dashboard"\) return/);
+  assert.match(show, /s !== sec && s\.id !== "dashboard"\) s\.classList\.add\("folded"\)/);
+  assert.match(h, /var sec = el && el\.closest\("section"\);\n    if \(!sec\) return;\n    showOnly\(sec\);/);
+  // 제목 눌러 펼칠 때도 한 섹션만
+  assert.match(h, /var y = h\.getBoundingClientRect\(\)\.top;\n      showOnly\(sec\);/);
+  // 첫 화면 일차: 공통 todayDay 사용, 여행 밖이면 전체(0), tour:day 미발송(applyDay)
+  assert.match(h, /T\.parseDay\(location\.search\)\|\|\(t\.inTrip\?t\.day:0\);if\(d!==state\.day\)applyDay\(d\)/);
+  assert.match(h, /function setDay\(d\)\{applyDay\(d\);document\.dispatchEvent\(new CustomEvent\("tour:day"/);
+  assert.ok(!/function applyDay[^\n]*tour:day/.test(h), 'applyDay는 여행일기 필터 이벤트를 보내지 않는다');
 });

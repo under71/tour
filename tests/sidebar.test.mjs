@@ -70,9 +70,19 @@ test('채팅보다 낮은 z-index, 왼쪽 배치, 접근성 속성', () => {
   assert.ok(!/[\w.+-]+@[\w-]+\.[\w.]+/.test(js), '이메일 없음');
 });
 
+test('맨 위로 버튼: 메뉴 버튼 오른쪽, 한 화면 넘게 내려갔을 때만, 동작 줄이기 존중', () => {
+  const js = read('spain/sidebar.js');
+  assert.match(js, /#tsb-top\{position:fixed;left:calc\(24px \+ var\(--tsb-w,110px\)\)/);
+  assert.match(js, /topBtn\.textContent = "↑ 맨 위로"/);
+  assert.match(js, /topBtn\.setAttribute\("aria-label", "페이지 맨 위로 이동"\)/);
+  assert.match(js, /topBtn\.hidden = window\.scrollY < window\.innerHeight/);
+  assert.match(js, /prefers-reduced-motion: reduce/);
+  assert.match(js, /@media print\{#tsb-btn,#tsb-panel,#tsb-top\{display:none\}\}/);
+});
+
 test('spain/index.html 에 sidebar.js defer 태그 1개(g6)', () => {
   const h = read('spain/index.html');
   const tags = h.match(/<script[^>]*sidebar\.js[^>]*><\/script>/g) || [];
-  assert.deepEqual(tags, ['<script defer src="sidebar.js?v=20261217g14"></script>']);
+  assert.deepEqual(tags, ['<script defer src="sidebar.js?v=20261217g15"></script>']);
   assert.ok(h.indexOf('sidebar.js') > h.indexOf('assets/chat.js'), '채팅 스크립트 뒤에 로드');
 });
