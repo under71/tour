@@ -92,6 +92,13 @@ test('saved entry → fetched Files → share with rebuilt caption', async () =>
   assert.equal(await shareEntryToInstagram(e, p => 'https://cdn/' + p, { clipboard: c, canShare: () => true, share: async d => { got = d; } }, fetchFn), 'shared');
   assert.equal(got.files.length, 2); assert.ok(got.text.includes(ADDRESS) && c.text === got.text);
 });
+test('entryFiles awaits async signed urls', async () => {
+  const seen = [];
+  const fetchFn = async u => { seen.push(u); return { blob: async () => new Blob(['x'], { type: 'image/jpeg' }) }; };
+  const files = await entryFiles({ day: 3, photos: ['p/0.jpg', 'p/1.jpg'] }, async p => 'https://signed/' + p, fetchFn);
+  assert.equal(files.length, 2);
+  assert.deepEqual(seen, ['https://signed/p/0.jpg', 'https://signed/p/1.jpg']);
+});
 test('guide texts', () => {
   assert.ok(IG_GUIDE.includes('자기 계정으로 로그인돼 있으면') && IG_GUIDE.includes('붙여넣으세요'));
   assert.ok(DAD_NOTE.includes('중복'));

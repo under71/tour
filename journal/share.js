@@ -1,5 +1,5 @@
 // 네이버 블로그용 원고 복사, 사진 받기, SNS 공유
-import { naverHtml, BASE_TAGS } from './core.js';
+import { naverHtml, BASE_TAGS } from './core.js?v=20261217g4';
 const SITE = 'https://tour.lupa.kr/spain/';
 
 export const entryLink = entry => `${SITE}#entry-${encodeURIComponent(entry.id)}`;
@@ -48,9 +48,17 @@ function plain(entry, link) {
 
 export async function copyForNaver(entry, url, deps = globalThis.navigator ? { clipboard: navigator.clipboard, ClipboardItem: globalThis.ClipboardItem } : {}) {
   const link = entryLink(entry);
-  const html = naverHtml(entry, (entry.photos || []).map(url), link);
+  // url은 동기(피드의 서명 URL 맵)·비동기(단건 서명) 모두 받는다. 모두 동기면 await 없이 바로 써서
+  // 사파리의 클릭 권한(사용자 제스처)이 끊기지 않게 한다. 사진 주소를 못 받으면 글만 복사한다.
+  let urls = [];
+  try {
+    const raw = (entry.photos || []).map(p => url(p));
+    urls = (raw.some(u => typeof u?.then === 'function') ? await Promise.all(raw) : raw).filter(Boolean);
+  } catch { urls = null; }
+  const html = urls ? naverHtml(entry, urls, link) : '';
   const text = plain(entry, link);
   try {
+    if (!urls) throw new Error('no photo urls');
     await deps.clipboard.write([new deps.ClipboardItem({
       'text/html': new Blob([html], { type: 'text/html' }),
       'text/plain': new Blob([text], { type: 'text/plain' })
@@ -65,7 +73,7 @@ export async function copyForNaver(entry, url, deps = globalThis.navigator ? { c
 // 사진을 순서대로 받는다(아이폰 사파리는 한 장씩 저장 확인을 묻는다).
 export async function downloadPhotos(entry, url) {
   for (let i = 0; i < (entry.photos || []).length; i++) {
-    const blob = await (await fetch(url(entry.photos[i]))).blob();
+    const blob = await (await fetch(await url(entry.photos[i]))).blob(); // url은 서명 URL을 비동기로 줄 수 있다
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `${entry.day}일차-${entry.place || '사진'}-${i + 1}.jpg`;
     document.body.append(a); a.click(); a.remove();
@@ -74,16 +82,17 @@ export async function downloadPhotos(entry, url) {
   }
 }
 
-// 여행일기 카드에 버튼을 붙인다(feed.js의 hooks로 등록)
+// 여행일기 카드에 버튼을 붙인다(feed.js의 hooks로 등록). api.photoUrl은 비동기 서명 URL 함수다.
 export function attach(box, entry, api) {
   const btn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'jbtn'; b.textContent = label; b.onclick = () => fn(b); box.prepend(b); return b; };
   const say = (b, msg, label) => { b.textContent = msg; setTimeout(() => { b.textContent = label; }, 2500); };
   const s = shareLinks(entry);
   const open = u => window.open(u, '_blank', 'noopener');
   // prepend라 화면에는 역순으로 보인다: 공유하기 · 링크 복사 · 페이스북 · 쓰레드 · 카카오톡 · 인스타그램 · 네이버 · 사진
-  if (entry.photos?.length) btn('사진 모두 받기', async b => { b.disabled = true; b.textContent = '받는 중'; try { await downloadPhotos(entry, api.photoUrl); b.textContent = '받았음'; } catch { b.textContent = '다시 받기'; } b.disabled = false; });
+  if (entry.photos?.length) btn('사진 모두 받기', async b => { b.disabled = true; b.textContent = '받는 중'; try { await downloadPhotos(entry, api.photoUrl); /* 매번 새 서명 URL */ b.textContent = '받았음'; } catch { b.textContent = '다시 받기'; } b.disabled = false; });
   btn('네이버용 원고 복사', async b => {
-    const how = await copyForNaver(entry, api.photoUrl).catch(() => null);
+    // 피드가 만든 서명 URL 맵(동기)이 있으면 그것으로 바로 복사해 클릭 권한을 지킨다. 없으면 단건 서명 URL.
+    const how = await copyForNaver(entry, api.cachedPhotoUrl || api.photoUrl).catch(() => null);
     say(b, how === 'html' ? '복사됨 · 네이버 글쓰기에 붙여 넣기' : how === 'text' ? '글만 복사됨' : '복사 실패', '네이버용 원고 복사');
   });
   btn('인스타그램', async b => {

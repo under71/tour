@@ -65,3 +65,15 @@ test('copyLink and copyInstagram write to clipboard', async () => {
   await copyLink(post, { clipboard: clip }); assert.equal(txt, LINK);
   await copyInstagram(post, { clipboard: clip }); assert.equal(txt, shareLinks(post).instagramCaption);
 });
+
+test('copyForNaver accepts async (signed) url function', async () => {
+  let got; const clip = { write: async items => { got = items; } };
+  const r = await copyForNaver(entry, async p => 'https://signed/' + p + '?token=t', { clipboard: clip, ClipboardItem: FakeItem });
+  assert.equal(r, 'html');
+  assert.ok(await got[0].o['text/html'].text().then(t => t.includes('https://signed/a/0.jpg?token=t')));
+});
+test('copyForNaver falls back to text when signing fails', async () => {
+  let txt = '', wrote = false; const clip = { write: async () => { wrote = true; }, writeText: async t => { txt = t; } };
+  assert.equal(await copyForNaver(entry, async () => { throw new Error('sign'); }, { clipboard: clip, ClipboardItem: FakeItem }), 'text');
+  assert.ok(!wrote && txt.includes('좋다'));
+});

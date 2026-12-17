@@ -1,13 +1,13 @@
-import * as api from './api.js?v=20261217g3';
-import { canPostThreads, AUTH_TEXT } from './authcore.js?v=20261217g3';
-import { store } from './draft.js';
-import { submitEntry } from './submit.js';
-import { tripDayFor, fitBox, formatMadrid, defaultTags, restoredTags } from './core.js';
-import { photoMeta, metaLabel } from './exif.js';
-import { autoTagsFor, mergeAutoTags, suggestFrom, splitTags } from './autotags.js';
-import { captionDraft, bodyFromCaption, captionFromEntry } from './captiondraft.js';
-import { shareToInstagram, copyCaption, entryFiles, igResultText, IG_GUIDE, DAD_NOTE } from './igshare.js';
-import { pickFromSaved, nameFromPick, CUSTOM } from './author.js';
+import * as api from './api.js?v=20261217g4';
+import { canPostThreads, AUTH_TEXT } from './authcore.js?v=20261217g4';
+import { store } from './draft.js?v=20261217g4';
+import { submitEntry } from './submit.js?v=20261217g4';
+import { tripDayFor, fitBox, formatMadrid, defaultTags, restoredTags } from './core.js?v=20261217g4';
+import { photoMeta, metaLabel } from './exif.js?v=20261217g4';
+import { autoTagsFor, mergeAutoTags, suggestFrom, splitTags } from './autotags.js?v=20261217g4';
+import { captionDraft, bodyFromCaption, captionFromEntry } from './captiondraft.js?v=20261217g4';
+import { shareToInstagram, copyCaption, entryFiles, igResultText, IG_GUIDE, DAD_NOTE } from './igshare.js?v=20261217g4';
+import { pickFromSaved, nameFromPick, CUSTOM } from './author.js?v=20261217g4';
 
 // shortcut: index.html의 DAYS/PLACES와 같은 목록을 여기 한 번 더 둔다. 일정이 바뀌면 두 곳 모두 고친다.
 const DAYS = ['12/16(수) 바르셀로나 도착', '12/17(목) 바르셀로나 → 발렌시아', '12/18(금) 그라나다', '12/19(토) 론다 · 세비야',
@@ -162,7 +162,9 @@ async function igShare(getData, btn) {
 function resetForm() { $('title').value = ''; $('body').value = ''; $('tags').value = defaultTags(new Date()); files = []; autoAdded = []; dismissed = []; dayTouched = placeTouched = false; showFiles(); $('go').textContent = '올리기'; $('cancel').hidden = true; $('photosRow').hidden = false; }
 
 async function listMine() {
-  const mine = (await api.listMine()).reverse();
+  let mine;
+  try { mine = (await api.listMine()).reverse(); }
+  catch (err) { say(`내 글을 불러오지 못했습니다. ${err.message || err}`, 'err'); return; }
   const ul = $('mine'); ul.innerHTML = mine.length ? '' : '<li class="empty">아직 올린 글이 없습니다.</li>';
   mine.forEach(e => {
     const li = document.createElement('li');
@@ -175,7 +177,7 @@ async function listMine() {
     b('고치기', () => { editing = e; $('done').hidden = true; $('confirm').hidden = true; $('form').hidden = false; $('day').value = e.day; fillPlaces(); $('place').value = e.place || ''; $('title').value = e.title; $('body').value = e.body; $('tags').value = '';
       $('photosRow').hidden = true; $('go').textContent = '고친 내용 저장'; $('cancel').hidden = false; $('body').focus(); });
     if (e.photos?.length || e.body) b('내 인스타에 올리기', ev => igShare(async () => {
-      if (!igCache.has(e.id)) igCache.set(e.id, await entryFiles(e, api.photoUrl));
+      if (!igCache.has(e.id)) igCache.set(e.id, await entryFiles(e, api.photoUrl)); // 비공개 버킷: 사진마다 서명 URL(비동기)
       return { files: igCache.get(e.id), caption: captionFromEntry(e) };
     }, ev.target));
     // 스레드 게시는 본인 로그인 글만(레거시 기기 식별자 글은 서버도 거부한다)
@@ -195,13 +197,13 @@ async function showApp() {
 }
 
 // ── 글쓰기 로그인 게이트 ──
-// 확인이 끝나기 전에는 폼을 보이지 않는다(#app은 처음부터 hidden). 열람 페이지는 로그인과 무관하다.
+// 확인이 끝나기 전에는 폼을 보이지 않는다(#app은 처음부터 hidden). 여행일기 보기(spain/#journal)도 같은 가족 로그인을 쓴다.
 let user = null, userFam = null, started = false, blockedEmail = '';
 function showGate(state) {
   $('app').hidden = true; $('mineWrap').hidden = true; $('gate').hidden = false;
   const checking = state === 'checking';
   $('gateMsg').textContent = state === 'forbidden' && blockedEmail
-    ? `${blockedEmail} 계정은 글쓰기 허용 목록에 없어 로그아웃했습니다. ${AUTH_TEXT.forbidden}`
+    ? `${blockedEmail} 계정은 여행일기 허용 목록에 없어 로그아웃했습니다. ${AUTH_TEXT.forbidden}`
     : AUTH_TEXT[state] || '';
   $('gateMsg').className = state === 'forbidden' ? 'lead warn' : 'lead';
   $('login').hidden = checking;

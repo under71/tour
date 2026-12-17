@@ -1,14 +1,16 @@
 // Supabase 연결. 브라우저에는 anon 키만 있다.
-// 읽기(여행일기 목록·사진)는 누구나, 쓰기(작성·수정·사진·스레드)는 구글 로그인한 허용 가족만 된다(DB RLS가 최종 방어선).
-// 가족 여부는 서버 RPC public.is_family()가 판정한다(허용 목록은 공개 코드에 없다). 판정 실패는 글쓰기 차단(fail-closed).
+// 여행일기 읽기(목록·사진)와 쓰기(작성·수정·사진·스레드) 모두 구글 로그인한 허용 가족만 된다(DB RLS·비공개 버킷이 최종 방어선).
+// 가족 여부는 서버 RPC public.is_family()가 판정한다(허용 목록은 공개 코드에 없다). 판정 실패는 읽기·쓰기 차단(fail-closed).
+// 사진 버킷은 비공개라 공개 URL이 없다. 화면은 서명 URL(signedPhotoUrls/photoUrl, 1시간)만 쓴다.
 // 지우기는 사이트에서 하지 않는다(대표님이 Supabase 대시보드에서 직접 지운다).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { lowerEmail, assertCanWrite, authorEmailFor, isMine, writeAuthState } from './authcore.js?v=20261217g3';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261217g4';
+import { lowerEmail, assertCanWrite, assertCanRead, authorEmailFor, isMine, writeAuthState, splitRedirect } from './authcore.js?v=20261217g4';
 
 export const configured = !SUPABASE_URL.includes('YOUR-PROJECT');
 const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const BUCKET = 'trip-photos';
+const SIGN_TTL = 3600; // 사진 서명 URL 만료(초)
 
 // 로그인 도입 전(레거시) 글을 "내 글"로 알아보기 위한 이 브라우저 식별자. 신원 확인이 아니다.
 function deviceId() {
@@ -50,12 +52,19 @@ export async function currentAccess() {
 // 'login-required' | 'forbidden' | 'allowed' | 'checking'(판정 불가)
 export async function authState() { return (await currentAccess()).state; }
 
-export async function signInWithGoogle() {
+// 로그인 후 돌아올 경로(기본 글쓰기 화면). 해시(#journal 등)는 redirectTo에 넣지 않고 이 탭에 기억했다가
+// 돌아온 뒤 takeReturnHash()로 꺼낸다(implicit 흐름이 붙이는 #access_token과 겹치지 않게).
+export async function signInWithGoogle(redirectPath = '/write.html') {
+  const { path, hash } = splitRedirect(redirectPath);
+  try { if (hash) sessionStorage.setItem('tj_return_hash', hash); else sessionStorage.removeItem('tj_return_hash'); } catch { /* 저장 불가 */ }
   const { error } = await sb.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: location.origin + '/write.html', queryParams: { prompt: 'select_account' } }
+    options: { redirectTo: location.origin + path, queryParams: { prompt: 'select_account' } }
   });
   if (error) throw new Error('구글 로그인을 시작하지 못했습니다: ' + error.message);
+}
+export function takeReturnHash() {
+  try { const h = sessionStorage.getItem('tj_return_hash') || ''; sessionStorage.removeItem('tj_return_hash'); return h; } catch { return ''; }
 }
 export async function signOut() { try { await sb?.auth.signOut(); } catch { /* 이미 로그아웃 */ } }
 export function onAuthChange(cb) {
@@ -89,9 +98,11 @@ export async function saveEntry(entry, name) {
   if (error) throw new Error('글을 저장하지 못했습니다: ' + error.message);
 }
 
-// 공개 읽기: 로그인 없이 동작한다.
+// 읽기 게이트: 매번 서버 판정(currentAccess)을 받아, 허용 가족이 아니면 조회하지 않고 사유(reason)가 있는 오류를 던진다.
+// (err.reason: login-required | forbidden | checking) RLS(005)가 최종 방어선이다.
 export async function listEntries() {
   if (!sb) return [];
+  assertCanRead((await currentAccess()).state);
   const { data, error } = await sb.from('entries').select('*').order('day').order('created_at');
   if (error) throw error;
   return data || [];
@@ -104,8 +115,21 @@ export async function listMine() {
   return (await listEntries()).filter(e => isMine(e, user?.email, id));
 }
 
-export function photoUrl(path) {
-  return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+// 사진 서명 URL: Map(path → url). 실패한 경로는 빠진다(호출부는 map.get(p) || '').
+export async function signedPhotoUrls(paths) {
+  const list = [...new Set((paths || []).filter(Boolean))];
+  const map = new Map();
+  if (!sb || !list.length) return map;
+  const { data, error } = await sb.storage.from(BUCKET).createSignedUrls(list, SIGN_TTL);
+  if (error) throw new Error('사진 주소를 받지 못했습니다: ' + error.message);
+  (data || []).forEach(d => { if (d?.signedUrl && !d.error && d.path) map.set(d.path, d.signedUrl); });
+  return map;
+}
+// 단건 서명 URL(비동기). 실패하면 오류를 던진다.
+export async function photoUrl(path) {
+  const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(path, SIGN_TTL);
+  if (error || !data?.signedUrl) throw new Error('사진 주소를 받지 못했습니다' + (error ? ': ' + error.message : ''));
+  return data.signedUrl;
 }
 
 export async function requestThreads(id, action = 'post') {

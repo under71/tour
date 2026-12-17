@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import * as core from '../journal/authcore.js';
 import {
   writeAuthState, assertCanWrite, authorEmailFor, isLegacyEntry, isMine,
-  canPostThreads, canRetryThreads, AUTH_TEXT, normalizeEmail, sameEmail, lowerEmail
+  canPostThreads, canRetryThreads, AUTH_TEXT, normalizeEmail, sameEmail, lowerEmail,
+  assertCanRead, splitRedirect
 } from '../journal/authcore.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -44,14 +45,34 @@ test('assertCanWrite: only server-confirmed family writes', () => {
   assert.equal(assertCanWrite({ email: ' Alice' + EX.toUpperCase() + ' ' }, true), FAM);
 });
 
-test('gate texts: family-only writing, open reading, checking explains refresh', () => {
+test('gate texts: journal read+write are family-only, no public-reading wording', () => {
   for (const k of ['login-required', 'forbidden']) {
     assert.ok(AUTH_TEXT[k].includes('가족 4명'), k);
-    assert.ok(AUTH_TEXT[k].includes('누구나'), k);
+    assert.ok(/보고 쓸|보기와 쓰기/.test(AUTH_TEXT[k]), k + ' mentions reading too');
+  }
+  for (const [k, v] of Object.entries(AUTH_TEXT)) {
+    assert.ok(!/누구나|로그인 없이/.test(v), k + ': no open-reading text');
   }
   assert.ok(AUTH_TEXT.checking.includes('확인'));
   assert.ok(AUTH_TEXT.checking.includes('새로고침'));
   assert.equal(AUTH_TEXT.allowed, '');
+  const src = read('journal/authcore.js');
+  assert.ok(!src.includes('여행일기 보기는 로그인 없이 누구나'));
+  assert.ok(!/열람[^\n]*누구나/.test(src));
+});
+
+test('assertCanRead: only allowed reads, others throw with reason', () => {
+  assert.equal(assertCanRead('allowed'), true);
+  for (const s of ['login-required', 'forbidden', 'checking'])
+    assert.throws(() => assertCanRead(s), e => e.reason === s && e.message.length > 0, s);
+  assert.throws(() => assertCanRead(undefined), e => e.reason === 'checking');
+});
+
+test('splitRedirect keeps hash out of OAuth redirectTo', () => {
+  assert.deepEqual(splitRedirect('/spain/#journal'), { path: '/spain/', hash: '#journal' });
+  assert.deepEqual(splitRedirect('/write.html'), { path: '/write.html', hash: '' });
+  assert.deepEqual(splitRedirect(), { path: '/write.html', hash: '' });
+  assert.deepEqual(splitRedirect('spain/'), { path: '/spain/', hash: '' });
 });
 
 test('authorEmailFor: new entry uses lowercase login email, edit keeps original', () => {
@@ -121,7 +142,8 @@ test('write.html hides the form until the Google login gate resolves', () => {
   assert.match(h, /id="gate" hidden data-auth-gate="google"/);
   assert.ok(h.includes('구글 계정으로 로그인'));
   assert.ok(h.includes('id="logout"') && h.includes('id="whoami"'));
-  assert.match(h, /journal\/write\.js\?v=20261217g3/);
+  assert.match(h, /journal\/write\.js\?v=20261217g4/);
+  assert.ok(!/로그인 없이\)|보기는 누구나/.test(h), 'no open-reading wording');
 });
 
 test('api.js asks the server (is_family RPC) and fails closed', () => {
@@ -136,14 +158,30 @@ test('api.js asks the server (is_family RPC) and fails closed', () => {
   assert.ok(acc.includes('writeAuthState(user, fam)'));
   const guard = a.slice(a.indexOf('async function writerEmail'), a.indexOf('export async function uploadPhoto'));
   assert.ok(guard.includes('assertCanWrite(user') && guard.includes('await isFamily()'), 'every write re-checks server');
-  // 공개 읽기에는 로그인 가드가 없다
-  const list = a.slice(a.indexOf('export async function listEntries'), a.indexOf('export async function listMine'));
-  assert.ok(!list.includes('writerEmail') && !list.includes('currentUser') && !list.includes('is_family'));
+  // 읽기도 게이트: 서버 판정을 받아 허용 가족이 아니면 조회 전에 사유 있는 오류
+  const list = a.slice(a.indexOf('export async function listEntries'), a.indexOf('// 내 글:'));
+  assert.ok(list.includes('assertCanRead((await currentAccess()).state)'));
+  assert.ok(list.indexOf('assertCanRead') < list.indexOf("sb.from('entries')"), 'gate before query');
   for (const fn of ['uploadPhoto', 'saveEntry', 'requestThreads']) {
     const body = a.slice(a.indexOf(`export async function ${fn}`));
     assert.ok(body.slice(0, body.indexOf('\n}')).includes('writerEmail()'), fn);
   }
-  assert.ok(a.includes("provider: 'google'") && a.includes("location.origin + '/write.html'") && a.includes("prompt: 'select_account'"));
+  assert.ok(a.includes("export async function signInWithGoogle(redirectPath = '/write.html')"));
+  assert.ok(a.includes("provider: 'google'") && a.includes('redirectTo: location.origin + path') && a.includes("prompt: 'select_account'"));
+});
+
+test('api.js uses signed photo URLs only (private bucket)', () => {
+  const a = read('journal/api.js');
+  assert.ok(!a.includes('getPublicUrl'), 'no public URL');
+  assert.ok(a.includes('export async function signedPhotoUrls(paths)'));
+  assert.ok(a.includes('createSignedUrls(list, SIGN_TTL)') && a.includes('const SIGN_TTL = 3600'));
+  assert.ok(a.includes('export async function photoUrl(path)') && a.includes('createSignedUrl(path, SIGN_TTL)'));
+  for (const p of ['journal', 'supabase/functions']) {
+    for (const f of readdirSync(new URL('../' + p, import.meta.url), { recursive: true }).filter(f => /\.(js|ts)$/.test(f))) {
+      const s = read(p + '/' + f);
+      assert.ok(!s.includes('getPublicUrl') && !s.includes('/object/public/'), p + '/' + f);
+    }
+  }
 });
 
 test('write.js gates on currentAccess with race guard; only allowed shows the form', () => {
@@ -157,21 +195,55 @@ test('write.js gates on currentAccess with race guard; only allowed shows the fo
     'non-allowed states return before the form is shown');
   assert.ok(!w.includes('writeAuthState('), 'no client-side allow decision');
   assert.ok(w.includes('canPostThreads(e, user, userFam)'));
+  assert.ok(w.includes('AUTH_TEXT.forbidden') && w.includes('AUTH_TEXT[state]'));
+  assert.ok(w.includes('entryFiles(e, api.photoUrl)'));
 });
 
-test('feed.js passes the server verdict and only calls RPC when logged in', () => {
+test('feed.js gates the journal on family login before listing', () => {
   const f = read('journal/feed.js');
   assert.ok(f.includes('canRetryThreads(e, userRef, famRef)'));
-  assert.ok(f.includes('famRef = userRef ? await'));
-  assert.ok(f.includes('isFamily'));
+  assert.ok(f.includes("apiRef.signInWithGoogle('/spain/#journal')"));
+  const ld = f.slice(f.indexOf('async function load()'));
+  assert.ok(ld.includes('apiRef.currentAccess()'));
+  assert.ok(ld.indexOf("state !== 'allowed'") < ld.indexOf('apiRef.listEntries()'), 'no listEntries before allowed');
+  assert.ok(ld.indexOf("state === 'forbidden'") < ld.indexOf('apiRef.signOut()'), 'non-family signed out');
+  assert.ok(ld.includes('if (seq !== loadSeq) return'), 'race guard');
+  assert.ok(ld.includes('apiRef.signedPhotoUrls('));
+  assert.ok(f.includes('urlMap.get(p) || \'\'') && f.includes('feedHtml(allEntries, cached, selectedDay)'));
+  assert.ok(f.includes('onAuthChange'));
+  assert.ok(/addEventListener\('tour:day'[\s\S]*?if \(gated \|\| !apiRef\) return/.test(f), 'tour:day ignored while gated');
+  const gate = f.slice(f.indexOf('function showGate'), f.indexOf('function renderChips'));
+  assert.ok(gate.includes("filterBox.innerHTML = ''") && gate.includes("st.textContent = ''"), 'chips/status cleared');
+  assert.ok(f.includes('로그아웃') && f.includes('로그인 중'));
+  assert.ok(f.includes('hooks.forEach(fn => fn(box, e, api))'));
 });
 
-test('cache buster is g3 everywhere', () => {
-  for (const p of ['write.html', 'spain/index.html', 'journal/write.js', 'journal/feed.js', 'journal/api.js']) {
+test('spain page journal lead says family login only', () => {
+  const h = read('spain/index.html');
+  const sec = h.slice(h.indexOf('<section id="journal">'), h.indexOf('</section>', h.indexOf('<section id="journal">')));
+  assert.ok(sec.includes('가족 4명만 보고 쓸 수') && sec.includes('로그인'));
+});
+
+// ── 캐시버스터 g4 ──
+const V = '?v=20261217g4';
+test('cache buster g4: every local import and script src is versioned, no g3/g2 left', () => {
+  const files = readdirSync(new URL('../journal', import.meta.url)).filter(f => f.endsWith('.js')).map(f => 'journal/' + f);
+  for (const p of [...files, 'write.html', 'spain/index.html']) {
     const s = read(p);
-    assert.ok(!s.includes('20261217g2'), p);
+    assert.ok(!/20261217g[0-3]\b/.test(s), p + ' has old buster');
+    for (const m of s.matchAll(/(?:from\s*|import\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) assert.ok(m[1].endsWith(V), `${p}: ${m[1]}`);
   }
-  assert.ok(read('spain/index.html').includes('journal/feed.js?v=20261217g3'));
+  assert.ok(read('spain/index.html').includes('src="../journal/feed.js' + V + '"'));
+  assert.ok(read('spain/index.html').includes('src="../assets/chat.js' + V + '"'));
+  assert.ok(read('write.html').includes('src="journal/write.js' + V + '"'));
+  for (const p of ['write.html', 'spain/index.html', 'index.html'])
+    for (const m of read(p).matchAll(/<script[^>]*\ssrc="([^"]+)"/g))
+      if (!/^https?:/.test(m[1])) assert.ok(m[1].endsWith(V), `${p}: ${m[1]}`);
+});
+
+test('no service worker', () => {
+  for (const p of ['index.html', 'spain/index.html', 'write.html', 'assets/chat.js', ...readdirSync(new URL('../journal', import.meta.url)).map(f => 'journal/' + f)])
+    assert.ok(!read(p).includes('serviceWorker'), p);
 });
 
 // ── 마이그레이션 004 ──
@@ -230,4 +302,58 @@ test('migration 004 compares emails via immutable norm_email', () => {
   for (const p of ['entries_insert', 'entries_update', 'entries_delete'])
     assert.match(s, new RegExp(`create policy ${p} [^;]*public\\.norm_email\\(author_email\\) = public\\.jwt_email\\(\\)`), p);
   assert.ok(!/lower\(trim\((email|author_email|author)\)\)/.test(s), 'no raw lower(trim()) comparisons left');
+});
+
+// ── 마이그레이션 005 ──
+const sql5 = () => read('supabase/migrations/005_family_read_auth.sql');
+const code5 = () => sql5().replace(/^\s*--.*$/gm, '');
+
+test('migration 005: no emails, no seed', () => {
+  const s = sql5();
+  assert.ok(!EMAIL_RE.test(s));
+  assert.ok(!/insert\s+into\s+public\.family/i.test(s));
+});
+
+test('migration 005: reads need family login, anon has none, bucket private', () => {
+  const c = code5();
+  assert.match(c, /drop policy if exists entries_read on public\.entries;\s*create policy entries_read on public\.entries for select to authenticated\s+using \(public\.is_family\(\)\);/);
+  assert.ok(c.includes('revoke select on public.entries from anon;'));
+  assert.ok(c.includes('grant select on public.entries to authenticated;'));
+  assert.ok(!/to [^;]*anon/.test(c.replace('revoke select on public.entries from anon;', '')), 'no grant/policy to anon');
+  assert.ok(!/using \(true\)/.test(c));
+  assert.ok(!/public\s*=\s*true|,\s*true\)/.test(c), 'no public=true');
+  assert.match(c, /insert into storage\.buckets \(id, name, public\) values \('trip-photos', 'trip-photos', false\)\s*on conflict \(id\) do update set public = false;/);
+  assert.match(c, /drop policy if exists trip_photos_read on storage\.objects;\s*create policy trip_photos_read on storage\.objects for select to authenticated\s+using \(bucket_id = 'trip-photos' and public\.is_family\(\)\);/);
+  for (const m of c.matchAll(/create policy (\w+)/g)) assert.ok(c.includes(`drop policy if exists ${m[1]} `), 're-runnable ' + m[1]);
+});
+
+test('migration 005 header: apply order and signed-URL note', () => {
+  const s = sql5();
+  for (const k of ['004', 'seed', 'crosspost-feed', '서명 URL', 'private', '공개 URL'])
+    assert.ok(s.includes(k), k);
+});
+
+// ── crosspost-feed / post-to-threads ──
+test('crosspost-feed: secret header gate, service role, 24h signed urls, no hard-coded secret', () => {
+  const s = read('supabase/functions/crosspost-feed/index.ts');
+  assert.ok(s.includes("secretOk(req.headers.get('x-cron-secret'), Deno.env.get('CROSSPOST_SECRET')"));
+  assert.ok(s.indexOf('secretOk(') < s.indexOf('createClient(URL_, SERVICE)'), 'check before DB');
+  assert.ok(s.includes("json({ error: 'unauthorized' }, 401)"));
+  assert.ok(s.includes("Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')"));
+  assert.ok(s.includes("select('id,day,place,title,body,photos,author_name,created_at')"));
+  assert.ok(s.includes("order('created_at', { ascending: true })"));
+  assert.ok(s.includes('createSignedUrls(photos, TTL)') && s.includes('const TTL = 86400'));
+  assert.ok(s.includes('photo_urls') && s.includes('json({ entries })'));
+  assert.ok(!/CROSSPOST_SECRET\s*[=:]\s*['"]/.test(s) && !EMAIL_RE.test(s));
+  assert.match(read('supabase/config.toml'), /\[functions\.crosspost-feed\]\s*verify_jwt = false/);
+});
+
+test('post-to-threads: signed urls, normalized self check, family check', () => {
+  const s = read('supabase/functions/post-to-threads/index.ts');
+  assert.ok(!s.includes('/object/public/'));
+  assert.ok(s.includes("createSignedUrls(photos, 3600)"));
+  assert.ok(s.includes('sameEmail(entry.author_email, user.email)'));
+  assert.ok(!s.includes('entry.author_email !== user.email'));
+  assert.ok(s.includes("db.from('family')") && s.includes('normalizeEmail(f.email) === me'));
+  assert.ok(!EMAIL_RE.test(s));
 });

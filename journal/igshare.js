@@ -1,6 +1,6 @@
 // 자기 폰 인스타 앱으로 올리기: 캡션을 먼저 복사하고, 사진 파일을 공유 시트로 넘긴다.
 // Instagram API(OAuth)는 쓰지 않는다. 각자 폰의 인스타 앱에 로그인된 계정으로 게시된다.
-import { captionFromEntry } from './captiondraft.js';
+import { captionFromEntry } from './captiondraft.js?v=20261217g4';
 
 export const IG_URL = 'https://www.instagram.com/';
 export const IG_GUIDE = '자기 폰 인스타 앱에 자기 계정으로 로그인돼 있으면 그대로 올라갑니다. 다른 계정이면 인스타 앱에서 계정을 바꿔 주세요. 캡션은 복사해 뒀으니 붙여넣으세요.';
@@ -29,11 +29,11 @@ export async function shareToInstagram({ files = [], caption = '' }, deps = navD
 
 export async function copyCaption(caption, deps = navDeps()) { await deps.clipboard.writeText(caption); return 'copied'; }
 
-// 저장된 사진을 받아 File로 만든다(공유 시트용)
+// 저장된 사진을 받아 File로 만든다(공유 시트용). url은 동기/비동기(서명 URL) 모두 받는다.
 export async function entryFiles(entry, url, fetchFn = globalThis.fetch) {
   const out = [];
   for (let i = 0; i < (entry.photos || []).length; i++) {
-    const blob = await (await fetchFn(url(entry.photos[i]))).blob();
+    const blob = await (await fetchFn(await url(entry.photos[i]))).blob();
     out.push(new File([blob], `${entry.day}일차-${i + 1}.jpg`, { type: blob.type || 'image/jpeg' }));
   }
   return out;

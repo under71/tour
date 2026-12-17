@@ -3,6 +3,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { threadsCaption } from '../_shared/caption.js';
 import { threadsPlan, runPlan } from '../_shared/threadsPlan.js';
+import { normalizeEmail, sameEmail } from '../_shared/email.js';
 
 const URL_ = (Deno.env.get('SUPABASE_URL') ?? '');
 const ANON = (Deno.env.get('SUPABASE_ANON_KEY') ?? '');
@@ -41,7 +42,12 @@ Deno.serve(async (req) => {
   const db = createClient(URL_, SERVICE);
   const { data: entry } = await db.from('entries').select('*').eq('id', id).maybeSingle();
   if (!entry) return reply({ status: 'failed', error: '글을 찾을 수 없습니다' }, 404);
-  if (entry.author_email !== user.email) return reply({ status: 'failed', error: '본인이 쓴 글만 올릴 수 있습니다' }, 403);
+  // 본인 확인: Gmail 점/googlemail 차이를 무시하고 비교(journal/authcore.js, DB norm_email과 같은 규칙)
+  if (!sameEmail(entry.author_email, user.email)) return reply({ status: 'failed', error: '본인이 쓴 글만 올릴 수 있습니다' }, 403);
+  // 가족 확인: family 표(service role로만 조회 가능)에 로그인 이메일이 있어야 한다
+  const { data: fam } = await db.from('family').select('email');
+  const me = normalizeEmail(user.email);
+  if (!(fam || []).some((f: { email: string }) => normalizeEmail(f.email) === me)) return reply({ status: 'failed', error: '가족 계정만 올릴 수 있습니다' }, 403);
 
   const { data: sec } = await db.from('secrets_threads').select('*').eq('id', 1).maybeSingle();
   if (!sec && !DRY) return reply({ status: 'failed', error: '스레드 연결이 아직 안 되어 있습니다' });
@@ -55,7 +61,16 @@ Deno.serve(async (req) => {
     }
     if (entry.threads_status === 'posted') return reply({ status: 'posted', url: entry.threads_url });
 
-    const photoUrls = (entry.photos || []).map((p: string) => `${URL_}/storage/v1/object/public/trip-photos/${p}`);
+    // 버킷이 비공개라 service role 서명 URL(1시간)을 스레드에 넘긴다(스레드가 게시 중 사진을 받아 간다).
+    const photos: string[] = entry.photos || [];
+    let photoUrls: string[] = [];
+    if (photos.length) {
+      const { data: signed, error: se } = await db.storage.from('trip-photos').createSignedUrls(photos, 3600);
+      if (se) throw new Error('사진 주소를 만들지 못했습니다: ' + se.message);
+      const byPath = new Map((signed || []).map((x: { path: string | null; signedUrl: string }) => [x.path, x.signedUrl]));
+      photoUrls = photos.map(p => byPath.get(p)).filter((u): u is string => !!u);
+      if (photoUrls.length !== photos.length) throw new Error('일부 사진 주소를 만들지 못했습니다');
+    }
     const text = threadsCaption(entry, `${SITE}#entry-${id}`);
     const plan = threadsPlan(photoUrls, text);
     if (DRY) {

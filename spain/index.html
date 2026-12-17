@@ -372,13 +372,17 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 .jactions .jbtn:hover,.jactions .jlink:hover{background:var(--accent);color:var(--bg)}
 .jempty{background:var(--surface);border-radius:14px;padding:24px;font-size:17px}
 .jstatus{color:var(--muted);font-weight:700;margin:0 0 8px}
+.jgate{display:grid;gap:14px;justify-items:start}.jgate .jempty{margin:0}.jgate .jempty.warn{color:var(--accent)}
+.jgate .jbtn,.jstatus .jbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--accent);color:var(--bg);font:700 15px var(--font);cursor:pointer}
+.jstatus .jbtn{min-height:36px;padding:0 14px;font-size:13px;background:var(--accent-soft);color:var(--accent)}
+.jwho{font-weight:400}
 </style>
 <section id="journal"><div class="wrap">
  <div class="jbar"><h2>여행일기</h2><a class="jwrite" href="../write.html">여행일기 쓰기</a></div>
- <p class="lead">전체 기록을 일차순으로 보여줍니다. 일자를 누르거나 위 일정에서 일차를 고르면 그날 기록만 보입니다.</p>
- <div class="chips" id="jfilter" role="group" aria-label="여행일기 일자 선택"></div><p class="jstatus" id="jstatus" aria-live="polite"></p><div id="jfeed"><p class="jempty">여행일기를 불러오는 중입니다.</p></div>
+ <p class="lead">여행일기는 가족 4명만 보고 쓸 수 있습니다. 허용된 구글 계정으로 로그인하면 전체 기록을 일차순으로 보여주고, 일자를 누르거나 위 일정에서 일차를 고르면 그날 기록만 보입니다.</p>
+ <div class="chips" id="jfilter" role="group" aria-label="여행일기 일자 선택"></div><p class="jstatus" id="jstatus" aria-live="polite"></p><div id="jfeed"><p class="jempty">여행일기 로그인 상태를 확인하는 중입니다.</p></div>
 </div></section>
-<script type="module" src="../journal/feed.js?v=20261217g3"></script>
+<script type="module" src="../journal/feed.js?v=20261217g4"></script>
 
 <style>
 #lastday .hero{background:var(--gold-soft);border-radius:14px;padding:24px;margin-bottom:18px}
@@ -1532,6 +1536,6 @@ section.folded>.wrap>h2::after,section.folded .jbar h2::after{content:" ▸ 펼�
   });
 })();
 </script>
-<script defer src="../assets/chat.js"></script>
+<script defer src="../assets/chat.js?v=20261217g4"></script>
 </body>
 </html>

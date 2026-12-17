@@ -19,7 +19,7 @@ test('spain page uses parent-relative paths', () => {
   const feed = h.match(/src="(\.\.\/journal\/feed\.js)(\?[^"]*)?"/);
   assert.ok(feed, 'src="../journal/feed.js"');
   assert.ok(existsSync(new URL('../spain/' + feed[1], import.meta.url)), 'feed.js exists');
-  for (const s of ['href="../write.html"', 'src="../assets/chat.js"', "src=\"../assets/'+PHOTO", 'class="home" href="../"']) assert.ok(h.includes(s), s);
+  for (const s of ['href="../write.html"', 'src="../assets/chat.js?v=', "src=\"../assets/'+PHOTO", 'class="home" href="../"']) assert.ok(h.includes(s), s);
   assert.ok(!/(href|src)="(write\.html|journal\/|assets\/)/.test(h));
   assert.ok(!h.includes("'assets/"));
 });
