@@ -83,6 +83,10 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g9"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
+  // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
+  const quick = h.slice(h.indexOf('<nav class="quick"'), h.indexOf('</nav>', h.indexOf('<nav class="quick"')));
+  assert.ok(quick.includes('<a href="#map">일차별 일정</a><a href="#journal">여행일기</a><a href="#places">방문지</a><a href="#photos">가족 사진</a>'));
+  assert.ok(!quick.includes('write.html'));
   // 기존 섹션은 그대로
   for (const id of ['dashboard', 'map', 'places', 'food', 'journal', 'lastday', 'shop', 'prep', 'annex']) assert.ok(h.includes(`<section id="${id}"`), id);
 });
