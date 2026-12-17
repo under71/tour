@@ -200,6 +200,8 @@ nav.jump .wrap{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;padding-bott
 nav.jump a{white-space:nowrap;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;padding:7px 14px;border-radius:99px;background:var(--surface);transition:background-color .18s ease,color .18s ease}
 nav.jump a:hover{background:var(--accent);color:var(--bg)}
 nav.jump a.home{background:var(--accent);color:var(--bg)}
+nav.jump .reload{white-space:nowrap;font:500 14px var(--font);padding:7px 14px;border:0;border-radius:99px;background:var(--fir-soft);color:var(--fir);cursor:pointer}
+@media (max-width:600px){nav.jump .reload{font-size:13px;padding:5px 10px}}
 nav.jump a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 /* 빠른 진입 버튼: 히어로 바로 아래 실제 데이터로 */
 .quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:28px;max-width:720px}
@@ -241,14 +243,14 @@ section>.wrap>.lead{color:var(--ink);margin:12px 0 24px;max-width:68ch;font-size
 </header>
 
 <section id="dashboard"><div class="wrap">
- <figure class="dbanner"><img src="../assets/sagrada-exterior.jpg?v=20261217g13" alt="가우디 성 가족 성당(사그라다 파밀리아) 전경, 첨탑이 보이는 외관" width="1600" height="1067" decoding="async"><figcaption>가우디 성 가족 성당 · 바르셀로나</figcaption></figure>
+ <figure class="dbanner"><img src="../assets/sagrada-exterior.jpg?v=20261217g14" alt="가우디 성 가족 성당(사그라다 파밀리아) 전경, 첨탑이 보이는 외관" width="1600" height="1067" decoding="async"><figcaption>가우디 성 가족 성당 · 바르셀로나</figcaption></figure>
  <h2>일자별 대시보드</h2>
  <div id="dashchips" role="group" aria-label="대시보드 일차 선택"></div>
  <div id="dashpanel" aria-live="polite"></div>
 </div></section>
 
 <nav class="jump" aria-label="바로가기"><div class="wrap">
- <a class="home" href="../" aria-label="가족 여행 기록 홈으로">⌂ 홈</a><a href="#dashboard">대시보드</a><a href="#map">지도·일정</a><a href="#places">방문지 특징</a><a href="#food">패키지 포함 식사</a><a href="#journal">여행일기</a><a href="#photos">가족 사진</a><a href="#lastday">마지막 날 자유시간</a><a href="#shop">쇼핑 가이드(선택)</a><a href="#prep">준비·유의</a><a href="#annex">별첨 참고 정보</a>
+ <a class="home" href="../" aria-label="가족 여행 기록 홈으로">⌂ 홈</a><button type="button" class="reload" data-reload aria-label="페이지 새로고침">↻ 새로고침</button><a href="#dashboard">대시보드</a><a href="#map">지도·일정</a><a href="#places">방문지 특징</a><a href="#food">패키지 포함 식사</a><a href="#journal">여행일기</a><a href="#photos">가족 사진</a><a href="#lastday">마지막 날 자유시간</a><a href="#shop">쇼핑 가이드(선택)</a><a href="#prep">준비·유의</a><a href="#annex">별첨 참고 정보</a>
 </div></nav>
 
 <style>
@@ -396,7 +398,7 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
  <p class="lead">여행일기는 가족 4명만 보고 쓸 수 있습니다. 허용된 구글 계정으로 로그인하면 전체 기록을 일차순으로 보여주고, 일자를 누르거나 위 일정에서 일차를 고르면 그날 기록만 보입니다.</p>
  <div class="chips" id="jfilter" role="group" aria-label="여행일기 일자 선택"></div><p class="jstatus" id="jstatus" aria-live="polite"></p><div id="jfeed"><p class="jempty">여행일기 로그인 상태를 확인하는 중입니다.</p></div>
 </div></section>
-<script type="module" src="../journal/feed.js?v=20261217g13"></script>
+<script type="module" src="../journal/feed.js?v=20261217g14"></script>
 
 <style>
 #photos .pbox{display:grid;gap:12px;margin:8px 0 20px}
@@ -449,7 +451,7 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
  <div class="pbox" id="pupload" hidden></div>
  <p class="jstatus" id="pstatus" aria-live="polite"></p><div id="pgallery"><p class="jempty">가족 사진 로그인 상태를 확인하는 중입니다.</p></div>
 </div></section>
-<script type="module" src="../journal/photos.js?v=20261217g13"></script>
+<script type="module" src="../journal/photos.js?v=20261217g14"></script>
 
 <style>
 #lastday .hero{background:var(--gold-soft);border-radius:14px;padding:24px;margin-bottom:18px}
@@ -1588,24 +1590,38 @@ section.folded>.wrap>h2::after,section.folded .jbar h2::after{content:" ▸ 펼�
 </style>
 <script>
 (function(){
-  var foldIds = ["places","lastday","prep","annex"];
+  // 페이지 길이 줄이기: 대시보드·여행일기·가족 사진만 펼쳐 두고 나머지는 제목만 보인다
+  var foldIds = ["map","places","food","lastday","prep","annex"];
   document.querySelectorAll("section[id]").forEach(function(sec){
     sec.classList.add("foldable");
     if (foldIds.indexOf(sec.id) >= 0) sec.classList.add("folded");
     var h = sec.querySelector(".wrap > h2, .jbar h2");
-    if (h) h.addEventListener("click", function(){ sec.classList.toggle("folded"); });
+    if (h) h.addEventListener("click", function(){ sec.classList.toggle("folded"); unfolded(); });
   });
-  document.querySelectorAll('a[href^="#"]').forEach(function(a){
-    a.addEventListener("click", function(){
-      var target = document.querySelector(a.getAttribute("href"));
-      if (target && target.classList) target.classList.remove("folded");
-    });
+  // 접혀 있던 지도(Leaflet)는 크기 0으로 그려져 있어 펼친 뒤 크기를 다시 잡게 한다
+  function unfolded(){ window.dispatchEvent(new Event("resize")); }
+  // #해시 대상(섹션 또는 그 안의 요소)이 들어 있는 접힌 섹션을 펼친다. #shop이면 쇼핑 가이드도 연다
+  function unfoldFor(hash){
+    if (!hash || hash.length < 2) return;
+    var el; try { el = document.getElementById(decodeURIComponent(hash.slice(1))); } catch (e) { return; }
+    var sec = el && el.closest("section");
+    if (sec && sec.classList.contains("folded")) { sec.classList.remove("folded"); unfolded(); }
+    if (sec && sec.id === "shop") document.getElementById("shopd").open = true;
+  }
+  // 나중에 그려지는 링크(사이드바·로그인 안내 등)도 잡도록 문서 전체에서 듣는다. 같은 해시를 다시 눌러도 펼친다
+  document.addEventListener("click", function(e){
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (a) unfoldFor(a.getAttribute("href"));
+    // 새로고침 버튼(상단 바·불러오기 실패 안내): 위치(#해시)는 그대로 둔 채 전체 새로고침
+    if (e.target.closest && e.target.closest("[data-reload]")) location.reload();
   });
+  window.addEventListener("hashchange", function(){ unfoldFor(location.hash); });
+  unfoldFor(location.hash); // 주소에 #해시를 달고 들어온 경우(로그인 후 #photos 복귀 등)
 })();
 </script>
-<script defer src="../assets/chat.js?v=20261217g13"></script>
-<script defer src="dashboard.js?v=20261217g13"></script>
-<script defer src="sidebar.js?v=20261217g13"></script>
-<script defer src="restaurants.js?v=20261217g13"></script>
+<script defer src="../assets/chat.js?v=20261217g14"></script>
+<script defer src="dashboard.js?v=20261217g14"></script>
+<script defer src="sidebar.js?v=20261217g14"></script>
+<script defer src="restaurants.js?v=20261217g14"></script>
 </body>
 </html>

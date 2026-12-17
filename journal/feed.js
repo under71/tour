@@ -2,10 +2,11 @@
 // 비로그인·비가족·판정 불가면 일기 내용 대신 로그인 안내만 보이고 목록 조회(listEntries)를 하지 않는다.
 // 허용 가족이면 기본은 전체 기록, 일자 칩/?date=/일정 일차 선택 시 그 일자만 보인다.
 // JS 캐시가 4시간이라 import에 버전 쿼리를 붙여 배포 즉시 새 코드가 닿게 한다.
-import { SUPABASE_URL } from './config.js?v=20261217g13';
-import { feedHtml, DAY_DATES, dayForDate, dateForDay, entryDay } from './feedhtml.js?v=20261217g13';
-import { attach } from './share.js?v=20261217g13';
-import { canRetryThreads, AUTH_TEXT } from './authcore.js?v=20261217g13';
+import { SUPABASE_URL } from './config.js?v=20261217g14';
+import { feedHtml, DAY_DATES, dayForDate, dateForDay, entryDay } from './feedhtml.js?v=20261217g14';
+import { attach } from './share.js?v=20261217g14';
+import { canRetryThreads, AUTH_TEXT } from './authcore.js?v=20261217g14';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g14';
 
 const root = document.getElementById('jfeed');
 let filterBox = document.getElementById('jfilter');
@@ -128,7 +129,7 @@ async function load() {
   if (!root) return;
   const seq = ++loadSeq;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) { root.innerHTML = feedHtml([], () => ''); return; }
-  apiRef = apiRef || await import('./api.js?v=20261217g13');
+  apiRef = apiRef || await importRetry(i => import(retryUrl('./api.js?v=20261217g14', i)));
   let access;
   try { access = await apiRef.currentAccess(); } catch { access = { user: null, state: 'checking', isFamily: null }; }
   if (seq !== loadSeq) return;
@@ -171,4 +172,7 @@ load().then(() => {
   // 로그인·로그아웃·토큰 갱신 때 다시 판정해 그린다(순번 가드로 경합 방지).
   // INITIAL_SESSION은 첫 load와 겹치므로, TOKEN_REFRESHED는 상태가 그대로이므로 건너뛴다.
   apiRef?.onAuthChange?.(ev => { if (ev !== 'TOKEN_REFRESHED' && ev !== 'INITIAL_SESSION') load(); });
+}).catch(e => {
+  // 모듈 로딩 실패 등: '확인 중' 문구에 멈추지 않게 다시 불러오기 버튼을 보인다
+  if (root) root.innerHTML = loadFailHtml('여행일기를', e);
 });

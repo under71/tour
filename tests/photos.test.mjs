@@ -80,7 +80,7 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   const sec = h.slice(h.indexOf('<section id="photos">'), h.indexOf('</section>', h.indexOf('<section id="photos">')));
   assert.ok(sec.includes('<h2>가족 사진</h2>') && sec.includes('id="pupload" hidden') && sec.includes('id="pgallery"'));
   assert.ok(sec.includes('로그인'));
-  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g13"></script>'));
+  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g14"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
   // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
@@ -203,7 +203,8 @@ test('photos.js: onchange는 clear() 전에 파일을 꺼내고, 선택 상태·
   assert.ok(guard > 0 && guard < go.indexOf('go.disabled = true'), '#pgo 맨 앞 가드');
   assert.ok(go.includes('선택된 사진이 없습니다. 사진 고르기를 눌러 먼저 선택해 주세요.'));
   const tail = p.slice(p.lastIndexOf('init().then('));
-  assert.ok(tail.includes('.catch(') && tail.includes('가족 사진을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.') && tail.includes('esc('));
+  // 실패 문구·이스케이프·다시 불러오기 버튼은 loadFailHtml(tests/modload.test.mjs)
+  assert.ok(tail.includes('.catch(') && tail.includes("loadFailHtml('가족 사진을', e)"));
   assert.ok(tail.includes('api?.onAuthChange?.('), 'onAuthChange 등록 유지');
 });
 

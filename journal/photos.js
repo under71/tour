@@ -2,9 +2,10 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g13';
-import { photoMeta } from './exif.js?v=20261217g13';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, PHOTO_API } from './photoscore.js?v=20261217g13';
+import { SUPABASE_URL } from './config.js?v=20261217g14';
+import { photoMeta } from './exif.js?v=20261217g14';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, PHOTO_API } from './photoscore.js?v=20261217g14';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g14';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -62,7 +63,7 @@ function showGate(state) {
       ? '가족 사진 권한을 확인하고 있습니다. 이 문구가 계속 보이면 잠시 뒤 새로고침해 주세요.'
       : '가족 사진은 가족만 보고 올릴 수 있습니다. 허용된 구글 계정으로 로그인해 주세요.';
   root.innerHTML = `<div class="jgate" data-auth-gate="google"><p class="jempty${state === 'forbidden' ? ' warn' : ''}" role="status">${esc(msg)}</p>` +
-    (state === 'checking' ? '' : `<button type="button" class="jbtn plogin">${state === 'forbidden' ? '다른 구글 계정으로 로그인' : '구글 계정으로 로그인'}</button> <a class="plink" href="#journal">여행일기 로그인으로 가기</a>`) + '</div>';
+    (state === 'checking' ? '<button type="button" class="jbtn" data-reload>새로고침</button>' :`<button type="button" class="jbtn plogin">${state === 'forbidden' ? '다른 구글 계정으로 로그인' : '구글 계정으로 로그인'}</button> <a class="plink" href="#journal">여행일기 로그인으로 가기</a>`) + '</div>';
   const b = root.querySelector('.plogin');
   if (b) b.onclick = async () => {
     b.disabled = true;
@@ -249,7 +250,7 @@ async function openPhoto(p) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await import('./api.js?v=20261217g13');
+  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g14', i)));
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; return showGate(access.state); }
@@ -262,5 +263,5 @@ async function init() {
 init().then(() => {
   api?.onAuthChange?.(ev => { if (ev !== 'TOKEN_REFRESHED' && ev !== 'INITIAL_SESSION') { if (box) { box.hidden = true; box.innerHTML = ''; } init(); } });
 }).catch(e => {
-  if (root) root.innerHTML = `<p class="jempty">${esc('가족 사진을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요. ' + (e?.message || e))}</p>`;
+  if (root) root.innerHTML = loadFailHtml('가족 사진을', e);
 });
