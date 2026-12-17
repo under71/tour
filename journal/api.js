@@ -3,7 +3,7 @@
 // 지우기는 사이트에서 하지 않는다(대표님이 Supabase 대시보드에서 직접 지운다).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { normalizeEmail, assertCanWrite, authorEmailFor, isMine, writeAuthState } from './authcore.js?v=20261217g1';
+import { lowerEmail, assertCanWrite, authorEmailFor, isMine, writeAuthState } from './authcore.js?v=20261217g2';
 
 export const configured = !SUPABASE_URL.includes('YOUR-PROJECT');
 const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -24,7 +24,7 @@ export async function currentUser() {
   if (!sb) return null;
   try {
     const { data } = await sb.auth.getSession();
-    const email = normalizeEmail(data?.session?.user?.email);
+    const email = lowerEmail(data?.session?.user?.email);
     return email ? { email, name: savedName() } : null;
   } catch { return null; }
 }

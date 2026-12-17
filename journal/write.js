@@ -1,5 +1,5 @@
-import * as api from './api.js?v=20261217g1';
-import { writeAuthState, canPostThreads, AUTH_TEXT } from './authcore.js?v=20261217g1';
+import * as api from './api.js?v=20261217g2';
+import { writeAuthState, canPostThreads, AUTH_TEXT } from './authcore.js?v=20261217g2';
 import { store } from './draft.js';
 import { submitEntry } from './submit.js';
 import { tripDayFor, fitBox, formatMadrid, defaultTags, restoredTags } from './core.js';

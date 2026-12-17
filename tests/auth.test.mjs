@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   ALLOWED_EMAILS, isAllowedEmail, writeAuthState, assertCanWrite, authorEmailFor,
-  isLegacyEntry, isMine, canPostThreads, canRetryThreads, AUTH_TEXT
+  isLegacyEntry, isMine, canPostThreads, canRetryThreads, AUTH_TEXT, normalizeEmail
 } from '../journal/authcore.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -75,7 +75,7 @@ test('write.html hides the form until the Google login gate resolves', () => {
   assert.match(h, /id="gate" hidden data-auth-gate="google"/);
   assert.ok(h.includes('구글 계정으로 로그인'));
   assert.ok(h.includes('id="logout"') && h.includes('id="whoami"'));
-  assert.match(h, /journal\/write\.js\?v=20261217g1/);
+  assert.match(h, /journal\/write\.js\?v=20261217g2/);
 });
 test('write.js starts with the gate and uses Google OAuth via api', () => {
   const w = read('journal/write.js');
@@ -99,4 +99,54 @@ test('migration 004 keeps reads public and gates writes on family', () => {
     assert.match(s, new RegExp(`create policy ${p} [^;]*to authenticated[^;]*public\\.is_family\\(\\)`), p);
   for (const e of ALLOWED_EMAILS) assert.ok(s.includes(`'${e}'`), e);
   assert.ok(s.includes('on conflict (email) do nothing'));
+});
+
+test('normalizeEmail: gmail dots ignored, googlemail unified, other domains keep dots', () => {
+  assert.equal(normalizeEmail(' [REDACTED] '), '[REDACTED]');
+  assert.equal(normalizeEmail('[REDACTED]'), '[REDACTED]');
+  assert.equal(normalizeEmail('[REDACTED]'), '[REDACTED]');
+  assert.equal(normalizeEmail(null), '');
+});
+test('Google account with dots ([REDACTED]) is allowed', () => {
+  assert.ok(isAllowedEmail('[REDACTED]'));
+  assert.equal(writeAuthState({ email: '[REDACTED]' }), 'allowed');
+  assert.equal(assertCanWrite({ email: '[REDACTED]' }), '[REDACTED]');
+});
+test('dot variants with uppercase/whitespace are allowed', () => {
+  for (const e of ['  [REDACTED] ', '\[REDACTED]\n', '[REDACTED]', ' [REDACTED]'])
+    assert.ok(isAllowedEmail(e), e);
+});
+test('googlemail.com variants are allowed', () => {
+  for (const e of ['[REDACTED]', '[REDACTED]', ' [REDACTED] '])
+    assert.ok(isAllowedEmail(e), e);
+});
+test('non-allowed gmail stays blocked even with dot variants', () => {
+  for (const e of ['@', '@', '[REDACTED]', '[REDACTED]',
+                   '[REDACTED]', '[REDACTED]', '[REDACTED]', '[REDACTED]@evil.com'])
+    assert.equal(isAllowedEmail(e), false, e);
+  assert.equal(writeAuthState({ email: '@' }), 'forbidden');
+});
+test('own-entry and legacy checks use normalized comparison', () => {
+  const dotted = { author_email: '[REDACTED]', threads_status: 'failed' };
+  assert.ok(isMine(dotted, FAM, 'dev'));
+  assert.ok(isMine({ author_email: FAM }, ' [REDACTED]', 'dev'));
+  assert.ok(!isMine(dotted, '[REDACTED]', 'dev'));
+  assert.ok(!isLegacyEntry(dotted));
+  assert.ok(!isLegacyEntry({ author_email: '[REDACTED]' }));
+  assert.ok(canRetryThreads(dotted, { email: FAM }));
+  assert.ok(canRetryThreads({ ...dotted, author_email: FAM }, { email: '[REDACTED]' }));
+  assert.ok(!canRetryThreads(dotted, { email: '[REDACTED]' }));
+});
+test('migration 004 compares emails via immutable norm_email', () => {
+  const s = read('supabase/migrations/004_family_write_auth.sql');
+  assert.match(s, /create or replace function public\.norm_email\(e text\) returns text\s+language sql immutable set search_path = pg_catalog/);
+  assert.ok(s.includes("in ('gmail.com', 'googlemail.com')") && s.includes("|| '@gmail.com'"));
+  const fn = n => s.slice(s.indexOf(`function public.${n}(`), s.indexOf('$$;', s.indexOf(`function public.${n}(`)));
+  assert.ok(fn('is_family').includes("public.norm_email(email) = public.norm_email(auth.jwt() ->> 'email')"));
+  assert.ok(fn('is_legacy_author').includes('public.norm_email(email) = public.norm_email(author)'));
+  assert.ok(fn('jwt_email').includes('public.norm_email('));
+  assert.match(s, /create policy family_self [^;]*public\.norm_email\(email\) = public\.jwt_email\(\)/);
+  for (const p of ['entries_insert', 'entries_update', 'entries_delete'])
+    assert.match(s, new RegExp(`create policy ${p} [^;]*public\\.norm_email\\(author_email\\) = public\\.jwt_email\\(\\)`), p);
+  assert.ok(!/lower\(trim\((email|author_email|author)\)\)/.test(s), 'no raw lower(trim()) comparisons left');
 });

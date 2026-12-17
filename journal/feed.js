@@ -1,9 +1,9 @@
 // 스페인 페이지의 여행일기 섹션. 기본은 전체 기록, 일자 칩/?date=/일정 일차 선택 시 그 일자만 보인다.
 // JS 캐시가 4시간이라 import에 버전 쿼리를 붙여 배포 즉시 새 코드가 닿게 한다.
-import { SUPABASE_URL } from './config.js?v=20261217g1';
-import { feedHtml, DAY_DATES, dayForDate, dateForDay, entryDay } from './feedhtml.js?v=20261217g1';
-import { attach } from './share.js?v=20261217g1';
-import { canRetryThreads } from './authcore.js?v=20261217g1';
+import { SUPABASE_URL } from './config.js?v=20261217g2';
+import { feedHtml, DAY_DATES, dayForDate, dateForDay, entryDay } from './feedhtml.js?v=20261217g2';
+import { attach } from './share.js?v=20261217g2';
+import { canRetryThreads } from './authcore.js?v=20261217g2';
 
 const root = document.getElementById('jfeed');
 let filterBox = document.getElementById('jfilter');
@@ -86,7 +86,7 @@ document.addEventListener('tour:day', ev => {
 async function load() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) { root.innerHTML = feedHtml([], () => ''); return; }
-  apiRef = await import('./api.js?v=20261217g1');
+  apiRef = await import('./api.js?v=20261217g2');
   try { allEntries = await apiRef.listEntries(); }
   catch { root.innerHTML = '<p class="jempty">여행일기를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.</p>'; return; }
   // 비로그인이면 null(열람은 그대로). 실패해도 공유 버튼 부착까지 막지 않는다.
