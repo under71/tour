@@ -80,7 +80,7 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   const sec = h.slice(h.indexOf('<section id="photos">'), h.indexOf('</section>', h.indexOf('<section id="photos">')));
   assert.ok(sec.includes('<h2>가족 사진</h2>') && sec.includes('id="pupload" hidden') && sec.includes('id="pgallery"'));
   assert.ok(sec.includes('로그인'));
-  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g21"></script>'));
+  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g22"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
   // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
@@ -384,8 +384,9 @@ test('사진 크게 보기: 좌우 스와이프 방향 판정', async () => {
 
 test('사진 크게 보기: 갤러리 순서로 열고 이전·다음 버튼·키·스와이프, 늦게 온 원본은 버림', () => {
   const p = readFileSync(new URL('../journal/photos.js', import.meta.url), 'utf8');
-  assert.ok(p.includes('openPhoto(cells.map(x => x.dataset.path), cells.indexOf(c))'));
+  assert.ok(p.includes("openPhoto(cells.map(x => ({ path: x.dataset.path, by: x.querySelector('.pby')?.textContent || '' })), cells.indexOf(c))"));
   const v = p.slice(p.indexOf('async function openPhoto'), p.indexOf('async function init()'));
+  assert.ok(v.includes('올린 사람 ${vPaths[i].by}') && v.includes('<span class="pvby">'), '크게 보기에도 올린 사람');
   assert.ok(v.includes('aria-label="이전 사진"') && v.includes('aria-label="다음 사진"'));
   assert.ok(v.includes("'ArrowLeft'") && v.includes("'ArrowRight'") && v.includes('swipeDir(dx, dy)'));
   assert.ok(v.includes("cachedBlob('thumb', p)") && v.indexOf("cachedBlob('thumb', p)") < v.indexOf("cachedBlob('photo', p)"), '썸네일 먼저');

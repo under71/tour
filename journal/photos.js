@@ -2,10 +2,10 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g21';
-import { photoMeta } from './exif.js?v=20261217g21';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleThumbs, swipeDir, deleteSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g21';
-import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g21';
+import { SUPABASE_URL } from './config.js?v=20261217g22';
+import { photoMeta } from './exif.js?v=20261217g22';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleThumbs, swipeDir, deleteSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g22';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g22';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -343,7 +343,7 @@ function renderGallery(data, my) {
   };
   const pick = (c, on) => { on ? chosen.add(c.dataset.path) : chosen.delete(c.dataset.path); c.classList.toggle('sel', on); c.setAttribute('aria-pressed', String(on)); };
   cells.forEach(c => c.onclick = () => {
-    if (!selecting) return openPhoto(cells.map(x => x.dataset.path), cells.indexOf(c)); // 갤러리 순서대로 좌우 넘김
+    if (!selecting) return openPhoto(cells.map(x => ({ path: x.dataset.path, by: x.querySelector('.pby')?.textContent || '' })), cells.indexOf(c)); // 갤러리 순서대로 좌우 넘김
     if (!c.dataset.mine) return;
     pick(c, !chosen.has(c.dataset.path));
     showSel();
@@ -405,7 +405,7 @@ const vFree = () => { vUrls.forEach(u => URL.revokeObjectURL(u)); vUrls = []; };
 async function openPhoto(paths, idx) {
   if (!viewer) {
     viewer = document.createElement('dialog'); viewer.className = 'pview';
-    viewer.innerHTML = '<div class="pvbar"><button type="button" class="pbtn pclose">닫기</button><span class="pvno" aria-live="polite"></span></div><p class="pvst"></p><div class="pvstage"><button type="button" class="pvnav" data-d="-1" aria-label="이전 사진">‹</button><img alt="사진"><button type="button" class="pvnav" data-d="1" aria-label="다음 사진">›</button></div>';
+    viewer.innerHTML = '<div class="pvbar"><button type="button" class="pbtn pclose">닫기</button><span class="pvby"></span><span class="pvno" aria-live="polite"></span></div><p class="pvst"></p><div class="pvstage"><button type="button" class="pvnav" data-d="-1" aria-label="이전 사진">‹</button><img alt="사진"><button type="button" class="pvnav" data-d="1" aria-label="다음 사진">›</button></div>';
     viewer.querySelector('.pclose').onclick = () => viewer.close();
     viewer.querySelectorAll('.pvnav').forEach(b => b.onclick = () => showAt(vIdx + Number(b.dataset.d)));
     viewer.addEventListener('close', () => { vTok++; vFree(); viewer.querySelector('img').removeAttribute('src'); });
@@ -426,7 +426,8 @@ async function openPhoto(paths, idx) {
 }
 async function showAt(i) {
   if (i < 0 || i >= vPaths.length) return;
-  vIdx = i; const tok = ++vTok, p = vPaths[i];
+  vIdx = i; const tok = ++vTok, p = vPaths[i].path;
+  viewer.querySelector('.pvby').textContent = vPaths[i].by ? `올린 사람 ${vPaths[i].by}` : ''; // 넘길 때마다 그 사진의 이름표
   const img = viewer.querySelector('img'), st = viewer.querySelector('.pvst');
   viewer.querySelector('.pvno').textContent = `${i + 1} / ${vPaths.length}`;
   viewer.querySelectorAll('.pvnav').forEach(b => { b.disabled = (i + Number(b.dataset.d)) < 0 || (i + Number(b.dataset.d)) >= vPaths.length; });
@@ -450,7 +451,7 @@ async function showAt(i) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g21', i)));
+  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g22', i)));
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; shownFor = null; return showGate(access.state); }
