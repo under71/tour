@@ -1,4 +1,5 @@
-import * as api from './api.js';
+import * as api from './api.js?v=20261217g1';
+import { writeAuthState, canPostThreads, AUTH_TEXT } from './authcore.js?v=20261217g1';
 import { store } from './draft.js';
 import { submitEntry } from './submit.js';
 import { tripDayFor, fitBox, formatMadrid, defaultTags, restoredTags } from './core.js';
@@ -161,8 +162,7 @@ async function igShare(getData, btn) {
 function resetForm() { $('title').value = ''; $('body').value = ''; $('tags').value = defaultTags(new Date()); files = []; autoAdded = []; dismissed = []; dayTouched = placeTouched = false; showFiles(); $('go').textContent = '올리기'; $('cancel').hidden = true; $('photosRow').hidden = false; }
 
 async function listMine() {
-  const id = api.myId(); const all = await api.listEntries();
-  const mine = all.filter(e => e.author_email === id).reverse();
+  const mine = (await api.listMine()).reverse();
   const ul = $('mine'); ul.innerHTML = mine.length ? '' : '<li class="empty">아직 올린 글이 없습니다.</li>';
   mine.forEach(e => {
     const li = document.createElement('li');
@@ -178,7 +178,8 @@ async function listMine() {
       if (!igCache.has(e.id)) igCache.set(e.id, await entryFiles(e, api.photoUrl));
       return { files: igCache.get(e.id), caption: captionFromEntry(e) };
     }, ev.target));
-    if (e.threads_status !== 'posted') b('스레드에 올리기', async () => {
+    // 스레드 게시는 본인 로그인 글만(레거시 기기 식별자 글은 서버도 거부한다)
+    if (e.threads_status !== 'posted' && canPostThreads(e, user)) b('스레드에 올리기', async () => {
       say('스레드에 올리는 중'); try { const r = await api.requestThreads(e.id); say(r.status === 'posted' ? '스레드에 올라갔습니다.' : '스레드 게시 실패: ' + (r.error || ''), r.status === 'posted' ? 'ok' : 'err'); } catch (x) { say('스레드 게시 실패: ' + x.message, 'err'); } listMine(); });
     li.append(t, st, row); ul.append(li);
   });
@@ -193,9 +194,48 @@ async function showApp() {
   listMine();
 }
 
+// ── 글쓰기 로그인 게이트 ──
+// 확인이 끝나기 전에는 폼을 보이지 않는다(#app은 처음부터 hidden). 열람 페이지는 로그인과 무관하다.
+let user = null, started = false, blockedEmail = '';
+function showGate(state) {
+  $('app').hidden = true; $('mineWrap').hidden = true; $('gate').hidden = false;
+  const checking = state === 'checking';
+  $('gateMsg').textContent = state === 'forbidden' && blockedEmail
+    ? `${blockedEmail} 계정은 글쓰기 허용 목록에 없어 로그아웃했습니다. ${AUTH_TEXT.forbidden}`
+    : AUTH_TEXT[state] || '';
+  $('gateMsg').className = state === 'forbidden' ? 'lead warn' : 'lead';
+  $('login').hidden = checking;
+  $('login').textContent = state === 'forbidden' ? '다른 구글 계정으로 로그인' : '구글 계정으로 로그인';
+}
+async function refreshAuth() {
+  const u = await api.currentUser();
+  const state = writeAuthState(u);
+  if (state === 'forbidden') {
+    // 허용되지 않은 계정은 세션을 남기지 않는다. 안내 문구는 blockedEmail로 계속 유지한다.
+    blockedEmail = u.email; user = null;
+    await api.signOut();
+    return showGate('forbidden');
+  }
+  if (state === 'login-required') { user = null; return showGate(blockedEmail ? 'forbidden' : 'login-required'); }
+  blockedEmail = ''; user = u;
+  $('gate').hidden = true; $('app').hidden = false; $('mineWrap').hidden = false;
+  $('whoami').textContent = `${u.email} 로그인 중`;
+  if (!started) { started = true; startApp(); } else listMine();
+}
+
 async function init() {
   if (!api.configured) { $('setup').hidden = false; $('mineWrap').hidden = true; return; }
-  $('app').hidden = false; $('mineWrap').hidden = false;
+  showGate('checking');
+  $('login').onclick = async () => {
+    $('login').disabled = true; blockedEmail = '';
+    try { await api.signInWithGoogle(); } catch (x) { say(x.message || String(x), 'err'); $('login').disabled = false; }
+  };
+  $('logout').onclick = async () => { $('logout').disabled = true; await api.signOut(); $('logout').disabled = false; refreshAuth(); };
+  api.onAuthChange(() => refreshAuth());
+  await refreshAuth();
+}
+
+function startApp() {
   fillDays();
   $('tags').value = defaultTags(new Date());
   $('day').onchange = () => { dayTouched = true; fillPlaces(); saveForm(); };
