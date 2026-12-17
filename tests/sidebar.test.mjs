@@ -9,7 +9,7 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
 test('메뉴 항목 목록과 순서', () => {
   assert.deepEqual(S.MENU, [
-    ['대시보드', '#dashboard'], ['일차별 일정', '#map'], ['여행일기', '#journal'], ['방문지', '#places'],
+    ['대시보드', '#dashboard'], ['일차별 일정', '#map'], ['여행일기', '#journal'], ['방문지', '#places'], ['식당 정보', '#food'],
     ['일기 쓰기', '../write.html'], ['마지막 날', '#lastday'], ['쇼핑 가이드', '#shop'],
     ['준비·유의', '#prep'], ['별첨', '#annex'], ['홈', '../']
   ]);
@@ -17,7 +17,7 @@ test('메뉴 항목 목록과 순서', () => {
 
 test('해시 링크 대상 섹션이 spain/index.html에 모두 있다', () => {
   const h = read('spain/index.html');
-  assert.deepEqual(S.sectionIds(), ['dashboard', 'map', 'journal', 'places', 'lastday', 'shop', 'prep', 'annex']);
+  assert.deepEqual(S.sectionIds(), ['dashboard', 'map', 'journal', 'places', 'food', 'lastday', 'shop', 'prep', 'annex']);
   for (const id of S.sectionIds()) assert.ok(h.includes(`<section id="${id}"`), id);
   assert.ok(h.includes('id="shopd"'));
 });

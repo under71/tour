@@ -248,7 +248,7 @@ section>.wrap>.lead{color:var(--ink);margin:12px 0 24px;max-width:68ch;font-size
 </div></section>
 
 <nav class="jump" aria-label="바로가기"><div class="wrap">
- <a class="home" href="../" aria-label="가족 여행 기록 홈으로">⌂ 홈</a><a href="#dashboard">대시보드</a><a href="#map">지도·일정</a><a href="#places">방문지 특징</a><a href="#journal">여행일기</a><a href="#lastday">마지막 날 자유시간</a><a href="#shop">쇼핑 가이드(선택)</a><a href="#prep">준비·유의</a><a href="#annex">별첨 참고 정보</a>
+ <a class="home" href="../" aria-label="가족 여행 기록 홈으로">⌂ 홈</a><a href="#dashboard">대시보드</a><a href="#map">지도·일정</a><a href="#places">방문지 특징</a><a href="#food">식당 정보</a><a href="#journal">여행일기</a><a href="#lastday">마지막 날 자유시간</a><a href="#shop">쇼핑 가이드(선택)</a><a href="#prep">준비·유의</a><a href="#annex">별첨 참고 정보</a>
 </div></nav>
 
 <style>
@@ -356,6 +356,13 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
  <p class="lead">위에서 고른 일차의 방문지만 보입니다. 전체를 보려면 지도 위의 "전체"를 누르세요. 설명은 일반적인 관광 정보이고, 입장 시간과 예약 여부는 현지 가이드 안내를 따르세요.</p>
  <div class="chips" id="daychips2" role="group" aria-label="방문지 일차 필터"></div>
  <div class="pgrid" id="pgrid"></div>
+</div></section>
+
+<section id="food"><div class="wrap">
+ <h2>식당 정보</h2>
+ <p class="lead">일자별 방문지·숙소 근처에서 확인 가능한 식당만 모았습니다. 단체 일정에 식사가 포함됐는지는 가이드 안내가 우선이고, 영업시간·휴무·예약·가격은 바뀔 수 있으니 가기 전에 구글 지도나 현지에서 확인하세요.</p>
+ <div class="chips" id="foodchips" role="group" aria-label="식당 일차 필터"></div>
+ <div class="fgrid" id="foodgrid"></div>
 </div></section>
 
 <style>
@@ -1546,5 +1553,6 @@ section.folded>.wrap>h2::after,section.folded .jbar h2::after{content:" ▸ 펼�
 <script defer src="../assets/chat.js?v=20261217g6"></script>
 <script defer src="dashboard.js?v=20261217g6"></script>
 <script defer src="sidebar.js?v=20261217g6"></script>
+<script defer src="restaurants.js?v=20261217g6"></script>
 </body>
 </html>
