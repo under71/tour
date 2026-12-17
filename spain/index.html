@@ -240,8 +240,15 @@ section>.wrap>.lead{color:var(--ink);margin:12px 0 24px;max-width:68ch;font-size
  </div>
 </header>
 
+<section id="dashboard"><div class="wrap">
+ <figure class="dbanner"><img src="../assets/sagrada.jpg" alt="가우디 성 가족 성당(사그라다 파밀리아) 전경" decoding="async"><figcaption>가우디 성 가족 성당 · 바르셀로나</figcaption></figure>
+ <h2>일자별 대시보드</h2>
+ <div id="dashchips" role="group" aria-label="대시보드 일차 선택"></div>
+ <div id="dashpanel" aria-live="polite"></div>
+</div></section>
+
 <nav class="jump" aria-label="바로가기"><div class="wrap">
- <a class="home" href="../" aria-label="가족 여행 기록 홈으로">⌂ 홈</a><a href="#map">지도·일정</a><a href="#places">방문지 특징</a><a href="#journal">여행일기</a><a href="#lastday">마지막 날 자유시간</a><a href="#shop">쇼핑 가이드(선택)</a><a href="#prep">준비·유의</a><a href="#annex">별첨 참고 정보</a>
+ <a class="home" href="../" aria-label="가족 여행 기록 홈으로">⌂ 홈</a><a href="#dashboard">대시보드</a><a href="#map">지도·일정</a><a href="#places">방문지 특징</a><a href="#journal">여행일기</a><a href="#lastday">마지막 날 자유시간</a><a href="#shop">쇼핑 가이드(선택)</a><a href="#prep">준비·유의</a><a href="#annex">별첨 참고 정보</a>
 </div></nav>
 
 <style>
@@ -1537,5 +1544,6 @@ section.folded>.wrap>h2::after,section.folded .jbar h2::after{content:" ▸ 펼�
 })();
 </script>
 <script defer src="../assets/chat.js?v=20261217g4"></script>
+<script defer src="dashboard.js?v=20261217g4"></script>
 </body>
 </html>
