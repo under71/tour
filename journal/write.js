@@ -2,6 +2,11 @@ import * as api from './api.js';
 import { store } from './draft.js';
 import { submitEntry } from './submit.js';
 import { tripDayFor, fitBox, formatMadrid, defaultTags, restoredTags } from './core.js';
+import { photoMeta, metaLabel } from './exif.js';
+import { autoTagsFor, mergeAutoTags, suggestFrom, splitTags } from './autotags.js';
+import { captionDraft, bodyFromCaption, captionFromEntry } from './captiondraft.js';
+import { shareToInstagram, copyCaption, entryFiles, igResultText, IG_GUIDE, DAD_NOTE } from './igshare.js';
+import { pickFromSaved, nameFromPick, CUSTOM } from './author.js';
 
 // shortcut: index.html의 DAYS/PLACES와 같은 목록을 여기 한 번 더 둔다. 일정이 바뀌면 두 곳 모두 고친다.
 const DAYS = ['12/16(수) 바르셀로나 도착', '12/17(목) 바르셀로나 → 발렌시아', '12/18(금) 그라나다', '12/19(토) 론다 · 세비야',
@@ -16,6 +21,12 @@ const MAX = 10;
 const $ = id => document.getElementById(id);
 const formDraft = store('form'), upDraft = store('upload');
 let files = [], editing = null;
+// 사진 메타(도시/장소 이름과 촬영 날짜만, 좌표 없음). 파일 객체를 키로 기억한다.
+const metas = new WeakMap();
+let autoAdded = [], dismissed = [], dayTouched = false, placeTouched = false;
+let pending = null;   // 확인 화면에 올라간 글
+let last = null;      // 방금 올린 글의 인스타 공유 데이터 { files, caption }
+const igCache = new Map(); // 내 글 목록 공유용 사진 파일
 
 async function resize(file) {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -40,49 +51,114 @@ function showFiles() {
     const li = document.createElement('li');
     const img = document.createElement('img'); img.alt = `사진 ${i + 1}`; img.src = URL.createObjectURL(f);
     const x = document.createElement('button'); x.type = 'button'; x.className = 'rm'; x.textContent = '빼기';
-    x.setAttribute('aria-label', `사진 ${i + 1} 빼기`); x.onclick = () => { files.splice(i, 1); showFiles(); saveForm(); };
-    li.append(img, x); $('thumbs').append(li);
+    x.setAttribute('aria-label', `사진 ${i + 1} 빼기`); x.onclick = () => { files.splice(i, 1); readMetas(); };
+    const m = document.createElement('span'); m.className = 'meta'; m.textContent = metaLabel(metas.get(f));
+    li.append(img, x, m); $('thumbs').append(li);
   });
   $('count').textContent = files.length ? `${files.length}/${MAX}장` : '';
 }
+// 사진 메타를 읽어 사진 아래 요약, 자동 태그, 일차/장소 제안을 반영한다.
+async function readMetas() {
+  await Promise.all(files.filter(f => typeof f !== 'string' && !metas.has(f)).map(async f => metas.set(f, await photoMeta(f).catch(() => null))));
+  const list = files.map(f => metas.get(f)).filter(Boolean);
+  const r = mergeAutoTags($('tags').value, autoAdded, autoTagsFor(list), dismissed);
+  $('tags').value = r.tags; autoAdded = r.added;
+  const sg = suggestFrom(list);
+  if (sg && !editing) {
+    if (!dayTouched && +$('day').value !== sg.day) { $('day').value = String(sg.day); fillPlaces(); }
+    if (!placeTouched && sg.spot && [...$('place').options].some(o => o.value === sg.spot)) $('place').value = sg.spot;
+  }
+  showFiles(); saveForm();
+}
+// 사용자가 태그칸을 고치면, 지운 자동 태그는 다시 넣지 않고 남은 것만 자동 태그로 기억한다.
+function onTagsEdited() {
+  const now = new Set(splitTags($('tags').value));
+  dismissed = [...new Set([...dismissed, ...autoAdded.filter(t => !now.has(t))])];
+  autoAdded = autoAdded.filter(t => now.has(t));
+}
+function currentName() { return nameFromPick($('who').value, $('name').value); }
+function syncWho() { $('nameRow').hidden = $('who').value !== CUSTOM; }
 function fields() {
   return { day: +$('day').value, place: $('place').value, title: $('title').value.trim(), body: $('body').value.trim(), tags: $('tags').value.trim(), threads: $('threads').checked };
 }
 // 태그를 본문 끝에 한 줄 띄워 붙인다. 이미 같은 태그 문자열이 있으면 그대로 둔다.
 const withTags = (body, tags) => !tags || body.includes(tags) ? body : (body ? body + '\n\n' + tags : tags);
-async function saveForm() { if (!editing) await formDraft.save({ ...fields(), files }); }
+async function saveForm() { if (!editing) await formDraft.save({ ...fields(), files, autoAdded, dismissed, dayTouched, placeTouched }); }
 function say(msg, kind = '') { $('status').textContent = msg; $('status').className = 'status ' + kind; }
 
 async function onSubmit(e) {
   e.preventDefault();
-  const name = $('name').value.trim();
-  if (!name) return say('이름(또는 애칭)을 적어 주세요.', 'err');
+  const name = currentName();
+  if (!name) return say($('who').value === CUSTOM ? '이름(또는 애칭)을 적어 주세요.' : '누가 쓰는지 골라 주세요.', 'err');
   api.saveName(name);
   const f = fields();
   if (!f.body && !files.length && !editing) return say('소감이나 사진 중 하나는 있어야 합니다.', 'err');
+  if (!editing) return openConfirm(f, name);
   $('go').disabled = true;
   try {
-    if (editing) {
-      await api.saveEntry({ ...editing, day: f.day, place: f.place || null, title: f.title, body: withTags(f.body, f.tags) }, name);
-      say('고쳤습니다. 스레드에 이미 올라간 글은 그대로입니다.', 'ok'); editing = null; resetForm();
-    } else {
-      let done = 0;
-      const tracked = { ...api, uploadPhoto: async (...a) => { const p = await api.uploadPhoto(...a); say(`사진 ${++done}/${files.length} 올리는 중`); return p; } };
-      say(files.length ? `사진 0/${files.length} 올리는 중` : '올리는 중');
-      const r = await submitEntry({ ...f, body: withTags(f.body, f.tags), files }, { ...tracked, saveEntry: entry => tracked.saveEntry(entry, name) }, upDraft, resize);
-      await formDraft.clear(); resetForm();
-      let msg = '올렸습니다.';
-      if (r.skipped) msg += ` 사진 ${r.skipped}장은 형식을 읽지 못해 빠졌습니다(JPEG로 저장 후 다시 올려 주세요).`;
-      if (r.threads.status === 'posted') msg += ' 스레드에도 올라갔습니다.';
-      else if (r.threads.status === 'failed') msg += ' 스레드 게시는 실패했습니다. 아래 내 글에서 다시 올릴 수 있습니다.';
-      say(msg, 'ok');
-    }
+    await api.saveEntry({ ...editing, day: f.day, place: f.place || null, title: f.title, body: withTags(f.body, f.tags) }, name);
+    say('고쳤습니다. 스레드에 이미 올라간 글은 그대로입니다.', 'ok'); editing = null; resetForm();
     await listMine();
   } catch (err) {
-    say(`${err.message || err} 연결이 돌아오면 [올리기]를 다시 누르세요. 쓰던 글과 이미 올린 사진은 남아 있습니다.`, 'err');
+    say(`${err.message || err} 연결이 돌아오면 다시 저장해 주세요.`, 'err');
   } finally { $('go').disabled = false; }
 }
-function resetForm() { $('title').value = ''; $('body').value = ''; $('tags').value = defaultTags(new Date()); files = []; showFiles(); $('go').textContent = '올리기'; $('cancel').hidden = true; $('photosRow').hidden = false; }
+
+// [올리기] → 확인 화면: 사진 썸네일 + 캡션 초안(편집 가능)
+function openConfirm(f, name) {
+  pending = { f, name };
+  $('caption').value = captionDraft({ title: f.title, body: f.body, day: f.day, place: f.place, tags: f.tags, author: name });
+  $('cthumbs').innerHTML = '';
+  files.forEach((file, i) => { const li = document.createElement('li'); const img = document.createElement('img'); img.alt = `사진 ${i + 1}`; img.src = URL.createObjectURL(file); li.append(img); $('cthumbs').append(li); });
+  $('form').hidden = true; $('confirm').hidden = false; $('done').hidden = true; say('');
+  $('confirmH').scrollIntoView({ block: 'start' }); $('caption').focus({ preventScroll: true });
+}
+function closeConfirm() { $('confirm').hidden = true; $('form').hidden = false; pending = null; }
+
+async function approve() {
+  if (!pending) return;
+  const { f, name } = pending;
+  const caption = $('caption').value.trim();
+  // 본문 = 승인된 캡션에서 주소 줄만 뺀 것(태그 줄 포함). 이미 태그가 들어 있으니 withTags를 다시 쓰지 않는다.
+  const body = bodyFromCaption(caption, f.title);
+  api.saveName(name);
+  $('approve').disabled = true; $('back').disabled = true;
+  try {
+    let done = 0;
+    const tracked = { ...api, uploadPhoto: async (...a) => { const p = await api.uploadPhoto(...a); say(`사진 ${++done}/${files.length} 올리는 중`); return p; } };
+    say(files.length ? `사진 0/${files.length} 올리는 중` : '올리는 중');
+    const r = await submitEntry({ ...f, body, files }, { ...tracked, saveEntry: entry => tracked.saveEntry(entry, name) }, upDraft, resize);
+    // 공유용 사진은 다시 저장한 JPEG(EXIF·위치 없음)로 미리 만들어 둔다.
+    const igFiles = [];
+    for (let i = 0; i < files.length; i++) { try { igFiles.push(new File([await resize(files[i])], `${f.day}일차-${i + 1}.jpg`, { type: 'image/jpeg' })); } catch { /* 읽지 못한 사진은 뺀다 */ } }
+    last = { files: igFiles, caption };
+    await formDraft.clear(); resetForm();
+    showDone(name);
+    let msg = '올렸습니다.';
+    if (r.skipped) msg += ` 사진 ${r.skipped}장은 형식을 읽지 못해 빠졌습니다(JPEG로 저장 후 다시 올려 주세요).`;
+    if (r.threads.status === 'posted') msg += ' 스레드에도 올라갔습니다.';
+    else if (r.threads.status === 'failed') msg += ' 스레드 게시는 실패했습니다. 아래 내 글에서 다시 올릴 수 있습니다.';
+    say(msg, 'ok');
+    listMine();
+  } catch (err) {
+    say(`${err.message || err} 연결이 돌아오면 [이대로 올리기]를 다시 누르세요. 쓰던 글과 이미 올린 사진은 남아 있습니다.`, 'err');
+  } finally { $('approve').disabled = false; $('back').disabled = false; }
+}
+
+function showDone(name) {
+  pending = null;
+  $('confirm').hidden = true; $('form').hidden = true; $('done').hidden = false;
+  $('igGuide').textContent = IG_GUIDE;
+  $('dadNote').hidden = name !== '아빠'; $('dadNote').textContent = DAD_NOTE;
+  $('doneH').scrollIntoView({ block: 'start' });
+}
+async function igShare(getData, btn) {
+  btn.disabled = true;
+  try { const data = await getData(); const r = await shareToInstagram(data); say(igResultText(r), r === 'blocked' ? '' : 'ok'); }
+  catch (x) { say('인스타 공유를 열지 못했습니다: ' + (x.message || x), 'err'); }
+  finally { btn.disabled = false; }
+}
+function resetForm() { $('title').value = ''; $('body').value = ''; $('tags').value = defaultTags(new Date()); files = []; autoAdded = []; dismissed = []; dayTouched = placeTouched = false; showFiles(); $('go').textContent = '올리기'; $('cancel').hidden = true; $('photosRow').hidden = false; }
 
 async function listMine() {
   const id = api.myId(); const all = await api.listEntries();
@@ -96,8 +172,12 @@ async function listMine() {
     st.textContent = { posted: '스레드에 올라감', failed: '스레드 게시 실패', pending: '스레드 올리는 중', off: '스레드에 안 올림' }[e.threads_status] || '';
     const row = document.createElement('div'); row.className = 'mrow';
     const b = (label, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = label; x.onclick = fn; row.append(x); };
-    b('고치기', () => { editing = e; $('day').value = e.day; fillPlaces(); $('place').value = e.place || ''; $('title').value = e.title; $('body').value = e.body; $('tags').value = '';
+    b('고치기', () => { editing = e; $('done').hidden = true; $('confirm').hidden = true; $('form').hidden = false; $('day').value = e.day; fillPlaces(); $('place').value = e.place || ''; $('title').value = e.title; $('body').value = e.body; $('tags').value = '';
       $('photosRow').hidden = true; $('go').textContent = '고친 내용 저장'; $('cancel').hidden = false; $('body').focus(); });
+    if (e.photos?.length || e.body) b('내 인스타에 올리기', ev => igShare(async () => {
+      if (!igCache.has(e.id)) igCache.set(e.id, await entryFiles(e, api.photoUrl));
+      return { files: igCache.get(e.id), caption: captionFromEntry(e) };
+    }, ev.target));
     if (e.threads_status !== 'posted') b('스레드에 올리기', async () => {
       say('스레드에 올리는 중'); try { const r = await api.requestThreads(e.id); say(r.status === 'posted' ? '스레드에 올라갔습니다.' : '스레드 게시 실패: ' + (r.error || ''), r.status === 'posted' ? 'ok' : 'err'); } catch (x) { say('스레드 게시 실패: ' + x.message, 'err'); } listMine(); });
     li.append(t, st, row); ul.append(li);
@@ -105,9 +185,10 @@ async function listMine() {
 }
 
 async function showApp() {
-  $('name').value = api.savedName();
+  const p = pickFromSaved(api.savedName()); $('who').value = p.who; $('name').value = p.custom; syncWho();
   const d = await formDraft.load();
-  if (d) { $('day').value = d.day; fillPlaces(); $('place').value = d.place || ''; $('title').value = d.title; $('body').value = d.body; $('tags').value = restoredTags(d, new Date()); $('threads').checked = d.threads; files = d.files || []; showFiles();
+  if (d) { $('day').value = d.day; fillPlaces(); $('place').value = d.place || ''; $('title').value = d.title; $('body').value = d.body; $('tags').value = restoredTags(d, new Date()); $('threads').checked = d.threads; files = d.files || [];
+    autoAdded = d.autoAdded || []; dismissed = d.dismissed || []; dayTouched = !!d.dayTouched; placeTouched = !!d.placeTouched; showFiles(); readMetas();
     say('올리다 멈춘 글이 있습니다. [올리기]를 누르면 이어서 올립니다.'); }
   listMine();
 }
@@ -117,13 +198,21 @@ async function init() {
   $('app').hidden = false; $('mineWrap').hidden = false;
   fillDays();
   $('tags').value = defaultTags(new Date());
-  $('day').onchange = () => { fillPlaces(); saveForm(); };
+  $('day').onchange = () => { dayTouched = true; fillPlaces(); saveForm(); };
+  $('place').addEventListener('change', () => { placeTouched = true; });
+  $('tags').addEventListener('input', onTagsEdited);
   ['place', 'title', 'body', 'tags', 'threads'].forEach(id => $(id).addEventListener('change', saveForm));
-  $('name').addEventListener('change', () => api.saveName($('name').value.trim()));
+  $('who').addEventListener('change', () => { syncWho(); if ($('who').value === CUSTOM) $('name').focus(); const n = currentName(); if (n) api.saveName(n); });
+  $('name').addEventListener('change', () => { const n = currentName(); if (n) api.saveName(n); });
+  $('approve').onclick = approve;
+  $('back').onclick = () => { closeConfirm(); $('body').focus(); };
+  $('igShare').onclick = ev => igShare(async () => last || { files: [], caption: '' }, ev.currentTarget);
+  $('igCopy').onclick = async () => { try { await copyCaption(last?.caption || ''); say('캡션을 복사했습니다.', 'ok'); } catch { say('복사하지 못했습니다.', 'err'); } };
+  $('again').onclick = () => { $('done').hidden = true; $('form').hidden = false; last = null; say(''); };
   $('pick').onchange = e => {
     const add = [...e.target.files]; e.target.value = '';
     if (files.length + add.length > MAX) say(`사진은 한 번에 ${MAX}장까지입니다. 앞의 ${MAX - files.length}장만 넣었습니다.`, 'err');
-    files = files.concat(add).slice(0, MAX); showFiles(); saveForm();
+    files = files.concat(add).slice(0, MAX); showFiles(); readMetas();
   };
   $('form').onsubmit = onSubmit;
   $('cancel').onclick = () => { editing = null; resetForm(); say(''); };

@@ -16,6 +16,8 @@ function deviceId() {
 export function savedName() { return localStorage.getItem('tj_name') || ''; }
 export function saveName(name) { localStorage.setItem('tj_name', name); }
 export function myId() { return deviceId(); }
+// feed.js가 "내 글" 판단에 쓴다. 로그인이 없으므로 이 브라우저 식별자와 저장된 이름을 돌려준다.
+export async function currentUser() { return { email: deviceId(), name: savedName() }; }
 
 export async function uploadPhoto(entryId, n, blob) {
   const path = `${entryId}/${n}.jpg`;
