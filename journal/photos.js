@@ -2,9 +2,9 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g11';
-import { photoMeta } from './exif.js?v=20261217g11';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, PHOTO_API } from './photoscore.js?v=20261217g11';
+import { SUPABASE_URL } from './config.js?v=20261217g12';
+import { photoMeta } from './exif.js?v=20261217g12';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, PHOTO_API } from './photoscore.js?v=20261217g12';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -77,33 +77,44 @@ function renderUploader() {
   box.innerHTML = `<label class="pbtn ppick">사진 고르기<input type="file" id="pfile" accept="image/jpeg,image/png,image/heic,image/heif,image/webp,.heic,.heif" multiple hidden></label>
 <p class="pnote">사진의 촬영 시각(EXIF)으로 일차를 나눠 NAS에 원본 그대로 저장합니다. 촬영 시각이 없으면 파일 날짜, 그것도 없으면 올린 시각 기준입니다. 한 장 최대 50MB.</p>
 <ul class="ppreview" id="ppreview"></ul>
+<p class="pnote" id="psel" aria-live="polite"></p>
 <div class="pactions" hidden id="pactions"><button type="button" class="pbtn" id="pgo">올리기</button><button type="button" class="pbtn ghost" id="pclear">선택 취소</button><span id="pprog" aria-live="polite"></span></div>
 <div class="poverall" id="poverall" hidden><div class="pbar" role="progressbar" aria-label="전체 업로드 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="ptext"></span></div>`;
   const input = box.querySelector('#pfile'), list = box.querySelector('#ppreview'), acts = box.querySelector('#pactions');
   const overall = box.querySelector('#poverall'), obar = overall.querySelector('.pbar'), otext = overall.querySelector('.ptext');
   let picked = [], previews = [];
   const resetOverall = () => { overall.hidden = true; obar.classList.remove('fail'); setBar(obar, 0); otext.textContent = ''; };
-  const clear = () => { previews.forEach(u => URL.revokeObjectURL(u)); previews = []; picked = []; list.innerHTML = ''; acts.hidden = true; input.value = ''; box.querySelector('#pprog').textContent = ''; box.querySelector('#pgo').hidden = false; resetOverall(); };
+  const clear = () => { previews.forEach(u => URL.revokeObjectURL(u)); previews = []; picked = []; list.innerHTML = ''; acts.hidden = true; input.value = ''; box.querySelector('#pprog').textContent = ''; box.querySelector('#psel').textContent = ''; box.querySelector('#pgo').hidden = false; resetOverall(); };
   box.querySelector('#pclear').onclick = clear;
   input.onchange = async () => {
+    const files = takePickedFiles(input); // 반드시 clear()보다 먼저: clear()가 input.value=''로 선택을 지운다
     clear();
-    const files = [...input.files];
-    for (const f of files) {
-      const err = checkFile(f);
-      const meta = err ? null : await photoMeta(f).catch(() => null);
-      const url = URL.createObjectURL(f); previews.push(url);
-      const li = document.createElement('li');
-      li.innerHTML = `<img alt="" src="${esc(url)}"><div><b>${esc(f.name)}</b><span class="pmeta">${esc(err || previewLabel(meta))}</span><span class="pst">${err ? '' : ' · 대기'}</span>` +
-        (err ? '' : `<div class="pbar pfbar" role="progressbar" aria-label="${esc(f.name)} 업로드 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>`) + '</div>';
-      // HEIC 등 브라우저가 못 그리는 형식은 이름만 보인다
-      li.querySelector('img').onerror = function () { this.replaceWith(Object.assign(document.createElement('span'), { className: 'pnoimg', textContent: 'HEIC' })); };
-      if (err) li.classList.add('bad');
-      list.append(li);
-      if (!err) picked.push({ f, meta, li });
+    const sel = box.querySelector('#psel');
+    if (!files.length) { sel.textContent = '선택된 사진이 없습니다. 사진 고르기를 눌러 다시 선택해 주세요.'; return; }
+    sel.textContent = `${files.length}장 확인 중…`;
+    try {
+      for (const f of files) {
+        const err = checkFile(f);
+        const meta = err ? null : await photoMeta(f).catch(() => null);
+        const url = URL.createObjectURL(f); previews.push(url);
+        const li = document.createElement('li');
+        li.innerHTML = `<img alt="" src="${esc(url)}"><div><b>${esc(f.name)}</b><span class="pmeta">${esc(err || previewLabel(meta))}</span><span class="pst">${err ? '' : ' · 대기'}</span>` +
+          (err ? '' : `<div class="pbar pfbar" role="progressbar" aria-label="${esc(f.name)} 업로드 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>`) + '</div>';
+        // HEIC 등 브라우저가 못 그리는 형식은 이름만 보인다
+        li.querySelector('img').onerror = function () { this.replaceWith(Object.assign(document.createElement('span'), { className: 'pnoimg', textContent: 'HEIC' })); };
+        if (err) li.classList.add('bad');
+        list.append(li);
+        if (!err) picked.push({ f, meta, li });
+      }
+    } catch (e) {
+      sel.textContent = `사진을 읽지 못했습니다. 다시 선택해 주세요. (${e?.message || e})`;
+      return;
     }
     acts.hidden = !picked.length;
+    sel.textContent = picked.length ? `${picked.length}장 선택됨 — 아래 올리기 버튼을 누르세요.` : '올릴 수 있는 사진이 없습니다. 위 사유를 확인해 주세요.';
   };
   box.querySelector('#pgo').onclick = async () => {
+    if (!picked.length) { box.querySelector('#psel').textContent = '선택된 사진이 없습니다. 사진 고르기를 눌러 먼저 선택해 주세요.'; return; }
     const go = box.querySelector('#pgo'), cancel = box.querySelector('#pclear'), prog = box.querySelector('#pprog');
     go.disabled = true; cancel.disabled = true; input.disabled = true;
     const n = picked.length, totalBytes = picked.reduce((s, p) => s + p.f.size, 0);
@@ -227,7 +238,7 @@ async function openPhoto(p) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await import('./api.js?v=20261217g11');
+  api = api || await import('./api.js?v=20261217g12');
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; return showGate(access.state); }
@@ -239,4 +250,6 @@ async function init() {
 
 init().then(() => {
   api?.onAuthChange?.(ev => { if (ev !== 'TOKEN_REFRESHED' && ev !== 'INITIAL_SESSION') { if (box) { box.hidden = true; box.innerHTML = ''; } init(); } });
+}).catch(e => {
+  if (root) root.innerHTML = `<p class="jempty">${esc('가족 사진을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요. ' + (e?.message || e))}</p>`;
 });

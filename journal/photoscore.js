@@ -90,3 +90,11 @@ export function overallPercent(doneBytes, currentLoaded, totalBytes) {
   const c = Number(currentLoaded) > 0 ? Number(currentLoaded) : 0;
   return filePercent(d + c, totalBytes);
 }
+
+// 파일 선택 input에서 고른 파일을 꺼낸다. 파일 목록을 먼저 복사한 뒤 선택을 비운다(같은 사진 재선택 가능하게).
+// clear()가 input.value=''를 하므로 순서가 바뀌면(비운 뒤 읽으면) 선택이 사라져 빈 배열이 된다.
+export function takePickedFiles(input) {
+  const files = [...(input?.files || [])];
+  if (input) input.value = '';
+  return files;
+}

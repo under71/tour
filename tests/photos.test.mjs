@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { photoDay, takenAtFor, previewLabel, checkFile, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, PHOTO_API, MAX_BYTES } from '../journal/photoscore.js';
+import { photoDay, takenAtFor, previewLabel, checkFile, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, PHOTO_API, MAX_BYTES } from '../journal/photoscore.js';
 import { tripDayFor } from '../journal/core.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -80,7 +80,7 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   const sec = h.slice(h.indexOf('<section id="photos">'), h.indexOf('</section>', h.indexOf('<section id="photos">')));
   assert.ok(sec.includes('<h2>가족 사진</h2>') && sec.includes('id="pupload" hidden') && sec.includes('id="pgallery"'));
   assert.ok(sec.includes('로그인'));
-  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g11"></script>'));
+  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g12"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
   // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
@@ -165,4 +165,44 @@ test('spain/index.html: 진행바 CSS는 테마 변수만, 모바일 넘침 방�
   assert.ok(css.includes('height:10px') && css.includes('height:6px') && css.includes('transition:width'));
   assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(/i.test(css), '하드코딩 색 없음');
   assert.ok(h.includes('#photos .ppreview li{display:grid;grid-template-columns:64px minmax(0,1fr);'));
+});
+
+test('takePickedFiles: 선택을 비우기 전에 파일 목록을 복사해 반환', () => {
+  const a = { name: 'a.jpg' }, b = { name: 'b.heic' };
+  let files = [a, b], value = 'C:\\fakepath\\a.jpg';
+  const input = { get files() { return files; }, get value() { return value; }, set value(v) { value = v; if (v === '') files = []; } };
+  const got = takePickedFiles(input);
+  assert.deepEqual(got, [a, b]);
+  assert.equal(input.value, '');
+  assert.equal(input.files.length, 0, 'value=""가 실제로 선택을 지움');
+  assert.deepEqual(got, [a, b], '반환값은 복사본이라 지워져도 유지');
+  assert.deepEqual(takePickedFiles(null), []);
+  assert.deepEqual(takePickedFiles(undefined), []);
+  assert.deepEqual(takePickedFiles({ files: null, value: '' }), []);
+  const empty = { files: [], value: 'x' };
+  assert.deepEqual(takePickedFiles(empty), []);
+  assert.equal(empty.value, '');
+});
+
+test('photos.js: onchange는 clear() 전에 파일을 꺼내고, 선택 상태·가드·초기화 실패를 문구로 보인다', () => {
+  const p = read('journal/photos.js');
+  assert.ok(/import \{[^}]*takePickedFiles[^}]*\} from '\.\/photoscore\.js/.test(p));
+  const oc = p.slice(p.indexOf('input.onchange'), p.indexOf("box.querySelector('#pgo').onclick"));
+  const take = oc.indexOf('takePickedFiles(input)'), clr = oc.indexOf('clear();');
+  assert.ok(take > 0 && clr > 0 && take < clr, 'takePickedFiles(input)가 clear()보다 먼저');
+  assert.ok(!oc.includes('[...input.files]'), 'clear 뒤 input.files 직접 읽기 없음');
+  assert.ok(p.includes('<p class="pnote" id="psel" aria-live="polite"></p>'));
+  assert.ok(p.indexOf('id="psel"') > p.indexOf('id="ppreview"') && p.indexOf('id="psel"') < p.indexOf('id="pactions"'));
+  const clearFn = p.slice(p.indexOf('const clear = '), p.indexOf('\n', p.indexOf('const clear = ')));
+  assert.ok(clearFn.includes("box.querySelector('#psel').textContent = ''"), 'clear()가 #psel도 비움');
+  assert.ok(oc.includes('선택된 사진이 없습니다. 사진 고르기를 눌러 다시 선택해 주세요.'));
+  assert.ok(oc.includes('장 확인 중…') && oc.includes('장 선택됨') && oc.includes('사진을 읽지 못했습니다. 다시 선택해 주세요.'));
+  assert.ok(oc.includes('올릴 수 있는 사진이 없습니다. 위 사유를 확인해 주세요.'));
+  const go = p.slice(p.indexOf("box.querySelector('#pgo').onclick"), p.indexOf('// ── 갤러리 ──'));
+  const guard = go.indexOf('if (!picked.length)');
+  assert.ok(guard > 0 && guard < go.indexOf('go.disabled = true'), '#pgo 맨 앞 가드');
+  assert.ok(go.includes('선택된 사진이 없습니다. 사진 고르기를 눌러 먼저 선택해 주세요.'));
+  const tail = p.slice(p.lastIndexOf('init().then('));
+  assert.ok(tail.includes('.catch(') && tail.includes('가족 사진을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.') && tail.includes('esc('));
+  assert.ok(tail.includes('api?.onAuthChange?.('), 'onAuthChange 등록 유지');
 });
