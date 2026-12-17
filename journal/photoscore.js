@@ -98,3 +98,9 @@ export function takePickedFiles(input) {
   if (input) input.value = '';
   return files;
 }
+
+// 한 번에 많이 고르면(BIG_BATCH장 초과) 화면 켜 두기·나눠 올리기를 안내한다. 적으면 ''.
+export const BIG_BATCH = 30;
+export function batchNote(n) {
+  return n > BIG_BATCH ? `사진이 ${n}장입니다. 올리는 동안 화면을 켜 두세요. ${BIG_BATCH}장씩 나눠 올리면 더 안전합니다.` : '';
+}

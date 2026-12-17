@@ -2,10 +2,10 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g15';
-import { photoMeta } from './exif.js?v=20261217g15';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, PHOTO_API } from './photoscore.js?v=20261217g15';
-import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g15';
+import { SUPABASE_URL } from './config.js?v=20261217g16';
+import { photoMeta } from './exif.js?v=20261217g16';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, PHOTO_API } from './photoscore.js?v=20261217g16';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g16';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -72,20 +72,27 @@ function showGate(state) {
   };
 }
 
+// 업로드 중 화면 꺼짐 방지(Wake Lock, 지원 브라우저만). 화면이 숨겨지면 브라우저가 풀어 버리므로 다시 보일 때 다시 잡는다.
+let wake = null, uploading = false;
+async function holdWake() { try { wake = (await navigator.wakeLock?.request('screen')) || null; } catch { wake = null; } }
+function dropWake() { uploading = false; wake?.release?.().catch(() => {}); wake = null; }
+document.addEventListener('visibilitychange', () => { if (uploading && document.visibilityState === 'visible') holdWake(); });
+
 // ── 업로드 ──
 function renderUploader() {
   box.hidden = false;
   box.innerHTML = `<label class="pbtn ppick">사진 고르기<input type="file" id="pfile" accept="image/jpeg,image/png,image/heic,image/heif,image/webp,.heic,.heif" multiple></label>
 <p class="pnote">사진의 촬영 시각(EXIF)으로 일차를 나눠 NAS에 원본 그대로 저장합니다. 촬영 시각이 없으면 파일 날짜, 그것도 없으면 올린 시각 기준입니다. 한 장 최대 50MB.</p>
-<ul class="ppreview" id="ppreview"></ul>
 <p class="pnote" id="psel" aria-live="polite"></p>
-<div class="pactions" hidden id="pactions"><button type="button" class="pbtn" id="pgo">올리기</button><button type="button" class="pbtn ghost" id="pclear">선택 취소</button><span id="pprog" aria-live="polite"></span></div>
-<div class="poverall" id="poverall" hidden><div class="pbar" role="progressbar" aria-label="전체 업로드 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="ptext"></span></div>`;
-  const input = box.querySelector('#pfile'), list = box.querySelector('#ppreview'), acts = box.querySelector('#pactions');
+<ul class="ppreview" id="ppreview"></ul>
+<div class="pdock" id="pdock" hidden><span id="pprog" aria-live="polite"></span><div class="pactions" hidden id="pactions"><button type="button" class="pbtn" id="pgo">올리기</button><button type="button" class="pbtn ghost" id="pclear">선택 취소</button></div>
+<div class="poverall" id="poverall" hidden><div class="pbar" role="progressbar" aria-label="전체 업로드 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="ptext"></span></div></div>`;
+  // 안내(#psel)는 목록 위, 버튼·진행(#pdock)은 목록 아래에서 화면 하단에 붙는다(sticky): 100장을 골라도 버튼이 늘 보인다
+  const input = box.querySelector('#pfile'), list = box.querySelector('#ppreview'), acts = box.querySelector('#pactions'), dock = box.querySelector('#pdock');
   const overall = box.querySelector('#poverall'), obar = overall.querySelector('.pbar'), otext = overall.querySelector('.ptext');
   let picked = [], previews = [];
   const resetOverall = () => { overall.hidden = true; obar.classList.remove('fail'); setBar(obar, 0); otext.textContent = ''; };
-  const clear = () => { previews.forEach(u => URL.revokeObjectURL(u)); previews = []; picked = []; list.innerHTML = ''; acts.hidden = true; input.value = ''; box.querySelector('#pprog').textContent = ''; box.querySelector('#psel').textContent = ''; box.querySelector('#pgo').hidden = false; resetOverall(); };
+  const clear = () => { previews.forEach(u => URL.revokeObjectURL(u)); previews = []; picked = []; list.innerHTML = ''; acts.hidden = true; dock.hidden = true; input.value = ''; box.querySelector('#pprog').textContent = ''; box.querySelector('#psel').textContent = ''; box.querySelector('#pgo').hidden = false; resetOverall(); };
   box.querySelector('#pclear').onclick = clear;
   // 모바일은 파일 선택기가 닫힌 뒤 입력으로 포커스를 되돌리며 스크롤한다. 선택기 열기 직전 위치를 기억해 되돌린다.
   // 업로드 완료·갤러리 갱신 뒤에는 복원하지 않는다(그 사이 사용자가 스크롤할 수 있다).
@@ -103,38 +110,49 @@ function renderUploader() {
     clear();
     const sel = box.querySelector('#psel');
     if (!files.length) { sel.textContent = '선택된 사진이 없습니다. 사진 고르기를 눌러 다시 선택해 주세요.'; return; }
-    sel.textContent = `${files.length}장 확인 중…`;
+    const prog = box.querySelector('#pprog'), note = batchNote(files.length);
+    const checking = i => `${i}/${files.length}장 확인 중…`;
+    sel.textContent = checking(0) + (note ? ' ' + note : '');
+    prog.textContent = checking(0); dock.hidden = false;
     try {
-      for (const f of files) {
+      for (const [i, f] of files.entries()) {
         const err = checkFile(f);
         const meta = err ? null : await photoMeta(f).catch(() => null);
         const url = URL.createObjectURL(f); previews.push(url);
         const li = document.createElement('li');
-        li.innerHTML = `<img alt="" src="${esc(url)}"><div><b>${esc(f.name)}</b><span class="pmeta">${esc(err || previewLabel(meta))}</span><span class="pst">${err ? '' : ' · 대기'}</span>` +
-          (err ? '' : `<div class="pbar pfbar" role="progressbar" aria-label="${esc(f.name)} 업로드 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>`) + '</div>';
+        const label = err || previewLabel(meta);
+        li.title = `${f.name} · ${label}`;
+        // 작은 썸네일(한 줄 4장). 원본 미리보기는 화면에 올 때만 그린다(대량 선택 시 메모리 절약)
+        li.innerHTML = `<img alt="" loading="lazy" decoding="async" src="${esc(url)}"><b>${esc(f.name)}</b><span class="pmeta">${esc(label)}</span><span class="pst">${err ? '' : '대기'}</span>` +
+          (err ? '' : `<div class="pbar pfbar" role="progressbar" aria-label="${esc(f.name)} 업로드 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>`);
         // HEIC 등 브라우저가 못 그리는 형식은 이름만 보인다
         li.querySelector('img').onerror = function () { this.replaceWith(Object.assign(document.createElement('span'), { className: 'pnoimg', textContent: 'HEIC' })); };
         if (err) li.classList.add('bad');
         list.append(li);
         if (!err) picked.push({ f, meta, li });
+        const c = checking(i + 1);
+        prog.textContent = c; sel.textContent = c + (note ? ' ' + note : '');
       }
     } catch (e) {
+      dock.hidden = true;
       sel.textContent = `사진을 읽지 못했습니다. 다시 선택해 주세요. (${e?.message || e})`;
       return;
     }
-    acts.hidden = !picked.length;
-    sel.textContent = picked.length ? `${picked.length}장 선택됨 — 아래 올리기 버튼을 누르세요.` : '올릴 수 있는 사진이 없습니다. 위 사유를 확인해 주세요.';
+    acts.hidden = !picked.length; dock.hidden = !picked.length;
+    prog.textContent = picked.length ? `${picked.length}장 선택됨` : '';
+    sel.textContent = picked.length ? `${picked.length}장 선택됨 — 화면 아래 올리기 버튼을 누르세요.${note ? ' ' + note : ''}` : '올릴 수 있는 사진이 없습니다. 아래 사유를 확인해 주세요.';
   };
   box.querySelector('#pgo').onclick = async () => {
     if (!picked.length) { box.querySelector('#psel').textContent = '선택된 사진이 없습니다. 사진 고르기를 눌러 먼저 선택해 주세요.'; return; }
     const go = box.querySelector('#pgo'), cancel = box.querySelector('#pclear'), prog = box.querySelector('#pprog');
     go.disabled = true; cancel.disabled = true; input.disabled = true;
+    uploading = true; holdWake(); // 업로드 동안 화면이 꺼지지 않게
     const n = picked.length, totalBytes = picked.reduce((s, p) => s + p.f.size, 0);
     // 재시도 때도 남은 파일만 기준으로 처음부터: 파일별 바 0/대기, 전체 바 0
     for (const { li } of picked) {
       li.classList.remove('bad');
       const bar = li.querySelector('.pfbar'); bar.classList.remove('fail'); setBar(bar, 0);
-      li.querySelector('.pst').textContent = ' · 대기';
+      li.querySelector('.pst').textContent = '대기';
     }
     obar.classList.remove('fail'); setBar(obar, 0); overall.hidden = false;
     let ok = 0, fail = 0, doneBytes = 0, tried = 0, stopped = null;
@@ -144,19 +162,19 @@ function renderUploader() {
         const { f, meta, li } = picked[i];
         const st = li.querySelector('.pst'), bar = li.querySelector('.pfbar');
         prog.textContent = `${i + 1}/${n}장 올리는 중…`;
-        st.textContent = ' · 업로드 중 0%';
+        st.textContent = '0%';
         showOverall(Math.min(99, overallPercent(doneBytes, 0, totalBytes)), i + 1, f.name);
         try {
           const j = await uploadFile(f, meta, (loaded, total) => {
             const fp = Math.min(99, filePercent(loaded, total));
-            setBar(bar, fp); st.textContent = ` · 업로드 중 ${fp}%`;
+            setBar(bar, fp); st.textContent = `${fp}%`;
             showOverall(Math.min(99, overallPercent(doneBytes, f.size * fp / 100, totalBytes)), i + 1, f.name);
           });
           setBar(bar, 100);
-          st.textContent = j.duplicate ? ' · 이미 올라간 사진' : ` · 저장됨(${j.day ? j.day + '일차' : j.date})`;
+          st.textContent = j.duplicate ? '이미 있음' : `저장됨(${j.day ? j.day + '일차' : j.date})`;
           li.classList.add('done'); ok++;
         } catch (e) {
-          st.textContent = ' · ' + e.message; li.classList.add('bad'); bar.classList.add('fail'); fail++;
+          st.textContent = e.message; li.classList.add('bad'); bar.classList.add('fail'); fail++;
           if (e.status === 401 || e.status === 403) stopped = e;
         }
         // 실패도 시도가 끝났으면 처리 완료 바이트에 넣는다(전부 시도하면 100%)
@@ -177,6 +195,7 @@ function renderUploader() {
         otext.textContent = `100% · ${n}/${n}장 · ${summary}`;
       }
       go.disabled = false; cancel.disabled = false; input.disabled = false;
+      dropWake();
     }
     picked = picked.filter(p => !p.li.classList.contains('done'));
     if (!picked.length) acts.querySelector('#pgo').hidden = true;
@@ -250,7 +269,7 @@ async function openPhoto(p) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g15', i)));
+  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g16', i)));
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; return showGate(access.state); }

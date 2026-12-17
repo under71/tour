@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { photoDay, takenAtFor, previewLabel, checkFile, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, PHOTO_API, MAX_BYTES } from '../journal/photoscore.js';
+import { photoDay, takenAtFor, previewLabel, checkFile, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, BIG_BATCH, PHOTO_API, MAX_BYTES } from '../journal/photoscore.js';
 import { tripDayFor } from '../journal/core.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -80,7 +80,7 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   const sec = h.slice(h.indexOf('<section id="photos">'), h.indexOf('</section>', h.indexOf('<section id="photos">')));
   assert.ok(sec.includes('<h2>가족 사진</h2>') && sec.includes('id="pupload" hidden') && sec.includes('id="pgallery"'));
   assert.ok(sec.includes('로그인'));
-  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g15"></script>'));
+  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g16"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
   // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
@@ -164,7 +164,7 @@ test('spain/index.html: 진행바 CSS는 테마 변수만, 모바일 넘침 방�
   const css = h.split('\n').filter(l => /^#photos \.(pbar|poverall)/.test(l)).join('\n');
   assert.ok(css.includes('height:10px') && css.includes('height:6px') && css.includes('transition:width'));
   assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(/i.test(css), '하드코딩 색 없음');
-  assert.ok(h.includes('#photos .ppreview li{display:grid;grid-template-columns:64px minmax(0,1fr);'));
+  assert.ok(h.includes('#photos .ppreview li{position:relative;display:grid;align-content:start;gap:3px;min-width:0;'), '타일이 넘치지 않게 min-width:0');
 });
 
 test('takePickedFiles: 선택을 비우기 전에 파일 목록을 복사해 반환', () => {
@@ -192,12 +192,13 @@ test('photos.js: onchange는 clear() 전에 파일을 꺼내고, 선택 상태·
   assert.ok(take > 0 && clr > 0 && take < clr, 'takePickedFiles(input)가 clear()보다 먼저');
   assert.ok(!oc.includes('[...input.files]'), 'clear 뒤 input.files 직접 읽기 없음');
   assert.ok(p.includes('<p class="pnote" id="psel" aria-live="polite"></p>'));
-  assert.ok(p.indexOf('id="psel"') > p.indexOf('id="ppreview"') && p.indexOf('id="psel"') < p.indexOf('id="pactions"'));
+  // 안내는 목록 위, 버튼은 목록 아래 하단 고정 바(#pdock) 안
+  assert.ok(p.indexOf('id="psel"') < p.indexOf('id="ppreview"') && p.indexOf('id="ppreview"') < p.indexOf('id="pdock"') && p.indexOf('id="pdock"') < p.indexOf('id="pactions"'));
   const clearFn = p.slice(p.indexOf('const clear = '), p.indexOf('\n', p.indexOf('const clear = ')));
   assert.ok(clearFn.includes("box.querySelector('#psel').textContent = ''"), 'clear()가 #psel도 비움');
   assert.ok(oc.includes('선택된 사진이 없습니다. 사진 고르기를 눌러 다시 선택해 주세요.'));
   assert.ok(oc.includes('장 확인 중…') && oc.includes('장 선택됨') && oc.includes('사진을 읽지 못했습니다. 다시 선택해 주세요.'));
-  assert.ok(oc.includes('올릴 수 있는 사진이 없습니다. 위 사유를 확인해 주세요.'));
+  assert.ok(oc.includes('올릴 수 있는 사진이 없습니다. 아래 사유를 확인해 주세요.'));
   const go = p.slice(p.indexOf("box.querySelector('#pgo').onclick"), p.indexOf('// ── 갤러리 ──'));
   const guard = go.indexOf('if (!picked.length)');
   assert.ok(guard > 0 && guard < go.indexOf('go.disabled = true'), '#pgo 맨 앞 가드');
@@ -236,4 +237,37 @@ test('사진 1장 선택 후 맨 위로 튀지 않음: 파일 입력은 hidden �
   const go = p.slice(p.indexOf("box.querySelector('#pgo').onclick"), p.indexOf('// ── 갤러리 ──'));
   const gal = p.slice(p.indexOf('async function loadGallery'), p.indexOf('let viewer'));
   assert.ok(!/scrollTo|restorePickScroll/.test(go + gal));
+});
+
+test('대량 선택 안내: BIG_BATCH장 초과일 때만 화면 켜 두기·나눠 올리기', () => {
+  assert.equal(BIG_BATCH, 30);
+  assert.equal(batchNote(0), '');
+  assert.equal(batchNote(30), '');
+  assert.equal(batchNote(31), '사진이 31장입니다. 올리는 동안 화면을 켜 두세요. 30장씩 나눠 올리면 더 안전합니다.');
+  assert.ok(batchNote(100).includes('100장'));
+});
+
+test('100장 선택해도 버튼이 보임: 하단 고정 바, 확인 진행 표시, 작은 썸네일·지연 로딩, Wake Lock', () => {
+  const p = read('journal/photos.js'), h = read('spain/index.html');
+  const oc = p.slice(p.indexOf('input.onchange'), p.indexOf("box.querySelector('#pgo').onclick"));
+  // 확인 중에도 바를 띄우고 i/n 진행을 보인다, 끝나면 바로 버튼
+  assert.ok(oc.includes('const checking = i => `${i}/${files.length}장 확인 중…`'));
+  assert.ok(oc.indexOf('dock.hidden = false') < oc.indexOf('for (const [i, f] of files.entries())'));
+  assert.ok(oc.includes('prog.textContent = c;'));
+  assert.ok(oc.includes('acts.hidden = !picked.length; dock.hidden = !picked.length;'));
+  assert.ok(oc.includes('batchNote(files.length)'));
+  // 미리보기는 지연 로딩
+  assert.ok(oc.includes('<img alt="" loading="lazy" decoding="async" src='));
+  // 하단 고정 바: 메뉴 버튼(16px+48px) 위, 테마 변수만
+  const dockCss = h.split('\n').filter(l => /^#photos \.pdock/.test(l)).join('\n');
+  assert.match(dockCss, /#photos \.pdock\{position:sticky;bottom:calc\(72px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(/i.test(dockCss), '하드코딩 색 없음');
+  // 폰은 한 줄 4장
+  assert.ok(h.includes('#photos .ppreview{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}'));
+  // Wake Lock: 업로드 시작 때 잡고 끝(finally)에 놓는다, 화면 복귀 시 다시
+  const go = p.slice(p.indexOf("box.querySelector('#pgo').onclick"), p.indexOf('// ── 갤러리 ──'));
+  assert.ok(go.indexOf('uploading = true; holdWake();') > 0 && go.indexOf('uploading = true; holdWake();') < go.indexOf('for (let i = 0; i < n; i++)'));
+  assert.ok(go.slice(go.indexOf('} finally {')).includes('dropWake();'));
+  assert.match(p, /navigator\.wakeLock\?\.request\('screen'\)/);
+  assert.match(p, /if \(uploading && document\.visibilityState === 'visible'\) holdWake\(\)/);
 });
