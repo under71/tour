@@ -73,6 +73,6 @@ test('채팅보다 낮은 z-index, 왼쪽 배치, 접근성 속성', () => {
 test('spain/index.html 에 sidebar.js defer 태그 1개(g6)', () => {
   const h = read('spain/index.html');
   const tags = h.match(/<script[^>]*sidebar\.js[^>]*><\/script>/g) || [];
-  assert.deepEqual(tags, ['<script defer src="sidebar.js?v=20261217g9"></script>']);
+  assert.deepEqual(tags, ['<script defer src="sidebar.js?v=20261217g10"></script>']);
   assert.ok(h.indexOf('sidebar.js') > h.indexOf('assets/chat.js'), '채팅 스크립트 뒤에 로드');
 });

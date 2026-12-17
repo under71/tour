@@ -7,7 +7,9 @@
   var START = '2026-12-16', END = '2026-12-24';
   var C = {
     bcn: [41.387, 2.170], vlc: [39.470, -0.376], grx: [37.177, -3.599], svq: [37.389, -5.985],
-    mad: [40.417, -3.704], zaz: [41.649, -0.889], icn: [37.460, 126.441]
+    mad: [40.417, -3.704], zaz: [41.649, -0.889], icn: [37.460, 126.441],
+    /* 낮 관광 도시(Open-Meteo 지오코딩 확인값). 몬세라트는 지오코딩이 다른 동네를 돌려줘 기존 방문지(수도원) 좌표 재사용 */
+    rnd: [36.742, -5.167], csg: [39.462, -3.608], tol: [39.858, -4.023], mon: [41.593, 1.838]
   };
   /* 호텔 좌표(도시 내 근사) */
   var H = {
@@ -16,28 +18,30 @@
     regente: [41.3936, 2.1616]
   };
 
-  /* 기존 페이지 DAYS/HOTELS 와 일치하는 9일 데이터 */
+  /* 기존 페이지 DAYS/HOTELS 와 일치하는 9일 데이터
+     날씨 기준: city/wx = 숙박(저녁) 도시 → 19시 칸만.
+                dayWx = 낮 관광 도시(지도 묶음 순서와 같음) → 상단 카드·09~17시. 두 도시 날은 지도 지역 전환과 함께 바뀜 */
   var DAYS = [
     { day: 1, date: '2026-12-16', title: '바르셀로나 도착', route: '인천 → 바르셀로나',
-      city: '바르셀로나', wx: C.bcn, tz: 'Europe/Madrid',
+      city: '바르셀로나', wx: C.bcn, tz: 'Europe/Madrid', dayWx: [{ c: '바르셀로나', p: C.bcn }],
       transport: '인천 → 바르셀로나 직항, 공항 → 호텔 버스',
       stops: [{ n: '바르셀로나 엘프라트 공항', p: [41.2974, 2.0833] }],
       hotel: { name: '알렉상드르 피라 콩그레스', city: '바르셀로나', status: '확정', p: H.fira } },
     { day: 2, date: '2026-12-17', title: '성 가족 성당 · 구엘 공원', route: '바르셀로나 → 발렌시아',
-      city: '발렌시아', wx: C.vlc, tz: 'Europe/Madrid',
+      city: '발렌시아', wx: C.vlc, tz: 'Europe/Madrid', dayWx: [{ c: '바르셀로나', p: C.bcn }],
       transport: '버스 약 4시간',
       stops: [{ n: '성 가족 성당(사그라다 파밀리아)', p: [41.4036, 2.1744] },
               { n: '구엘 공원', p: [41.4145, 2.1527] }],
       hotel: { name: '유로스타스 악테온', city: '발렌시아', status: '확정', p: H.acteon } },
     { day: 3, date: '2026-12-18', title: '알함브라 · 헤네랄리페 · 알바이신', route: '발렌시아 → 그라나다',
-      city: '그라나다', wx: C.grx, tz: 'Europe/Madrid',
+      city: '그라나다', wx: C.grx, tz: 'Europe/Madrid', dayWx: [{ c: '그라나다', p: C.grx }],
       transport: '버스 약 5시간 30분',
       stops: [{ n: '알함브라 궁전', p: [37.176, -3.588] },
               { n: '헤네랄리페', p: [37.1768, -3.5835] },
               { n: '알바이신 지구', p: [37.1810, -3.5925] }],
       hotel: { name: '옥시덴탈 그라나다', city: '그라나다', status: '확정', p: H.occ } },
     { day: 4, date: '2026-12-19', title: '론다 · 세비야 · 플라멩코', route: '그라나다 → 론다 → 세비야',
-      city: '세비야', wx: C.svq, tz: 'Europe/Madrid',
+      city: '세비야', wx: C.svq, tz: 'Europe/Madrid', dayWx: [{ c: '론다', p: C.rnd }, { c: '세비야', p: C.svq }],
       transport: '버스 3시간 15분 + 1시간 45분',
       stops: [{ n: '론다 누에보 다리', p: [36.746, -5.161], c: '론다' },
               { n: '스페인 광장', p: [37.3772, -5.9869], c: '세비야' },
@@ -45,14 +49,14 @@
               { n: '플라멩코 공연', p: [37.389, -5.985], c: '세비야' }],
       hotel: { name: 'AC 호텔 세비야 포럼', city: '세비야', status: '확정', p: H.forum } },
     { day: 5, date: '2026-12-20', title: '콘수에그라 풍차 · 톨레도', route: '세비야 → 콘수에그라 → 톨레도 → 마드리드',
-      city: '마드리드', wx: C.mad, tz: 'Europe/Madrid',
+      city: '마드리드', wx: C.mad, tz: 'Europe/Madrid', dayWx: [{ c: '콘수에그라', p: C.csg }, { c: '톨레도', p: C.tol }],
       transport: '버스 4시간 30분 + 1시간 + 1시간 30분',
       stops: [{ n: '콘수에그라 풍차 언덕', p: [39.459, -3.605], c: '콘수에그라' },
               { n: '톨레도 대성당', p: [39.8568, -4.0237], c: '톨레도' },
               { n: '톨레도 파라도르 티타임', p: [39.8510, -4.0200], c: '톨레도' }],
       hotel: { name: '유로스타스 푸에르타 마드리드', city: '마드리드', status: '확정', p: H.puerta } },
     { day: 6, date: '2026-12-21', title: '프라도 · 왕궁 · 필라르 대성당', route: '마드리드 → 사라고사',
-      city: '사라고사', wx: C.zaz, tz: 'Europe/Madrid',
+      city: '사라고사', wx: C.zaz, tz: 'Europe/Madrid', dayWx: [{ c: '마드리드', p: C.mad }, { c: '사라고사', p: C.zaz }],
       transport: '버스 약 4시간',
       stops: [{ n: '프라도 미술관', p: [40.4138, -3.6921], c: '마드리드' },
               { n: '마요르 광장', p: [40.4155, -3.7074], c: '마드리드' },
@@ -60,12 +64,12 @@
               { n: '필라르 대성당', p: [41.6566, -0.8786], c: '사라고사' }],
       hotel: { name: '에우로스타스 레이 페르난도', city: '사라고사', status: '확정', p: H.fernando } },
     { day: 7, date: '2026-12-22', title: '몬세라트 수도원', route: '사라고사 → 몬세라트 → 바르셀로나',
-      city: '바르셀로나', wx: C.bcn, tz: 'Europe/Madrid',
+      city: '바르셀로나', wx: C.bcn, tz: 'Europe/Madrid', dayWx: [{ c: '몬세라트', p: C.mon }],
       transport: '버스 3시간 + 1시간',
       stops: [{ n: '몬세라트 수도원 · 케이블카', p: [41.593, 1.838] }],
       hotel: { name: '호텔 HCC 리헨테', city: '바르셀로나', status: '확정', p: H.regente } },
     { day: 8, date: '2026-12-23', title: '가우디 건축 · 크리스마스 마켓', route: '바르셀로나',
-      city: '바르셀로나', wx: C.bcn, tz: 'Europe/Madrid',
+      city: '바르셀로나', wx: C.bcn, tz: 'Europe/Madrid', dayWx: [{ c: '바르셀로나', p: C.bcn }],
       transport: '호텔 → 공항',
       stops: [{ n: '까사 밀라', p: [41.3953, 2.1619] },
               { n: '까사 바뜨요', p: [41.3917, 2.1649] },
@@ -75,7 +79,7 @@
               { n: '고딕지구', p: [41.3833, 2.1777] }],
       hotel: { name: '기내 숙박', city: '밤 비행기 출발', status: '기내', p: H.regente, pinLabel: '호텔 HCC 리헨테(출발 전)' } },
     { day: 9, date: '2026-12-24', title: '인천 도착', route: '바르셀로나 → 인천',
-      city: '인천', wx: C.icn, tz: 'Asia/Seoul',
+      city: '인천', wx: C.icn, tz: 'Asia/Seoul', dayWx: [{ c: '인천', p: C.icn }],
       transport: '바르셀로나 → 인천 직항',
       stops: [{ n: '인천국제공항 도착', p: [37.460, 126.441] }],
       hotel: { name: '숙소 없음', city: '여행 종료', status: '없음', p: C.icn, pinLabel: '인천공항(해산)' } }
@@ -103,7 +107,17 @@
       '&start_date=' + START + '&end_date=' + END;
   }
   function weatherKey(d) { return d.wx[0] + ',' + d.wx[1] + ',' + d.tz; }
-  function dayUrl(d) { return weatherUrl(d.wx[0], d.wx[1], d.tz); }
+  function dayUrl(d) { return weatherUrl(d.wx[0], d.wx[1], d.tz); }   // 숙박(저녁) 도시
+  /* 낮 관광 도시: 지도 포커스 묶음(범위 밖이면 첫 묶음) */
+  function wxPoint(d, focus) {
+    var a = d.dayWx, f = focus >= 0 && focus < a.length ? focus : 0;
+    return a[f];
+  }
+  function eveningPoint(d) { return { c: d.city, p: d.wx }; }
+  function pointKey(pt, tz) { return pt.p[0] + ',' + pt.p[1] + ',' + (tz || 'Europe/Madrid'); }
+  function pointUrl(pt, tz) { return weatherUrl(pt.p[0], pt.p[1], tz); }
+  /* 저녁 칸(숙박 도시 기준) 시각 */
+  var EVENING_HOURS = [19];
 
   /* Europe/Madrid 기준 오늘 날짜(YYYY-MM-DD) */
   function madridDate(now) {
@@ -134,7 +148,7 @@
     out.pop = g('precipitation_probability_max'); out.wind = g('wind_speed_10m_max');
     return out;
   }
-  /* 낮 투어 시간대(현지 시각). hourly.time 은 timezone 기준 "YYYY-MM-DDTHH:00" */
+  /* 투어 시간대(현지 시각). hourly.time 은 timezone 기준 "YYYY-MM-DDTHH:00". 09~17시 = 낮 관광 도시, 19시 = 숙박(저녁) 도시 */
   var TOUR_HOURS = [9, 11, 13, 15, 17, 19];
   /* Open-Meteo hourly 에서 해당 날짜 투어 시간대 슬롯 추출. 값 없으면 null(pickDaily 와 같은 처리) */
   function pickHourly(json, date) {
@@ -146,6 +160,14 @@
       function g(k) { var a = hr[k]; var v = a ? a[i] : null; return (v === undefined || v === null || isNaN(v)) ? null : v; }
       out.temp = g('temperature_2m'); out.pop = g('precipitation_probability'); out.wind = g('wind_speed_10m');
       return out;
+    });
+  }
+  /* 낮 관광 도시 응답(dayJson)과 숙박 도시 응답(eveJson)을 합쳐 칸별 도시 표기. 같은 도시면 eveJson 은 dayJson 과 같아도 됨 */
+  function splitHourly(dayJson, eveJson, date, dayCity, eveCity) {
+    var a = pickHourly(dayJson, date), b = pickHourly(eveJson, date);
+    return TOUR_HOURS.map(function (h, k) {
+      var ev = EVENING_HOURS.indexOf(h) >= 0, x = ev ? b[k] : a[k];
+      return { hour: h, temp: x.temp, pop: x.pop, wind: x.wind, city: ev ? eveCity : dayCity, evening: ev };
     });
   }
   function fmt(v) { return v === null || v === undefined ? '—' : String(Math.round(v)); }
@@ -216,7 +238,8 @@
 
   var API = { DAYS: DAYS, WX: WX, START: START, END: END, weatherLabel: weatherLabel, weatherUrl: weatherUrl,
     weatherKey: weatherKey, dayUrl: dayUrl, madridDate: madridDate, todayDay: todayDay, parseDay: parseDay,
-    pickDaily: pickDaily, pickHourly: pickHourly, TOUR_HOURS: TOUR_HOURS, fmt: fmt, routePoints: routePoints, distKm: distKm, clusterStops: clusterStops,
+    pickDaily: pickDaily, pickHourly: pickHourly, TOUR_HOURS: TOUR_HOURS, EVENING_HOURS: EVENING_HOURS, splitHourly: splitHourly,
+    wxPoint: wxPoint, eveningPoint: eveningPoint, pointKey: pointKey, pointUrl: pointUrl, fmt: fmt, routePoints: routePoints, distKm: distKm, clusterStops: clusterStops,
     hotelCluster: hotelCluster, mapView: mapView, fitZoom: fitZoom, NEAR_KM: NEAR_KM };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (typeof document === 'undefined') return;
@@ -246,6 +269,11 @@
     '.dwx .wcard .v{display:block;font-size:clamp(28px,5vw,44px);font-weight:900;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:4px;white-space:nowrap}',
     '.dwx .wcard .v small{font-size:.45em;font-weight:700;color:var(--muted);margin-left:2px}',
     '@media (max-width:560px){.dwx{gap:6px}.dwx .wcard{padding:10px}}',
+    '.dwx .wcard .wc{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--fir);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.dwxbase{margin:0 0 8px;font-size:14px;font-weight:700}.dwxbase small{font-weight:500;color:var(--muted)}',
+    '.dhr h4 .ev{color:var(--gold);font-weight:700}',
+    '.dhr li.eve{background:var(--gold-soft);outline:1px dashed var(--gold);outline-offset:-1px}',
+    '.dhr .c{display:block;font-size:11px;font-weight:700;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.dhr{margin-top:10px;background:var(--surface);border-radius:12px;padding:10px 12px;border:1px solid var(--line)}',
     '.dhr h4{margin:0 0 8px;font-size:13px;color:var(--muted)}',
     '.dhr ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;text-align:center;font-variant-numeric:tabular-nums}',
@@ -282,13 +310,13 @@
     '.dinfo .tr{margin-top:8px;font-size:14px}'
   ].join('\n');
 
-  var cache = {};          // weatherKey → Promise<json> (같은 좌표 재요청 금지)
-  var cur = 1, todayInfo = null, map = null, layer = null, focusIdx = 0;
+  var cache = {};          // pointKey → Promise<json> (같은 좌표 재요청 금지)
+  var cur = 1, todayInfo = null, map = null, layer = null, focusIdx = 0, wxSeq = 0;
 
-  function getWeather(d) {
-    var k = weatherKey(d);
+  function getWeather(pt, tz) {
+    var k = pointKey(pt, tz);
     if (!cache[k]) {
-      cache[k] = fetch(dayUrl(d)).then(function (r) {
+      cache[k] = fetch(pointUrl(pt, tz)).then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       });
@@ -314,16 +342,17 @@
   }
 
   function panelHtml(d) {
-    var h = d.hotel, off = h.status !== '확정', mv = mapView(d, focusIdx);
+    var h = d.hotel, off = h.status !== '확정', mv = mapView(d, focusIdx), wp = wxPoint(d, mv.focus);
     return '<div class="dhead"><h3>' + d.day + '일차 · ' + esc(d.title) + '</h3><span>' +
       esc(d.date.replace(/-/g, '.')) + ' · ' + esc(d.route) + '</span></div>' +
-      '<div class="dwx" aria-label="' + esc(d.city) + ' 날씨">' +
-      '<div class="wcard"><b>비 올 확률</b><span class="v" data-k="pop">…</span></div>' +
-      '<div class="wcard"><b>기온 최저/최고</b><span class="v" data-k="temp">…</span></div>' +
-      '<div class="wcard"><b>바람 최대</b><span class="v" data-k="wind">…</span></div></div>' +
-      '<div class="dhr" aria-label="' + esc(d.city) + ' 낮 투어 시간대별 날씨"><h4>' + esc(d.city) + ' · 낮 투어 시간대별 (현지 시각)</h4>' +
+      '<p class="dwxbase" data-k="base">' + baseHtml(d, wp, mv) + '</p>' +
+      '<div class="dwx" data-k="dwx" aria-label="' + esc(wp.c) + ' 낮 관광 기준 날씨">' +
+      '<div class="wcard"><b>비 올 확률</b><i class="wc" data-k="cc">' + esc(wp.c) + '</i><span class="v" data-k="pop">…</span></div>' +
+      '<div class="wcard"><b>기온 최저/최고</b><i class="wc" data-k="cc">' + esc(wp.c) + '</i><span class="v" data-k="temp">…</span></div>' +
+      '<div class="wcard"><b>바람 최대</b><i class="wc" data-k="cc">' + esc(wp.c) + '</i><span class="v" data-k="wind">…</span></div></div>' +
+      '<div class="dhr" data-k="dhr" aria-label="' + esc(wp.c) + ' 낮 투어 시간대별 날씨"><h4 data-k="hrh">' + hrHeadHtml(d, wp) + '</h4>' +
       '<ol data-k="hourly">' + hourlyHtml(null) + '</ol></div>' +
-      '<div class="dwxmeta"><span class="st" data-k="st">' + esc(d.city) + ' 날씨 불러오는 중…</span>' +
+      '<div class="dwxmeta"><span class="st" data-k="st">' + esc(wp.c) + ' 날씨 불러오는 중…</span>' +
       '<span class="src">날씨: Open-Meteo, 페이지 열 때 갱신</span></div>' +
       '<div class="dmapwrap">' + tabsHtml(mv) + '<div id="dashmap" role="region" aria-label="' + d.day + '일차 동선 지도"></div>' +
       '<div class="dlegend"><span><i style="background:var(--accent)"></i>방문지(번호 순)</span>' +
@@ -335,24 +364,37 @@
       '<div class="ib"><h4>방문지</h4><ol>' + d.stops.map(function (s) { return '<li>' + esc(s.n) + '</li>'; }).join('') + '</ol></div></div>';
   }
 
-  /* 시간대별 스트립 칸. slots=null 이면 로딩 표시(…), 값 null 이면 — */
-  function hourlyHtml(slots, mark) {
+  /* 날씨 기준 안내: 낮 관광 도시 / 숙박(저녁) 도시. 두 도시 날은 지도 지역 버튼과 연동 */
+  function baseHtml(d, wp, mv) {
+    var ev = eveningPoint(d);
+    return '낮 관광 ' + esc(wp.c) + ' 기준' +
+      (ev.c !== wp.c ? ' <small>· 저녁(숙박) ' + esc(ev.c) + '는 19시 칸</small>' : '') +
+      (mv.tabs.length ? ' <small>· 지도 지역 버튼으로 낮 도시 전환</small>' : '');
+  }
+  function hrHeadHtml(d, wp) {
+    var ev = eveningPoint(d);
+    return esc(wp.c) + ' · 낮 투어 시간대별 (현지 시각)' +
+      (ev.c !== wp.c ? ' <span class="ev">· 19시 저녁 ' + esc(ev.c) + '</span>' : '');
+  }
+  /* 시간대별 스트립 칸. slots=null 이면 로딩 표시(…), 값 null 이면 —. eve 가 있으면 저녁 칸에 도시명 표기 */
+  function hourlyHtml(slots, mark, eve) {
     return TOUR_HOURS.map(function (h, k) {
-      var x = slots ? slots[k] : null;
+      var x = slots ? slots[k] : null, isEve = eve && EVENING_HOURS.indexOf(h) >= 0;
       function v(n, u) { if (!x) return mark || '…'; var y = x[n]; return y === null ? '—' : fmt(y) + u; }
-      return '<li><span class="h">' + (h < 10 ? '0' : '') + h + '시</span>' +
+      return '<li' + (isEve ? ' class="eve" title="저녁 · ' + esc(eve) + '(숙박)"' : '') + '><span class="h">' + (h < 10 ? '0' : '') + h + '시</span>' +
+        (isEve ? '<span class="c">저녁 ' + esc(eve) + '</span>' : '') +
         '<span class="t">' + (x && x.temp !== null ? fmt(x.temp) + '<small>°C</small>' : (x ? '—' : (mark || '…'))) + '</span>' +
         '<span class="p">☔ ' + v('pop', '%') + '</span><span class="w">💨 ' + v('wind', 'km/h') + '</span></li>';
     }).join('');
   }
 
-  function setWx(panel, d, w, failed, hs) {
+  function setWx(panel, d, w, failed, hs, wp) {
     function q(k) { return panel.querySelector('[data-k="' + k + '"]'); }
     var st = q('st'); if (!st) return;
     var hl = q('hourly');
     if (failed) {
       q('pop').textContent = '—'; q('temp').textContent = '—'; q('wind').textContent = '—';
-      if (hl) hl.innerHTML = hourlyHtml(null, '—');
+      if (hl) hl.innerHTML = hourlyHtml(null, '—', eveLabel(d, wp));
       st.innerHTML = '<span class="err">날씨를 불러오지 못했습니다</span> <button type="button" data-retry>재시도</button>';
       st.querySelector('[data-retry]').addEventListener('click', function () { loadWx(d); });
       return;
@@ -360,20 +402,35 @@
     q('pop').innerHTML = fmt(w.pop) + (w.pop === null ? '' : '<small>%</small>');
     q('temp').innerHTML = fmt(w.tmin) + '/' + fmt(w.tmax) + (w.tmin === null && w.tmax === null ? '' : '<small>°C</small>');
     q('wind').innerHTML = fmt(w.wind) + (w.wind === null ? '' : '<small>km/h</small>');
-    if (hl) hl.innerHTML = hourlyHtml(hs || null, '—');   // hourly 없으면 — (daily 카드는 그대로)
-    st.textContent = d.city + ' · ' + weatherLabel(w.code);
+    if (hl) hl.innerHTML = hourlyHtml(hs || null, '—', eveLabel(d, wp));   // hourly 없으면 — (daily 카드는 그대로)
+    st.textContent = wp.c + ' · ' + weatherLabel(w.code) + ' (낮 관광 기준)';
   }
+  function eveLabel(d, wp) { var ev = eveningPoint(d); return ev.c !== wp.c ? ev.c : null; }
 
+  /* 상단 카드·09~17시 = 낮 관광 도시(지도 포커스 묶음), 19시 = 숙박(저녁) 도시. 같은 좌표는 캐시 재사용 */
   function loadWx(d) {
     var panel = document.getElementById('dashpanel');
-    var st = panel.querySelector('[data-k="st"]');
-    if (st) st.textContent = d.city + ' 날씨 불러오는 중…';
-    var hl = panel.querySelector('[data-k="hourly"]');
-    if (hl) hl.innerHTML = hourlyHtml(null);   // 로딩/재시도 시 스트립 초기화
-    getWeather(d).then(function (j) {
-      if (cur === d.day) setWx(panel, d, pickDaily(j, d.date), false, pickHourly(j, d.date));
+    var wp = wxPoint(d, focusIdx), ev = eveningPoint(d), seq = ++wxSeq;
+    function q(k) { return panel.querySelector('[data-k="' + k + '"]'); }
+    var mv = mapView(d, focusIdx);
+    if (q('base')) q('base').innerHTML = baseHtml(d, wp, mv);
+    if (q('hrh')) q('hrh').innerHTML = hrHeadHtml(d, wp);
+    Array.prototype.forEach.call(panel.querySelectorAll('[data-k="cc"]'), function (e) { e.textContent = wp.c; });
+    if (q('dwx')) q('dwx').setAttribute('aria-label', wp.c + ' 낮 관광 기준 날씨');
+    if (q('dhr')) q('dhr').setAttribute('aria-label', wp.c + ' 낮 투어 시간대별 날씨');
+    var st = q('st');
+    if (st) st.textContent = wp.c + ' 날씨 불러오는 중…';
+    var hl = q('hourly');
+    if (hl) hl.innerHTML = hourlyHtml(null, null, eveLabel(d, wp));   // 로딩/재시도 시 스트립 초기화
+    var same = pointKey(wp, d.tz) === pointKey(ev, d.tz);
+    var pe = same ? null : getWeather(ev, d.tz).then(null, function () { return null; });   // 저녁 실패 → 19시만 —
+    getWeather(wp, d.tz).then(function (j) {
+      return Promise.resolve(pe).then(function (je) {
+        if (cur !== d.day || seq !== wxSeq) return;
+        setWx(panel, d, pickDaily(j, d.date), false, splitHourly(j, same ? j : je, d.date, wp.c, ev.c), wp);
+      });
     }, function () {
-      if (cur === d.day) setWx(panel, d, null, true);
+      if (cur === d.day && seq === wxSeq) setWx(panel, d, null, true, null, wp);
     });
   }
 
@@ -424,6 +481,7 @@
       b.setAttribute('aria-pressed', String(+b.getAttribute('data-focus') === k));
     });
     drawMap(DAYS[cur - 1]);
+    loadWx(DAYS[cur - 1]);   // 두 도시 날: 낮 날씨 도시도 지역 전환과 함께
   }
 
   function select(n, push) {

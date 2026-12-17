@@ -119,7 +119,7 @@ test('대시보드 UI: 시간대별 스트립(제목·현지 시각·6열)과 �
   assert.ok(src.includes("' · 낮 투어 시간대별 (현지 시각)"));
   assert.ok(src.includes('data-k="hourly"'));
   assert.ok(src.includes('grid-template-columns:repeat(6,minmax(0,1fr))'));
-  assert.ok(/pickHourly\(j, d\.date\)/.test(src), '캐시된 같은 응답에서 시간대 값 사용');
+  assert.ok(/splitHourly\(j, same \? j : je, d\.date, wp\.c, ev\.c\)/.test(src), '캐시된 같은 응답에서 시간대 값 사용(낮/저녁 분리)');
   assert.equal((src.match(/fetch\(/g) || []).length, 1, '추가 네트워크 요청 없음');
   // 기존 daily 카드 3개 유지
   for (const t of ['비 올 확률', '기온 최저/최고', '바람 최대']) assert.ok(src.includes('<b>' + t + '</b>'), t);
@@ -264,4 +264,56 @@ test('대문 전경 사진 파일과 출처', () => {
   assert.ok(e.width > e.height, '가로 사진');
   assert.ok(cr.some(x => x.file === 'assets/sagrada.jpg'));
   assert.ok(read('spain/index.html').includes(e.page), '페이지 출처 표기');
+});
+
+test('날씨 기준 도시: 낮 관광 도시(카드·09~17시) / 숙박 도시(19시)', () => {
+  const day = n => D.DAYS[n - 1];
+  const dayC = (n, f) => D.wxPoint(day(n), f).c;
+  // 일차별 낮 관광 도시(기본 = 첫 관광 묶음) / 저녁 숙박 도시
+  const exp = { 1: ['바르셀로나', '바르셀로나'], 2: ['바르셀로나', '발렌시아'], 3: ['그라나다', '그라나다'],
+    4: ['론다', '세비야'], 5: ['콘수에그라', '마드리드'], 6: ['마드리드', '사라고사'], 7: ['몬세라트', '바르셀로나'],
+    8: ['바르셀로나', '바르셀로나'], 9: ['인천', '인천'] };
+  for (const [n, [dc, ec]] of Object.entries(exp)) {
+    assert.equal(dayC(+n), dc, n + '일차 낮');
+    assert.equal(D.eveningPoint(day(+n)).c, ec, n + '일차 저녁');
+  }
+  // 두 도시 날: 지도 지역 전환 순서와 같은 낮 도시
+  for (const n of [4, 5, 6]) assert.deepEqual(day(n).dayWx.map(x => x.c), D.mapView(day(n)).tabs, n + '일차 지역 순서');
+  assert.equal(dayC(4, 1), '세비야'); assert.equal(dayC(5, 1), '톨레도'); assert.equal(dayC(6, 1), '사라고사');
+  assert.equal(dayC(6, 9), '마드리드', '범위 밖 포커스 → 첫 도시');
+  // 낮 관광 도시 좌표는 그날 관광지 근처(40km 이내)
+  for (const d of D.DAYS.slice(0, 8)) {
+    const cs = D.clusterStops(d.stops);
+    d.dayWx.forEach((w, k) => assert.ok(cs[Math.min(k, cs.length - 1)].pts.some(p => D.distKm(p, w.p) < 40), d.day + '일차 ' + w.c));
+  }
+  // 2일차: 카드·낮 URL = 바르셀로나 좌표, 저녁 URL = 발렌시아 좌표
+  const d2 = day(2), w2 = D.wxPoint(d2), e2 = D.eveningPoint(d2);
+  assert.deepEqual(w2.p, [41.387, 2.170]);
+  assert.ok(D.pointUrl(w2, d2.tz).includes('latitude=41.387&longitude=2.17&'));
+  assert.ok(D.pointUrl(e2, d2.tz).includes('latitude=39.47&longitude=-0.376&'));
+  assert.notEqual(D.pointKey(w2, d2.tz), D.pointKey(e2, d2.tz));
+  assert.equal(D.pointKey(D.wxPoint(day(1)), 'Europe/Madrid'), D.pointKey(w2, 'Europe/Madrid'), '1·2일차 바르셀로나 캐시 공유');
+});
+
+test('splitHourly: 09~17시 낮 도시 응답, 19시만 저녁 도시 응답', () => {
+  const mk = base => ({ hourly: { time: Array.from({ length: 24 }, (_, h) => '2026-12-17T' + String(h).padStart(2, '0') + ':00'),
+    temperature_2m: Array.from({ length: 24 }, (_, h) => base + h), precipitation_probability: Array(24).fill(base),
+    wind_speed_10m: Array(24).fill(base) } });
+  const bcn = mk(100), vlc = mk(500);
+  const s = D.splitHourly(bcn, vlc, '2026-12-17', '바르셀로나', '발렌시아');
+  assert.deepEqual(s.map(x => x.hour), [9, 11, 13, 15, 17, 19]);
+  for (const x of s.slice(0, 5)) { assert.equal(x.city, '바르셀로나'); assert.equal(x.evening, false); assert.equal(x.temp, 100 + x.hour); assert.equal(x.pop, 100); }
+  assert.deepEqual(s[5], { hour: 19, temp: 519, pop: 500, wind: 500, city: '발렌시아', evening: true });
+  // 저녁 응답 실패(null) → 19시만 null, 낮 칸 정상
+  const f = D.splitHourly(bcn, null, '2026-12-17', '바르셀로나', '발렌시아');
+  assert.equal(f[5].temp, null); assert.equal(f[0].temp, 109);
+});
+
+test('대시보드 UI: 카드·스트립에 기준 도시 표기, 저녁 칸 분리', () => {
+  const src = read('spain/dashboard.js');
+  assert.ok(src.includes('data-k="cc"'), '카드마다 기준 도시');
+  assert.ok(src.includes("'낮 관광 ' + esc(wp.c) + ' 기준'"));
+  assert.ok(src.includes("'<span class=\"c\">저녁 ' + esc(eve) + '</span>'"), '19시 칸 저녁 도시명');
+  assert.ok(/function setFocus[\s\S]*?loadWx\(DAYS\[cur - 1\]\)/.test(src), '지역 전환 시 낮 도시 날씨도 전환');
+  assert.ok(/getWeather\(ev, d\.tz\)/.test(src) && /getWeather\(wp, d\.tz\)/.test(src));
 });
