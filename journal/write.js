@@ -1,13 +1,13 @@
-import * as api from './api.js?v=20261217g7';
-import { canPostThreads, AUTH_TEXT } from './authcore.js?v=20261217g7';
-import { store } from './draft.js?v=20261217g7';
-import { submitEntry } from './submit.js?v=20261217g7';
-import { tripDayFor, fitBox, formatMadrid, defaultTags, restoredTags } from './core.js?v=20261217g7';
-import { photoMeta, metaLabel } from './exif.js?v=20261217g7';
-import { autoTagsFor, mergeAutoTags, suggestFrom, splitTags } from './autotags.js?v=20261217g7';
-import { captionDraft, bodyFromCaption, captionFromEntry } from './captiondraft.js?v=20261217g7';
-import { shareToInstagram, copyCaption, entryFiles, igResultText, IG_GUIDE, DAD_NOTE } from './igshare.js?v=20261217g7';
-import { pickFromSaved, nameFromPick, CUSTOM } from './author.js?v=20261217g7';
+import * as api from './api.js?v=20261217g8';
+import { canPostThreads, AUTH_TEXT } from './authcore.js?v=20261217g8';
+import { store } from './draft.js?v=20261217g8';
+import { submitEntry } from './submit.js?v=20261217g8';
+import { tripDayFor, fitBox, formatMadrid, defaultTags, restoredTags } from './core.js?v=20261217g8';
+import { photoMeta, metaLabel } from './exif.js?v=20261217g8';
+import { autoTagsFor, mergeAutoTags, suggestFrom, splitTags } from './autotags.js?v=20261217g8';
+import { captionDraft, bodyFromCaption, captionFromEntry } from './captiondraft.js?v=20261217g8';
+import { shareToInstagram, copyCaption, entryFiles, igResultText, IG_GUIDE, DAD_NOTE } from './igshare.js?v=20261217g8';
+import { pickFromSaved, nameFromPick, CUSTOM } from './author.js?v=20261217g8';
 
 // shortcut: index.html의 DAYS/PLACES와 같은 목록을 여기 한 번 더 둔다. 일정이 바뀌면 두 곳 모두 고친다.
 const DAYS = ['12/16(수) 바르셀로나 도착', '12/17(목) 바르셀로나 → 발렌시아', '12/18(금) 그라나다', '12/19(토) 론다 · 세비야',

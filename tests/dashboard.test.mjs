@@ -31,7 +31,7 @@ test('1~9일차 날짜·숙소 데이터', () => {
 
 test('Open-Meteo URL 구성', () => {
   assert.equal(D.dayUrl(D.DAYS[1]),
-    'https://api.open-meteo.com/v1/forecast?latitude=39.47&longitude=-0.376&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=Europe%2FMadrid&start_date=2026-12-16&end_date=2026-12-24');
+    'https://api.open-meteo.com/v1/forecast?latitude=39.47&longitude=-0.376&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&hourly=temperature_2m,precipitation_probability,wind_speed_10m&timezone=Europe%2FMadrid&start_date=2026-12-16&end_date=2026-12-24');
   const u9 = D.dayUrl(D.DAYS[8]);
   assert.ok(u9.includes('latitude=37.46&longitude=126.441'));
   assert.ok(u9.includes('timezone=Asia%2FSeoul'));
@@ -74,6 +74,55 @@ test('일별 값 추출과 빈 값 —', () => {
   assert.equal(D.fmt(e.pop), '—');
   assert.equal(D.fmt(D.pickDaily(j, '2026-12-24').tmax), '—');
   assert.equal(D.fmt(14.6), '15');
+});
+
+test('Open-Meteo URL: hourly 기온·비 확률·바람 포함, daily/timezone/기간 유지', () => {
+  for (const d of D.DAYS) {
+    const u = new URL(D.dayUrl(d));
+    assert.equal(u.searchParams.get('hourly'), 'temperature_2m,precipitation_probability,wind_speed_10m');
+    assert.equal(u.searchParams.get('daily'), 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max');
+    assert.equal(u.searchParams.get('timezone'), d.tz);
+    assert.equal(u.searchParams.get('start_date'), '2026-12-16');
+    assert.equal(u.searchParams.get('end_date'), '2026-12-24');
+  }
+});
+
+test('시간대별 값 추출(pickHourly): 09~19시 2시간 간격, 빈 값 null', () => {
+  assert.deepEqual(D.TOUR_HOURS, [9, 11, 13, 15, 17, 19]);
+  const time = [], temp = [], pop = [], wind = [];
+  for (const day of ['2026-12-16', '2026-12-17']) for (let h = 0; h < 24; h++) {
+    time.push(`${day}T${String(h).padStart(2, '0')}:00`);
+    const k = day === '2026-12-17' ? 100 : 0;
+    temp.push(k + h + 0.4); pop.push(h === 13 ? null : h); wind.push(h === 15 ? undefined : k + h * 2);
+  }
+  const j = { hourly: { time, temperature_2m: temp, precipitation_probability: pop, wind_speed_10m: wind } };
+  const s = D.pickHourly(j, '2026-12-17');
+  assert.equal(s.length, 6);
+  assert.deepEqual(s.map(x => x.hour), [9, 11, 13, 15, 17, 19]);
+  assert.deepEqual(s[0], { hour: 9, temp: 109.4, pop: 9, wind: 118 });   // 같은 날짜의 09시만(전날 값 섞이지 않음)
+  assert.deepEqual(s[5], { hour: 19, temp: 119.4, pop: 19, wind: 138 });
+  assert.equal(s[2].pop, null);   // null → null
+  assert.equal(s[3].wind, null);  // undefined → null
+  assert.equal(D.fmt(s[2].pop), '—');
+  assert.equal(D.pickHourly(j, '2026-12-16')[0].temp, 9.4);
+  // 날짜 없음/hourly 없음/빈 응답 → 6칸 모두 null (daily 는 정상일 수 있음: 부분 실패 허용)
+  const empty = [9, 11, 13, 15, 17, 19].map(hour => ({ hour, temp: null, pop: null, wind: null }));
+  assert.deepEqual(D.pickHourly(j, '2026-12-24'), empty);
+  assert.deepEqual(D.pickHourly({ daily: { time: ['2026-12-17'] } }, '2026-12-17'), empty);
+  assert.deepEqual(D.pickHourly(null, '2026-12-17'), empty);
+  // 배열 일부 누락(키 없음)
+  assert.deepEqual(D.pickHourly({ hourly: { time } }, '2026-12-17')[0], { hour: 9, temp: null, pop: null, wind: null });
+});
+
+test('대시보드 UI: 시간대별 스트립(제목·현지 시각·6열)과 로딩/실패 초기화', () => {
+  const src = read('spain/dashboard.js');
+  assert.ok(src.includes("' · 낮 투어 시간대별 (현지 시각)"));
+  assert.ok(src.includes('data-k="hourly"'));
+  assert.ok(src.includes('grid-template-columns:repeat(6,minmax(0,1fr))'));
+  assert.ok(/pickHourly\(j, d\.date\)/.test(src), '캐시된 같은 응답에서 시간대 값 사용');
+  assert.equal((src.match(/fetch\(/g) || []).length, 1, '추가 네트워크 요청 없음');
+  // 기존 daily 카드 3개 유지
+  for (const t of ['비 올 확률', '기온 최저/최고', '바람 최대']) assert.ok(src.includes('<b>' + t + '</b>'), t);
 });
 
 test('폴리라인: 묶음별 방문지 순서선, 숙소는 가까울 때만 끝에 연결(1~7일차)', () => {

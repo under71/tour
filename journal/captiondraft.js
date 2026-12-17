@@ -1,6 +1,6 @@
 // 멘트 → 인스타 캡션 초안(순수 함수). 멘트에 없는 내용은 지어내지 않고,
 // 장소/일차/주소/태그만 기계적으로 덧붙인다.
-import { BASE_TAGS } from './core.js?v=20261217g7';
+import { BASE_TAGS } from './core.js?v=20261217g8';
 
 export const ADDRESS = 'tour.lupa.kr/spain';
 const ADDRESS_RE = /^(https?:\/\/)?tour\.lupa\.kr\/spain\/?\S*$/;

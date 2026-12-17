@@ -98,6 +98,7 @@
   function weatherUrl(lat, lon, tz) {
     return 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon +
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max' +
+      '&hourly=temperature_2m,precipitation_probability,wind_speed_10m' +
       '&timezone=' + encodeURIComponent(tz || 'Europe/Madrid') +
       '&start_date=' + START + '&end_date=' + END;
   }
@@ -132,6 +133,20 @@
     out.code = g('weather_code'); out.tmin = g('temperature_2m_min'); out.tmax = g('temperature_2m_max');
     out.pop = g('precipitation_probability_max'); out.wind = g('wind_speed_10m_max');
     return out;
+  }
+  /* 낮 투어 시간대(현지 시각). hourly.time 은 timezone 기준 "YYYY-MM-DDTHH:00" */
+  var TOUR_HOURS = [9, 11, 13, 15, 17, 19];
+  /* Open-Meteo hourly 에서 해당 날짜 투어 시간대 슬롯 추출. 값 없으면 null(pickDaily 와 같은 처리) */
+  function pickHourly(json, date) {
+    var hr = json && json.hourly, t = hr && hr.time;
+    return TOUR_HOURS.map(function (h) {
+      var out = { hour: h, temp: null, pop: null, wind: null };
+      if (!t || !t.indexOf) return out;
+      var i = t.indexOf(date + 'T' + (h < 10 ? '0' : '') + h + ':00'); if (i < 0) return out;
+      function g(k) { var a = hr[k]; var v = a ? a[i] : null; return (v === undefined || v === null || isNaN(v)) ? null : v; }
+      out.temp = g('temperature_2m'); out.pop = g('precipitation_probability'); out.wind = g('wind_speed_10m');
+      return out;
+    });
   }
   function fmt(v) { return v === null || v === undefined ? '—' : String(Math.round(v)); }
   /* ---- 미니맵 포커스(순수 함수) ----
@@ -201,7 +216,7 @@
 
   var API = { DAYS: DAYS, WX: WX, START: START, END: END, weatherLabel: weatherLabel, weatherUrl: weatherUrl,
     weatherKey: weatherKey, dayUrl: dayUrl, madridDate: madridDate, todayDay: todayDay, parseDay: parseDay,
-    pickDaily: pickDaily, fmt: fmt, routePoints: routePoints, distKm: distKm, clusterStops: clusterStops,
+    pickDaily: pickDaily, pickHourly: pickHourly, TOUR_HOURS: TOUR_HOURS, fmt: fmt, routePoints: routePoints, distKm: distKm, clusterStops: clusterStops,
     hotelCluster: hotelCluster, mapView: mapView, fitZoom: fitZoom, NEAR_KM: NEAR_KM };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (typeof document === 'undefined') return;
@@ -231,6 +246,15 @@
     '.dwx .wcard .v{display:block;font-size:clamp(28px,5vw,44px);font-weight:900;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:4px;white-space:nowrap}',
     '.dwx .wcard .v small{font-size:.45em;font-weight:700;color:var(--muted);margin-left:2px}',
     '@media (max-width:560px){.dwx{gap:6px}.dwx .wcard{padding:10px}}',
+    '.dhr{margin-top:10px;background:var(--surface);border-radius:12px;padding:10px 12px;border:1px solid var(--line)}',
+    '.dhr h4{margin:0 0 8px;font-size:13px;color:var(--muted)}',
+    '.dhr ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;text-align:center;font-variant-numeric:tabular-nums}',
+    '.dhr li{min-width:0;padding:6px 2px;border-radius:8px;background:var(--bg)}',
+    '.dhr .h{display:block;font-size:12px;font-weight:700;color:var(--muted)}',
+    '.dhr .t{display:block;font-size:clamp(17px,3.2vw,26px);font-weight:900;line-height:1.15;white-space:nowrap}',
+    '.dhr .t small{font-size:.5em;font-weight:700;color:var(--muted)}',
+    '.dhr .p,.dhr .w{display:block;font-size:12px;color:var(--muted);white-space:nowrap}',
+    '@media (max-width:560px){.dhr{padding:8px}.dhr ol{gap:3px}.dhr li{padding:5px 0}.dhr .h,.dhr .p,.dhr .w{font-size:10px;letter-spacing:-.03em}}',
     '.dwxmeta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:8px 0 16px;font-size:14px}',
     '.dwxmeta .st{font-weight:700}.dwxmeta .src{color:var(--muted);font-size:12px}',
     '.dwxmeta .err{color:var(--accent);font-weight:700}',
@@ -297,6 +321,8 @@
       '<div class="wcard"><b>비 올 확률</b><span class="v" data-k="pop">…</span></div>' +
       '<div class="wcard"><b>기온 최저/최고</b><span class="v" data-k="temp">…</span></div>' +
       '<div class="wcard"><b>바람 최대</b><span class="v" data-k="wind">…</span></div></div>' +
+      '<div class="dhr" aria-label="' + esc(d.city) + ' 낮 투어 시간대별 날씨"><h4>' + esc(d.city) + ' · 낮 투어 시간대별 (현지 시각)</h4>' +
+      '<ol data-k="hourly">' + hourlyHtml(null) + '</ol></div>' +
       '<div class="dwxmeta"><span class="st" data-k="st">' + esc(d.city) + ' 날씨 불러오는 중…</span>' +
       '<span class="src">날씨: Open-Meteo, 페이지 열 때 갱신</span></div>' +
       '<div class="dmapwrap">' + tabsHtml(mv) + '<div id="dashmap" role="region" aria-label="' + d.day + '일차 동선 지도"></div>' +
@@ -309,11 +335,24 @@
       '<div class="ib"><h4>방문지</h4><ol>' + d.stops.map(function (s) { return '<li>' + esc(s.n) + '</li>'; }).join('') + '</ol></div></div>';
   }
 
-  function setWx(panel, d, w, failed) {
+  /* 시간대별 스트립 칸. slots=null 이면 로딩 표시(…), 값 null 이면 — */
+  function hourlyHtml(slots, mark) {
+    return TOUR_HOURS.map(function (h, k) {
+      var x = slots ? slots[k] : null;
+      function v(n, u) { if (!x) return mark || '…'; var y = x[n]; return y === null ? '—' : fmt(y) + u; }
+      return '<li><span class="h">' + (h < 10 ? '0' : '') + h + '시</span>' +
+        '<span class="t">' + (x && x.temp !== null ? fmt(x.temp) + '<small>°C</small>' : (x ? '—' : (mark || '…'))) + '</span>' +
+        '<span class="p">☔ ' + v('pop', '%') + '</span><span class="w">💨 ' + v('wind', 'km/h') + '</span></li>';
+    }).join('');
+  }
+
+  function setWx(panel, d, w, failed, hs) {
     function q(k) { return panel.querySelector('[data-k="' + k + '"]'); }
     var st = q('st'); if (!st) return;
+    var hl = q('hourly');
     if (failed) {
       q('pop').textContent = '—'; q('temp').textContent = '—'; q('wind').textContent = '—';
+      if (hl) hl.innerHTML = hourlyHtml(null, '—');
       st.innerHTML = '<span class="err">날씨를 불러오지 못했습니다</span> <button type="button" data-retry>재시도</button>';
       st.querySelector('[data-retry]').addEventListener('click', function () { loadWx(d); });
       return;
@@ -321,6 +360,7 @@
     q('pop').innerHTML = fmt(w.pop) + (w.pop === null ? '' : '<small>%</small>');
     q('temp').innerHTML = fmt(w.tmin) + '/' + fmt(w.tmax) + (w.tmin === null && w.tmax === null ? '' : '<small>°C</small>');
     q('wind').innerHTML = fmt(w.wind) + (w.wind === null ? '' : '<small>km/h</small>');
+    if (hl) hl.innerHTML = hourlyHtml(hs || null, '—');   // hourly 없으면 — (daily 카드는 그대로)
     st.textContent = d.city + ' · ' + weatherLabel(w.code);
   }
 
@@ -328,8 +368,10 @@
     var panel = document.getElementById('dashpanel');
     var st = panel.querySelector('[data-k="st"]');
     if (st) st.textContent = d.city + ' 날씨 불러오는 중…';
+    var hl = panel.querySelector('[data-k="hourly"]');
+    if (hl) hl.innerHTML = hourlyHtml(null);   // 로딩/재시도 시 스트립 초기화
     getWeather(d).then(function (j) {
-      if (cur === d.day) setWx(panel, d, pickDaily(j, d.date), false);
+      if (cur === d.day) setWx(panel, d, pickDaily(j, d.date), false, pickHourly(j, d.date));
     }, function () {
       if (cur === d.day) setWx(panel, d, null, true);
     });
