@@ -80,7 +80,7 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   const sec = h.slice(h.indexOf('<section id="photos">'), h.indexOf('</section>', h.indexOf('<section id="photos">')));
   assert.ok(sec.includes('<h2>가족 사진</h2>') && sec.includes('id="pupload" hidden') && sec.includes('id="pgallery"'));
   assert.ok(sec.includes('로그인'));
-  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g19"></script>'));
+  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g20"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
   // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
@@ -363,4 +363,13 @@ test('끊긴 업로드: 서버에 있는 사진은 해시로 건너뛰고, 연�
   // 삭제 선택: 전체·일차별 한꺼번에
   assert.match(js, /data-all hidden>내 사진 모두 선택/);
   assert.match(js, /class="pdaysel" hidden>이 일차 내 사진 모두 선택/);
+});
+
+test('업로드가 다 끝나면 선택을 비우고 완료 안내, 숨긴 버튼은 실제로 숨김', () => {
+  const p = readFileSync(new URL('../journal/photos.js', import.meta.url), 'utf8');
+  const go = p.slice(p.indexOf("box.querySelector('#pgo').onclick"), p.indexOf('// ── 폰 캐시 ──'));
+  assert.match(go, /if \(!picked\.length\) \{ clear\(\); box\.querySelector\('#psel'\)\.textContent = `\$\{summary\} — 아래 갤러리에 추가했습니다\.`; \}/);
+  assert.ok(go.indexOf('clear();') < go.indexOf('loadGallery(true)'));
+  const h = readFileSync(new URL('../spain/index.html', import.meta.url), 'utf8');
+  assert.ok(h.includes('#photos .pbtn[hidden]{display:none}'), '.pbtn inline-flex가 [hidden]을 이기면 버튼이 남는다');
 });

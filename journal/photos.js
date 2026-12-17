@@ -2,10 +2,10 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g19';
-import { photoMeta } from './exif.js?v=20261217g19';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleThumbs, deleteSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g19';
-import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g19';
+import { SUPABASE_URL } from './config.js?v=20261217g20';
+import { photoMeta } from './exif.js?v=20261217g20';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleThumbs, deleteSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g20';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g20';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -180,6 +180,7 @@ function renderUploader() {
     }
     obar.classList.remove('fail'); setBar(obar, 0); overall.hidden = false;
     let ok = 0, fail = 0, doneBytes = 0, tried = 0, stopped = null, skipped = 0;
+    let summary = '';
     // 서버에 이미 있는 사진(같은 내용)은 보내지 않는다: 끊긴 뒤 같은 사진들을 다시 골라도 남은 것만 올라간다
     let known = new Set();
     try { known = knownDigests(await (await authFetch(`${PHOTO_API}/list`)).json()); } catch { known = knownDigests(readList()?.data); }
@@ -232,7 +233,7 @@ function renderUploader() {
         if (stopped) break;
       }
     } finally {
-      const summary = `완료: ${ok}장${skipped ? `(이미 있던 ${skipped}장 건너뜀)` : ''}${fail ? `, 실패 ${fail}장` : ''}`;
+      summary = `완료: ${ok}장${skipped ? `(이미 있던 ${skipped}장 건너뜀)` : ''}${fail ? `, 실패 ${fail}장` : ''}`;
       prog.textContent = summary;
       if (tried < n) {
         // 로그인 만료·권한 없음으로 중단: 남은 파일이 있으니 100%로 보이지 않게
@@ -249,9 +250,9 @@ function renderUploader() {
     }
     picked = picked.filter(p => !p.li.classList.contains('done'));
     savePending(picked.length);
-    const g = acts.querySelector('#pgo');
-    if (!picked.length) g.hidden = true;
-    else g.textContent = `남은 ${picked.length}장 다시 올리기`; // 실패·중단된 사진만 다시 보낸다
+    // 다 올라가면 선택을 비우고 완료 안내만 남긴다(올리기·선택 취소가 남아 업로드 전처럼 보이던 문제)
+    if (!picked.length) { clear(); box.querySelector('#psel').textContent = `${summary} — 아래 갤러리에 추가했습니다.`; }
+    else acts.querySelector('#pgo').textContent = `남은 ${picked.length}장 다시 올리기`; // 실패·중단된 사진만 다시 보낸다
     loadGallery(true); // 방금 올린 사진이 보이게 목록을 다시 받는다
   };
 }
@@ -425,7 +426,7 @@ async function openPhoto(p) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g19', i)));
+  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g20', i)));
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; shownFor = null; return showGate(access.state); }
