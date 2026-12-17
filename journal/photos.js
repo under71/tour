@@ -2,10 +2,10 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g16';
-import { photoMeta } from './exif.js?v=20261217g16';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, PHOTO_API } from './photoscore.js?v=20261217g16';
-import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g16';
+import { SUPABASE_URL } from './config.js?v=20261217g17';
+import { photoMeta } from './exif.js?v=20261217g17';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleThumbs, PHOTO_API } from './photoscore.js?v=20261217g17';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g17';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -55,6 +55,8 @@ function setBar(bar, pct) {
 
 function showGate(state) {
   freeBlobs();
+  // 로그아웃·다른 계정·가족 아님: 이 폰에 남긴 가족 사진 캐시를 지운다(판정 불가 checking은 일시 오류일 수 있어 남긴다)
+  if (state === 'login-required' || state === 'forbidden') dropPhotoCache();
   if (box) { box.hidden = true; box.innerHTML = ''; }
   if (statusEl) statusEl.textContent = '';
   const msg = state === 'forbidden'
@@ -199,22 +201,67 @@ function renderUploader() {
     }
     picked = picked.filter(p => !p.li.classList.contains('done'));
     if (!picked.length) acts.querySelector('#pgo').hidden = true;
-    loadGallery();
+    loadGallery(true); // 방금 올린 사진이 보이게 목록을 다시 받는다
   };
 }
 
+// ── 폰 캐시 ──
+// 사진 파일 이름에 고유값이 붙어 같은 경로는 내용이 같다 → 한 번 받은 썸네일·원본은 Cache Storage에서 꺼낸다(서버 응답은 그대로 no-store).
+// 목록은 localStorage에 두고 LIST_TTL_MS 안에는 다시 묻지 않는다. 로그아웃·다른 계정이면 모두 지운다.
+const CACHE = 'tour-photos-v1', LIST_KEY = 'tp_list';
+const hasCache = () => typeof caches !== 'undefined';
+async function cachedBlob(kind, path) {
+  const url = fileUrl(kind, path);
+  const c = hasCache() ? await caches.open(CACHE).catch(() => null) : null;
+  const hit = c && await c.match(url).catch(() => null);
+  if (hit) return hit.blob();
+  const blob = await (await authFetch(url)).blob();
+  if (c) {
+    await c.put(url, new Response(blob, { headers: { 'Content-Type': blob.type || 'application/octet-stream' } })).catch(() => {});
+    if (kind === 'photo') trimPhotos(c);
+  }
+  return blob;
+}
+// shortcut: 넣은 순서로 오래된 원본부터 지운다(다시 본 사진도 순서가 안 바뀜). 진짜 LRU가 필요하면 본 시각을 따로 기록.
+async function trimPhotos(c) {
+  try { for (const u of overflowKeys((await c.keys()).map(r => r.url).filter(u => u.includes('/photo/')))) await c.delete(u); } catch { /* 정리 실패는 무시 */ }
+}
+async function pruneThumbs(paths) {
+  if (!hasCache()) return;
+  try { const c = await caches.open(CACHE); for (const u of staleThumbs((await c.keys()).map(r => r.url), paths)) await c.delete(u); } catch { /* 무시 */ }
+}
+function dropPhotoCache() {
+  try { localStorage.removeItem(LIST_KEY); } catch { /* 저장소 없음 */ }
+  if (hasCache()) caches.delete(CACHE).catch(() => {});
+}
+function readList() { try { const v = JSON.parse(localStorage.getItem(LIST_KEY) || 'null'); return v && v.data ? v : null; } catch { return null; } }
+function saveList(data) { try { localStorage.setItem(LIST_KEY, JSON.stringify({ t: Date.now(), data })); } catch { /* 가득 참 등 */ } }
+
 // ── 갤러리 ──
-async function loadGallery() {
+// force: 업로드 직후·페이지 새로고침이면 목록이 신선해도 서버에 다시 묻는다
+async function loadGallery(force = false) {
   const my = ++seq;
+  const saved = readList();
+  if (saved) renderGallery(saved.data, my); // 저장된 목록을 먼저 바로 보여 준다
+  else root.innerHTML = '<p class="jempty">가족 사진을 불러오는 중입니다.</p>';
+  if (saved && !force && listFresh(saved.t, Date.now())) return;
   let data;
   try { data = await (await authFetch(`${PHOTO_API}/list`)).json(); }
   catch (e) {
     if (my !== seq) return;
     if (e.status === 403) return showGate('forbidden');
-    root.innerHTML = `<p class="jempty">${esc(e.message)}</p>`;
+    // 연결 오류면 저장된 목록을 그대로 둔다. 로그인 만료(401)는 안내를 보인다.
+    if (!saved || e.status === 401) root.innerHTML = `<p class="jempty">${esc(e.message)}</p>`;
     return;
   }
   if (my !== seq) return;
+  saveList(data);
+  pruneThumbs((data.groups || []).flatMap(g => g.photos.map(p => p.path)));
+  if (saved && JSON.stringify(saved.data) === JSON.stringify(data)) return; // 바뀐 게 없으면 다시 그리지 않는다
+  renderGallery(data, my);
+}
+
+function renderGallery(data, my) {
   freeBlobs();
   const groups = data.groups || [];
   const total = groups.reduce((n, g) => n + g.count, 0);
@@ -225,11 +272,11 @@ async function loadGallery() {
   if (statusEl) statusEl.textContent = `가족 사진 ${total}장 · 사진을 누르면 원본을 봅니다.`;
   const cells = [...root.querySelectorAll('.pcell')];
   cells.forEach(c => c.onclick = () => openPhoto(c.dataset.path));
-  // 썸네일: 화면에 보일 때 인증 fetch → blob
+  // 썸네일: 화면에 보일 때 폰 캐시 → 없으면 인증 fetch 후 캐시 → blob URL
   const load = async c => {
     if (c.dataset.loaded) return; c.dataset.loaded = '1';
     try {
-      const u = URL.createObjectURL(await (await authFetch(fileUrl('thumb', c.dataset.path))).blob());
+      const u = URL.createObjectURL(await cachedBlob('thumb', c.dataset.path));
       if (my !== seq) return URL.revokeObjectURL(u);
       blobs.push(u);
       const img = document.createElement('img'); img.alt = ''; img.src = u; img.decoding = 'async';
@@ -256,7 +303,7 @@ async function openPhoto(p) {
   st.textContent = '원본을 불러오는 중…'; img.hidden = true;
   viewer.showModal();
   try {
-    const blob = await (await authFetch(fileUrl('photo', p))).blob();
+    const blob = await cachedBlob('photo', p);
     const u = URL.createObjectURL(blob);
     img.onload = () => { st.textContent = ''; img.hidden = false; };
     img.onerror = () => { st.textContent = '이 브라우저는 이 형식(HEIC 등)을 바로 보여주지 못합니다. 아래 버튼으로 내려받아 보세요.'; };
@@ -269,18 +316,37 @@ async function openPhoto(p) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g16', i)));
+  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g17', i)));
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
-  if (access.state !== 'allowed') { seq++; return showGate(access.state); }
+  if (access.state !== 'allowed') { seq++; shownFor = null; return showGate(access.state); }
+  shownFor = access.user?.email || null;
   if (box && box.hidden) renderUploader();
-  root.innerHTML = '<p class="jempty">가족 사진을 불러오는 중입니다.</p>';
-  await loadGallery();
+  // 페이지 새로고침(↻ 버튼 포함)이면 목록이 신선해도 다시 받는다. 그 외에는 1분 캐시
+  const reloaded = performance.getEntriesByType?.('navigation')?.[0]?.type === 'reload';
+  await loadGallery(firstLoad && reloaded);
+  firstLoad = false;
   if (location.hash === '#photos') document.getElementById('photos')?.scrollIntoView({ block: 'start' });
 }
 
+// 로그인 이벤트로 다시 그리기: 같은 계정의 세션 알림(SIGNED_IN 재알림 등)은 무시하고, 겹쳐 오면 한 번만 실행한다.
+// 이전에는 이벤트마다 init()이 겹쳐 /list가 한꺼번에 여러 번 나가고(1분 40회), 업로드 중 선택이 지워질 수 있었다.
+let shownFor = null, firstLoad = true, running = null, again = false;
+function reinit() {
+  if (running) { again = true; return running; }
+  if (box) { box.hidden = true; box.innerHTML = ''; }
+  running = init().catch(e => { if (root) root.innerHTML = loadFailHtml('가족 사진을', e); })
+    .finally(() => { running = null; if (again) { again = false; reinit(); } });
+  return running;
+}
+
 init().then(() => {
-  api?.onAuthChange?.(ev => { if (ev !== 'TOKEN_REFRESHED' && ev !== 'INITIAL_SESSION') { if (box) { box.hidden = true; box.innerHTML = ''; } init(); } });
+  api?.onAuthChange?.((ev, session) => {
+    if (ev === 'TOKEN_REFRESHED' || ev === 'INITIAL_SESSION') return;
+    const email = String(session?.user?.email || '').trim().toLowerCase() || null;
+    if (ev !== 'SIGNED_OUT' && email && email === shownFor) return; // 같은 계정이면 그대로 둔다
+    reinit();
+  });
 }).catch(e => {
   if (root) root.innerHTML = loadFailHtml('가족 사진을', e);
 });

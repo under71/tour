@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { photoDay, takenAtFor, previewLabel, checkFile, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, BIG_BATCH, PHOTO_API, MAX_BYTES } from '../journal/photoscore.js';
+import { photoDay, takenAtFor, previewLabel, checkFile, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, BIG_BATCH, listFresh, LIST_TTL_MS, overflowKeys, PHOTO_KEEP, staleThumbs, PHOTO_API, MAX_BYTES } from '../journal/photoscore.js';
 import { tripDayFor } from '../journal/core.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -59,7 +59,7 @@ test('photos.js: 게이트 먼저, 모든 요청은 Bearer 토큰, 공개 URL �
   const p = read('journal/photos.js');
   const init = p.slice(p.indexOf('async function init'));
   assert.ok(init.indexOf("access.state !== 'allowed'") < init.indexOf('renderUploader()'), '허용 전 업로드 UI 없음');
-  assert.ok(init.indexOf("access.state !== 'allowed'") < init.indexOf('loadGallery()'), '허용 전 목록 조회 없음');
+  assert.ok(init.indexOf("access.state !== 'allowed'") < init.indexOf('loadGallery('), '허용 전 목록 조회 없음');
   assert.ok(p.includes('Authorization: `Bearer ${token}`'));
   // fetch는 authFetch 한 곳에서만
   assert.equal((p.match(/(?<![\w.])fetch\(/g) || []).length, 1, 'raw fetch only inside authFetch');
@@ -80,7 +80,7 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   const sec = h.slice(h.indexOf('<section id="photos">'), h.indexOf('</section>', h.indexOf('<section id="photos">')));
   assert.ok(sec.includes('<h2>가족 사진</h2>') && sec.includes('id="pupload" hidden') && sec.includes('id="pgallery"'));
   assert.ok(sec.includes('로그인'));
-  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g16"></script>'));
+  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g17"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
   // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
@@ -144,10 +144,10 @@ test('photos.js: 업로드는 XHR(진행률), 토큰 게이트 유지, 나머지
   assert.ok(up.includes('fail(0)') && up.includes('fail(xhr.status)'), '네트워크 오류 0, 비2xx는 status');
   // 업로드는 더 이상 authFetch를 쓰지 않는다
   assert.ok(!/authFetch\(uploadUrl/.test(p));
-  const go = p.slice(p.indexOf("box.querySelector('#pgo').onclick"), p.indexOf('// ── 갤러리 ──'));
+  const go = p.slice(p.indexOf("box.querySelector('#pgo').onclick"), p.indexOf('// ── 폰 캐시 ──'));
   assert.ok(!go.includes('authFetch') && go.includes('uploadFile('));
   assert.ok(go.includes('e.status === 401 || e.status === 403'), '401/403이면 중단');
-  assert.ok(go.includes('loadGallery()'));
+  assert.ok(go.includes('loadGallery(true)'));
   // 진행바 마크업·접근성
   assert.ok(p.includes('id="poverall" hidden') && p.includes('aria-label="전체 업로드 진행률"'));
   assert.ok(p.includes("setAttribute('aria-valuenow'"));
@@ -155,8 +155,8 @@ test('photos.js: 업로드는 XHR(진행률), 토큰 게이트 유지, 나머지
   assert.ok(!ov.includes('aria-live'), '전체 바 텍스트는 aria-live 없음');
   assert.ok(p.includes('<span id="pprog" aria-live="polite"></span>'), '기존 #pprog 유지');
   assert.ok(p.includes('cancel.disabled = true') && p.includes('input.disabled = true'), '업로드 중 취소·파일선택 비활성');
-  // 갤러리·썸네일·원본은 여전히 authFetch
-  for (const s of ['authFetch(`${PHOTO_API}/list`)', "authFetch(fileUrl('thumb'", "authFetch(fileUrl('photo'"]) assert.ok(p.includes(s), s);
+  // 목록은 authFetch, 썸네일·원본은 캐시에 없을 때만 cachedBlob 안의 authFetch
+  for (const s of ['authFetch(`${PHOTO_API}/list`)', 'const blob = await (await authFetch(url)).blob();', "cachedBlob('thumb'", "cachedBlob('photo'"]) assert.ok(p.includes(s), s);
 });
 
 test('spain/index.html: 진행바 CSS는 테마 변수만, 모바일 넘침 방지', () => {
@@ -270,4 +270,45 @@ test('100장 선택해도 버튼이 보임: 하단 고정 바, 확인 진행 표
   assert.ok(go.slice(go.indexOf('} finally {')).includes('dropWake();'));
   assert.match(p, /navigator\.wakeLock\?\.request\('screen'\)/);
   assert.match(p, /if \(uploading && document\.visibilityState === 'visible'\) holdWake\(\)/);
+});
+
+test('폰 캐시 규칙: 목록 1분, 원본 최근 30장, 지워진 사진 썸네일 정리', () => {
+  assert.equal(LIST_TTL_MS, 60000);
+  assert.equal(listFresh(1000, 1000), true);
+  assert.equal(listFresh(1000, 60999), true);
+  assert.equal(listFresh(1000, 61000), false);
+  assert.equal(listFresh(5000, 1000), false, '미래 시각(시계 바뀜)은 신선하지 않다');
+  assert.equal(listFresh(undefined, 1000), false);
+  assert.equal(PHOTO_KEEP, 30);
+  assert.deepEqual(overflowKeys(['a', 'b', 'c'], 2), ['a']);
+  assert.deepEqual(overflowKeys(['a'], 2), []);
+  const t = p => fileUrl('thumb', p), o = p => fileUrl('photo', p);
+  assert.deepEqual(staleThumbs([t('d1/a.jpg'), t('d1/b.jpg'), o('d1/b.jpg')], ['d1/a.jpg']), [t('d1/b.jpg')], '원본 키는 건드리지 않는다');
+});
+
+test('photos.js 캐시: Cache Storage·목록 캐시, 업로드·새로고침은 강제 갱신, 로그아웃 시 삭제, 같은 계정 이벤트는 다시 그리지 않음', () => {
+  const p = read('journal/photos.js');
+  // 썸네일·원본 모두 캐시 경유, 인증 fetch 직접 호출 없음
+  assert.ok(p.includes("await cachedBlob('thumb', c.dataset.path)") && p.includes("await cachedBlob('photo', p)"));
+  assert.ok(!/authFetch\(fileUrl\(/.test(p));
+  const cb = p.slice(p.indexOf('async function cachedBlob'), p.indexOf('async function trimPhotos'));
+  assert.ok(cb.indexOf('c.match(url)') < cb.indexOf('authFetch(url)'), '캐시 먼저');
+  assert.ok(cb.includes("if (kind === 'photo') trimPhotos(c)"));
+  // 목록: 저장본 먼저 보이고, 신선하면 서버에 안 묻고, 같으면 다시 안 그림
+  const lg = p.slice(p.indexOf('async function loadGallery'), p.indexOf('function renderGallery'));
+  assert.ok(lg.includes('if (saved && !force && listFresh(saved.t, Date.now())) return;'));
+  assert.ok(lg.indexOf('renderGallery(saved.data, my)') < lg.indexOf('authFetch('));
+  assert.ok(lg.includes('JSON.stringify(saved.data) === JSON.stringify(data)) return;'));
+  assert.ok(p.includes('loadGallery(true); // 방금 올린 사진'));
+  assert.ok(p.includes("performance.getEntriesByType?.('navigation')?.[0]?.type === 'reload'"));
+  // 개인정보: 로그아웃·가족 아님이면 캐시 삭제
+  const gate = p.slice(p.indexOf('function showGate'), p.indexOf('// 업로드 중 화면 꺼짐'));
+  assert.ok(gate.includes("if (state === 'login-required' || state === 'forbidden') dropPhotoCache();"));
+  const drop = p.slice(p.indexOf('function dropPhotoCache'), p.indexOf('function readList'));
+  assert.ok(drop.includes('localStorage.removeItem(LIST_KEY)') && drop.includes('caches.delete(CACHE)'));
+  // 로그인 이벤트: 같은 계정 무시, 겹치면 한 번만
+  const tail = p.slice(p.lastIndexOf('init().then('));
+  assert.ok(tail.includes("if (ev !== 'SIGNED_OUT' && email && email === shownFor) return;"));
+  assert.ok(tail.includes('reinit();') && !/\binit\(\);/.test(tail.slice(tail.indexOf('onAuthChange'))));
+  assert.ok(p.includes('if (running) { again = true; return running; }'));
 });

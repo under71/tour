@@ -104,3 +104,21 @@ export const BIG_BATCH = 30;
 export function batchNote(n) {
   return n > BIG_BATCH ? `사진이 ${n}장입니다. 올리는 동안 화면을 켜 두세요. ${BIG_BATCH}장씩 나눠 올리면 더 안전합니다.` : '';
 }
+
+// ── 폰 캐시 규칙 ──
+// 목록: 받은 지 LIST_TTL_MS 안이면 서버에 다시 묻지 않는다(업로드 직후·페이지 새로고침은 강제로 다시 묻는다).
+export const LIST_TTL_MS = 60 * 1000;
+export function listFresh(savedAt, now, ttl = LIST_TTL_MS) {
+  const age = now - savedAt;
+  return Number.isFinite(age) && age >= 0 && age < ttl;
+}
+// 원본은 크므로 최근 PHOTO_KEEP장만 남긴다. keys는 넣은 순서(오래된 것부터) → 지울 키
+export const PHOTO_KEEP = 30;
+export function overflowKeys(keys, keep = PHOTO_KEEP) {
+  return keys.length > keep ? keys.slice(0, keys.length - keep) : [];
+}
+// 새 목록에 없는 썸네일 캐시 URL(서버에서 지워진 사진)
+export function staleThumbs(cachedUrls, paths) {
+  const keep = new Set(paths.map(p => fileUrl('thumb', p)));
+  return cachedUrls.filter(u => u.includes('/thumb/') && !keep.has(u));
+}
