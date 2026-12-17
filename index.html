@@ -35,6 +35,17 @@ h2{font-size:22px;font-weight:900;letter-spacing:-.02em;margin:0}
 .go{color:var(--accent);font-weight:700}
 .trip.off{opacity:.78}
 footer{color:var(--muted);font-size:14px;margin-top:40px}
+.quick{display:flex;flex-wrap:wrap;gap:10px;margin:-16px 0 28px}
+.quick a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none}
+.quick a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* 휴대폰: 제목 한 줄 + 빠른 진입 버튼만 */
+@media (max-width:640px){
+ main{padding-top:18px}
+ h1{font-size:24px}
+ .lead{display:none}
+ .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 18px}
+ .quick a{padding:0 6px;font-size:14px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -42,6 +53,9 @@ footer{color:var(--muted);font-size:14px;margin-top:40px}
 <main>
  <h1>우리 가족 여행 기록</h1>
  <p class="lead">함께 떠난 여행의 일정과 사진, 가족이 남긴 일기를 한곳에 모아 둡니다.</p>
+ <nav class="quick" aria-label="스페인 바로가기">
+  <a href="spain/#map">스페인 일정</a><a href="spain/#journal">여행일기</a><a href="write.html">일기 쓰기</a>
+ </nav>
  <ul class="trips">
   <li class="trip">
    <a class="card" href="spain/">
