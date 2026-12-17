@@ -129,3 +129,29 @@ export function deleteSummary(r) {
   if (!d && !f) return '지운 사진이 없습니다.';
   return `${d}장 지웠습니다.` + (f ? ` ${f}장은 지우지 못했습니다(내가 올린 사진만 지울 수 있습니다).` : '');
 }
+
+// ── 끊긴 업로드 이어 올리기 ──
+// 서버 파일 이름에 원본 SHA-256 앞 10자리가 들어간다("<시각>_<해시10>_<이름>.<형식>").
+// 목록에서 이 값을 모아 두면, 같은 사진을 다시 골랐을 때 보내지 않고 건너뛸 수 있다.
+export function knownDigests(data) {
+  const set = new Set();
+  for (const g of (data && data.groups) || []) for (const p of g.photos || []) {
+    const m = String(p.name || p.path || '').split('/').pop().match(/^\d{8}-\d{6}_([0-9a-f]{10})_/);
+    if (m) set.add(m[1]);
+  }
+  return set;
+}
+export function hex10(buf) {
+  return [...new Uint8Array(buf).slice(0, 5)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+// 연결 끊김(0)만 다시 시도한다. 로그인 만료·권한·형식 오류는 다시 해도 같다.
+export const NET_RETRIES = 5;
+export function shouldRetry(status, attempt) { return status === 0 && attempt < NET_RETRIES; }
+// 같은 파일을 두 번 고르면 한 번만(이름·크기가 같으면 같은 파일로 본다. 수정 시각은 선택할 때마다 바뀌는 폰이 있다)
+export function fileKey(f) { return `${f.name}|${f.size}`; }
+export function pendingNote(p, now = Date.now()) {
+  if (!p || !(p.n > 0)) return '';
+  const min = Math.max(0, Math.round((now - p.t) / 60000));
+  const ago = min < 1 ? '방금' : min < 60 ? `${min}분 전` : `${Math.round(min / 60)}시간 전`;
+  return `${ago} 올리기가 ${p.n}장 남은 채 멈췄습니다. 같은 사진들을 다시 고르면 이미 올라간 사진은 건너뛰고 남은 것만 올립니다.`;
+}

@@ -2,10 +2,10 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g18';
-import { photoMeta } from './exif.js?v=20261217g18';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleThumbs, deleteSummary, PHOTO_API } from './photoscore.js?v=20261217g18';
-import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g18';
+import { SUPABASE_URL } from './config.js?v=20261217g19';
+import { photoMeta } from './exif.js?v=20261217g19';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleThumbs, deleteSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g19';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g19';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -80,6 +80,21 @@ async function holdWake() { try { wake = (await navigator.wakeLock?.request('scr
 function dropWake() { uploading = false; wake?.release?.().catch(() => {}); wake = null; }
 document.addEventListener('visibilitychange', () => { if (uploading && document.visibilityState === 'visible') holdWake(); });
 
+// 끊긴 업로드 기록: 페이지가 닫히거나 새로 열려도 "N장 남은 채 멈춤"을 알려 준다(사진 자체는 저장하지 않는다)
+const PEND_KEY = 'tp_pending';
+function savePending(n) { try { n > 0 ? localStorage.setItem(PEND_KEY, JSON.stringify({ n, t: Date.now() })) : localStorage.removeItem(PEND_KEY); } catch { /* 저장소 없음 */ } }
+function readPending() { try { return JSON.parse(localStorage.getItem(PEND_KEY) || 'null'); } catch { return null; } }
+// 화면이 보이고 온라인일 때까지 기다린 뒤(보이면 조금 쉬고) 돌아온다
+function waitBack(attempt) {
+  const ready = () => document.visibilityState === 'visible' && navigator.onLine !== false;
+  return new Promise(resolve => {
+    const go = () => setTimeout(resolve, Math.min(15000, 1500 * attempt));
+    if (ready()) return go();
+    const h = () => { if (!ready()) return; document.removeEventListener('visibilitychange', h); window.removeEventListener('online', h); go(); };
+    document.addEventListener('visibilitychange', h); window.addEventListener('online', h);
+  });
+}
+
 // ── 업로드 ──
 function renderUploader() {
   box.hidden = false;
@@ -94,8 +109,11 @@ function renderUploader() {
   const overall = box.querySelector('#poverall'), obar = overall.querySelector('.pbar'), otext = overall.querySelector('.ptext');
   let picked = [], previews = [];
   const resetOverall = () => { overall.hidden = true; obar.classList.remove('fail'); setBar(obar, 0); otext.textContent = ''; };
-  const clear = () => { previews.forEach(u => URL.revokeObjectURL(u)); previews = []; picked = []; list.innerHTML = ''; acts.hidden = true; dock.hidden = true; input.value = ''; box.querySelector('#pprog').textContent = ''; box.querySelector('#psel').textContent = ''; box.querySelector('#pgo').hidden = false; resetOverall(); };
+  const pickLabel = box.querySelector('.ppick').firstChild;
+  const clear = () => { previews.forEach(u => URL.revokeObjectURL(u)); previews = []; picked = []; list.innerHTML = ''; acts.hidden = true; dock.hidden = true; input.value = ''; box.querySelector('#pprog').textContent = ''; box.querySelector('#psel').textContent = ''; const g = box.querySelector('#pgo'); g.hidden = false; g.textContent = '올리기'; pickLabel.textContent = '사진 고르기'; resetOverall(); };
   box.querySelector('#pclear').onclick = clear;
+  const pend = pendingNote(readPending());
+  if (pend) box.querySelector('#psel').textContent = pend;
   // 모바일은 파일 선택기가 닫힌 뒤 입력으로 포커스를 되돌리며 스크롤한다. 선택기 열기 직전 위치를 기억해 되돌린다.
   // 업로드 완료·갤러리 갱신 뒤에는 복원하지 않는다(그 사이 사용자가 스크롤할 수 있다).
   let pickScrollY = null;
@@ -108,10 +126,13 @@ function renderUploader() {
   input.onclick = () => { pickScrollY = window.scrollY; };
   input.onchange = async () => {
     restorePickScroll(); // await 전에 동기 실행
-    const files = takePickedFiles(input); // 반드시 clear()보다 먼저: clear()가 input.value=''로 선택을 지운다
-    clear();
+    // 이미 고른 사진이 있으면 더해서 고른다(폰 사진 선택기가 한 번에 100장까지만 고르게 하는 경우 여러 번 나눠 고르기)
+    const have = new Set(picked.map(p => fileKey(p.f)));
+    const files = takePickedFiles(input).filter(f => !have.has(fileKey(f))); // input.value=''로 선택을 지운다
+    if (!picked.length) clear();
     const sel = box.querySelector('#psel');
-    if (!files.length) { sel.textContent = '선택된 사진이 없습니다. 사진 고르기를 눌러 다시 선택해 주세요.'; return; }
+    if (!files.length) { sel.textContent = picked.length ? `새로 더한 사진이 없습니다. 지금 ${picked.length}장 선택됨.` : '선택된 사진이 없습니다. 사진 고르기를 눌러 다시 선택해 주세요.'; return; }
+    const base = picked.length;
     const prog = box.querySelector('#pprog'), note = batchNote(files.length);
     const checking = i => `${i}/${files.length}장 확인 중…`;
     sel.textContent = checking(0) + (note ? ' ' + note : '');
@@ -141,8 +162,9 @@ function renderUploader() {
       return;
     }
     acts.hidden = !picked.length; dock.hidden = !picked.length;
+    if (picked.length) { pickLabel.textContent = '사진 더 고르기'; const g = box.querySelector('#pgo'); g.hidden = false; g.textContent = '올리기'; }
     prog.textContent = picked.length ? `${picked.length}장 선택됨` : '';
-    sel.textContent = picked.length ? `${picked.length}장 선택됨 — 화면 아래 올리기 버튼을 누르세요.${note ? ' ' + note : ''}` : '올릴 수 있는 사진이 없습니다. 아래 사유를 확인해 주세요.';
+    sel.textContent = picked.length ? `${picked.length}장 선택됨${base ? `(이번에 ${picked.length - base}장 더함)` : ''} — 화면 아래 올리기 버튼을 누르세요. 더 올릴 사진은 '사진 더 고르기'로 더할 수 있습니다.${note ? ' ' + note : ''}` : '올릴 수 있는 사진이 없습니다. 아래 사유를 확인해 주세요.';
   };
   box.querySelector('#pgo').onclick = async () => {
     if (!picked.length) { box.querySelector('#psel').textContent = '선택된 사진이 없습니다. 사진 고르기를 눌러 먼저 선택해 주세요.'; return; }
@@ -157,7 +179,11 @@ function renderUploader() {
       li.querySelector('.pst').textContent = '대기';
     }
     obar.classList.remove('fail'); setBar(obar, 0); overall.hidden = false;
-    let ok = 0, fail = 0, doneBytes = 0, tried = 0, stopped = null;
+    let ok = 0, fail = 0, doneBytes = 0, tried = 0, stopped = null, skipped = 0;
+    // 서버에 이미 있는 사진(같은 내용)은 보내지 않는다: 끊긴 뒤 같은 사진들을 다시 골라도 남은 것만 올라간다
+    let known = new Set();
+    try { known = knownDigests(await (await authFetch(`${PHOTO_API}/list`)).json()); } catch { known = knownDigests(readList()?.data); }
+    savePending(n);
     const showOverall = (pct, i, name) => { setBar(obar, pct); otext.textContent = `${pct}% · ${i}/${n}장 · ${name}`; };
     try {
       for (let i = 0; i < n; i++) {
@@ -167,14 +193,36 @@ function renderUploader() {
         st.textContent = '0%';
         showOverall(Math.min(99, overallPercent(doneBytes, 0, totalBytes)), i + 1, f.name);
         try {
-          const j = await uploadFile(f, meta, (loaded, total) => {
-            const fp = Math.min(99, filePercent(loaded, total));
-            setBar(bar, fp); st.textContent = `${fp}%`;
-            showOverall(Math.min(99, overallPercent(doneBytes, f.size * fp / 100, totalBytes)), i + 1, f.name);
-          });
-          setBar(bar, 100);
-          st.textContent = j.duplicate ? '이미 있음' : `저장됨(${j.day ? j.day + '일차' : j.date})`;
-          li.classList.add('done'); ok++;
+          let h = null;
+          try { h = hex10(await crypto.subtle.digest('SHA-256', await f.arrayBuffer())); } catch { /* 해시 실패면 그냥 보낸다(서버가 중복을 다시 거른다) */ }
+          if (h && known.has(h)) {
+            setBar(bar, 100); st.textContent = '이미 있음(건너뜀)'; li.classList.add('done'); ok++; skipped++;
+          } else {
+            let j;
+            for (let attempt = 1; ; attempt++) {
+              try {
+                j = await uploadFile(f, meta, (loaded, total) => {
+                  const fp = Math.min(99, filePercent(loaded, total));
+                  setBar(bar, fp); st.textContent = `${fp}%`;
+                  showOverall(Math.min(99, overallPercent(doneBytes, f.size * fp / 100, totalBytes)), i + 1, f.name);
+                });
+                break;
+              } catch (e) {
+                if (!shouldRetry(e.status, attempt)) throw e;
+                // 연결 끊김: 화면이 꺼졌거나 다른 앱으로 갔으면 돌아올 때까지 기다렸다가 같은 사진부터 다시 올린다
+                const away = document.visibilityState !== 'visible';
+                st.textContent = away ? '멈춤 — 화면으로 돌아오면 이어 올립니다' : `연결 끊김 — 다시 시도 ${attempt}`;
+                prog.textContent = `${i + 1}/${n}장: ${st.textContent}`;
+                await waitBack(attempt);
+                if (document.visibilityState === 'visible') holdWake();
+              }
+            }
+            if (h) known.add(h); // 같은 묶음 안의 같은 사진도 한 번만
+            setBar(bar, 100);
+            st.textContent = j.duplicate ? '이미 있음' : `저장됨(${j.day ? j.day + '일차' : j.date})`;
+            li.classList.add('done'); ok++;
+          }
+          savePending(n - ok - fail);
         } catch (e) {
           st.textContent = e.message; li.classList.add('bad'); bar.classList.add('fail'); fail++;
           if (e.status === 401 || e.status === 403) stopped = e;
@@ -184,7 +232,7 @@ function renderUploader() {
         if (stopped) break;
       }
     } finally {
-      const summary = `완료: ${ok}장${fail ? `, 실패 ${fail}장` : ''}`;
+      const summary = `완료: ${ok}장${skipped ? `(이미 있던 ${skipped}장 건너뜀)` : ''}${fail ? `, 실패 ${fail}장` : ''}`;
       prog.textContent = summary;
       if (tried < n) {
         // 로그인 만료·권한 없음으로 중단: 남은 파일이 있으니 100%로 보이지 않게
@@ -200,7 +248,10 @@ function renderUploader() {
       dropWake();
     }
     picked = picked.filter(p => !p.li.classList.contains('done'));
-    if (!picked.length) acts.querySelector('#pgo').hidden = true;
+    savePending(picked.length);
+    const g = acts.querySelector('#pgo');
+    if (!picked.length) g.hidden = true;
+    else g.textContent = `남은 ${picked.length}장 다시 올리기`; // 실패·중단된 사진만 다시 보낸다
     loadGallery(true); // 방금 올린 사진이 보이게 목록을 다시 받는다
   };
 }
@@ -231,7 +282,7 @@ async function pruneThumbs(paths) {
   try { const c = await caches.open(CACHE); for (const u of staleThumbs((await c.keys()).map(r => r.url), paths)) await c.delete(u); } catch { /* 무시 */ }
 }
 function dropPhotoCache() {
-  try { localStorage.removeItem(LIST_KEY); } catch { /* 저장소 없음 */ }
+  try { localStorage.removeItem(LIST_KEY); localStorage.removeItem(PEND_KEY); } catch { /* 저장소 없음 */ }
   if (hasCache()) caches.delete(CACHE).catch(() => {});
 }
 function readList() { try { const v = JSON.parse(localStorage.getItem(LIST_KEY) || 'null'); return v && v.data ? v : null; } catch { return null; } }
@@ -267,10 +318,10 @@ function renderGallery(data, my) {
   const total = groups.reduce((n, g) => n + g.count, 0);
   if (!total) { root.innerHTML = '<p class="jempty">아직 올라간 가족 사진이 없습니다. 위에서 사진을 골라 올려 보세요.</p>'; return; }
   const mineCount = groups.reduce((n, g) => n + g.photos.filter(p => p.mine).length, 0);
-  root.innerHTML = groups.map(g => `<div class="pgroup"><h3>${esc(groupTitle(g))} <small>${g.count}장</small></h3><div class="pgrid">` +
+  root.innerHTML = groups.map(g => `<div class="pgroup"><h3>${esc(groupTitle(g))} <small>${g.count}장</small>${g.photos.some(p => p.mine) ? ' <button type="button" class="pdaysel" hidden>이 일차 내 사진 모두 선택</button>' : ''}</h3><div class="pgrid">` +
     g.photos.map(p => { const by = p.by || '알 수 없음'; return `<button type="button" class="pcell" data-path="${esc(p.path)}"${p.mine ? ' data-mine="1"' : ''} aria-label="${esc(`${shortTime(p.taken_at) || ''} ${by} 사진 원본 보기`.trim())}"><span class="pph"></span><b class="pby">${esc(by)}</b>${shortTime(p.taken_at) ? `<i>${esc(shortTime(p.taken_at))}</i>` : ''}</button>`; }).join('') +
     '</div></div>').join('') +
-    (mineCount ? '<div class="pdock pselbar"><p class="pselmsg" aria-live="polite"></p><div class="pactions"><button type="button" class="pbtn ghost" data-sel>사진 선택해서 지우기</button><button type="button" class="pbtn" data-del hidden disabled>선택한 사진 지우기</button><button type="button" class="pbtn ghost" data-selend hidden>선택 끝내기</button></div></div>' : '');
+    (mineCount ? '<div class="pdock pselbar"><p class="pselmsg" aria-live="polite"></p><div class="pactions"><button type="button" class="pbtn ghost" data-sel>사진 선택해서 지우기</button><button type="button" class="pbtn ghost" data-all hidden>내 사진 모두 선택</button><button type="button" class="pbtn" data-del hidden disabled>선택한 사진 지우기</button><button type="button" class="pbtn ghost" data-selend hidden>선택 끝내기</button></div></div>' : '');
   if (statusEl) statusEl.textContent = `가족 사진 ${total}장 · 사진을 누르면 원본을 봅니다.`;
   const cells = [...root.querySelectorAll('.pcell')];
   let selecting = false;
@@ -280,20 +331,25 @@ function renderGallery(data, my) {
     if (!bar) return;
     bar.querySelector('[data-sel]').hidden = selecting;
     bar.querySelector('[data-selend]').hidden = !selecting;
+    const all = bar.querySelector('[data-all]');
+    all.hidden = !selecting; all.textContent = chosen.size === mineCount ? '모두 선택 해제' : `내 사진 모두 선택(${mineCount}장)`;
+    root.querySelectorAll('.pdaysel').forEach(b => { b.hidden = !selecting; });
     const del = bar.querySelector('[data-del]');
     del.hidden = !selecting; del.disabled = !chosen.size;
     del.textContent = `선택한 ${chosen.size}장 지우기`;
     bar.querySelector('.pselmsg').textContent = selecting ? `내가 올린 사진(${mineCount}장)만 고를 수 있습니다. ${chosen.size}장 선택됨.` : '';
     root.classList.toggle('selecting', selecting);
   };
+  const pick = (c, on) => { on ? chosen.add(c.dataset.path) : chosen.delete(c.dataset.path); c.classList.toggle('sel', on); c.setAttribute('aria-pressed', String(on)); };
   cells.forEach(c => c.onclick = () => {
     if (!selecting) return openPhoto(c.dataset.path);
     if (!c.dataset.mine) return;
-    const on = !chosen.has(c.dataset.path);
-    on ? chosen.add(c.dataset.path) : chosen.delete(c.dataset.path);
-    c.classList.toggle('sel', on); c.setAttribute('aria-pressed', String(on));
+    pick(c, !chosen.has(c.dataset.path));
     showSel();
   });
+  // 한꺼번에: 일차별·전체. 이미 다 골라져 있으면 해제
+  const pickMany = cs => { const mine = cs.filter(c => c.dataset.mine); const on = mine.some(c => !chosen.has(c.dataset.path)); mine.forEach(c => pick(c, on)); showSel(); };
+  root.querySelectorAll('.pdaysel').forEach(b => b.onclick = () => pickMany([...b.closest('.pgroup').querySelectorAll('.pcell')]));
   if (bar) {
     bar.querySelector('[data-sel]').onclick = () => { selecting = true; showSel(); };
     bar.querySelector('[data-selend]').onclick = () => {
@@ -301,6 +357,7 @@ function renderGallery(data, my) {
       cells.forEach(c => { c.classList.remove('sel'); c.removeAttribute('aria-pressed'); });
       showSel();
     };
+    bar.querySelector('[data-all]').onclick = () => pickMany(cells);
     bar.querySelector('[data-del]').onclick = () => deletePhotos([...chosen], bar);
   }
   // 썸네일: 화면에 보일 때 폰 캐시 → 없으면 인증 fetch 후 캐시 → blob URL
@@ -368,7 +425,7 @@ async function openPhoto(p) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g18', i)));
+  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g19', i)));
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; shownFor = null; return showGate(access.state); }

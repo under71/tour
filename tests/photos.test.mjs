@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { photoDay, takenAtFor, previewLabel, checkFile, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, BIG_BATCH, listFresh, LIST_TTL_MS, overflowKeys, PHOTO_KEEP, staleThumbs, deleteSummary, PHOTO_API, MAX_BYTES } from '../journal/photoscore.js';
+import { photoDay, takenAtFor, previewLabel, checkFile, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, BIG_BATCH, listFresh, LIST_TTL_MS, overflowKeys, PHOTO_KEEP, staleThumbs, deleteSummary, knownDigests, hex10, shouldRetry, NET_RETRIES, fileKey, pendingNote, PHOTO_API, MAX_BYTES } from '../journal/photoscore.js';
 import { tripDayFor } from '../journal/core.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -80,7 +80,7 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   const sec = h.slice(h.indexOf('<section id="photos">'), h.indexOf('</section>', h.indexOf('<section id="photos">')));
   assert.ok(sec.includes('<h2>가족 사진</h2>') && sec.includes('id="pupload" hidden') && sec.includes('id="pgallery"'));
   assert.ok(sec.includes('로그인'));
-  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g18"></script>'));
+  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g19"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
   // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
@@ -145,7 +145,9 @@ test('photos.js: 업로드는 XHR(진행률), 토큰 게이트 유지, 나머지
   // 업로드는 더 이상 authFetch를 쓰지 않는다
   assert.ok(!/authFetch\(uploadUrl/.test(p));
   const go = p.slice(p.indexOf("box.querySelector('#pgo').onclick"), p.indexOf('// ── 폰 캐시 ──'));
-  assert.ok(!go.includes('authFetch') && go.includes('uploadFile('));
+  // 업로드 버튼 안의 authFetch는 올리기 전 목록 조회(건너뛸 사진 판정) 한 번뿐, 업로드 자체는 XHR
+  assert.deepEqual(go.match(/authFetch\([^)]*\)/g), ['authFetch(`${PHOTO_API}/list`)']);
+  assert.ok(go.includes('uploadFile('));
   assert.ok(go.includes('e.status === 401 || e.status === 403'), '401/403이면 중단');
   assert.ok(go.includes('loadGallery(true)'));
   // 진행바 마크업·접근성
@@ -331,4 +333,34 @@ test('올린 사람 표시·선택 삭제: 내 사진만 고르고, 서버 /dele
   assert.match(js, /LIST_KEY = 'tp_list2'/); // 이전 형식(올린 사람 없음) 저장 목록은 버린다
   const html = read('spain/index.html');
   assert.match(html, /#pgallery\.selecting \.pcell:not\(\[data-mine\]\)\{opacity:\.35/);
+});
+
+test('끊긴 업로드: 서버에 있는 사진은 해시로 건너뛰고, 연결 끊김만 다시 시도, 남은 장수 기록', () => {
+  const data = { groups: [{ photos: [{ path: 'day2_2026-12-17/20261217-120000_0a1b2c3d4e_IMG_1.jpg' }, { path: 'day2_2026-12-17/weird.jpg' }] }] };
+  assert.deepEqual([...knownDigests(data)], ['0a1b2c3d4e']);
+  assert.equal(knownDigests(null).size, 0);
+  assert.equal(hex10(new Uint8Array([0x0a, 0x1b, 0x2c, 0x3d, 0x4e, 0xff]).buffer), '0a1b2c3d4e');
+  assert.equal(shouldRetry(0, 1), true); assert.equal(shouldRetry(0, NET_RETRIES), false);
+  for (const st of [401, 403, 413, 415, 500]) assert.equal(shouldRetry(st, 1), false, st);
+  assert.equal(fileKey({ name: 'a.jpg', size: 3, lastModified: 9 }), fileKey({ name: 'a.jpg', size: 3, lastModified: 10 }));
+  const now = Date.parse('2026-12-17T12:00:00Z');
+  assert.match(pendingNote({ n: 37, t: now - 5 * 60000 }, now), /^5분 전 올리기가 37장 남은 채 멈췄습니다/);
+  assert.equal(pendingNote({ n: 0, t: now }, now), '');
+  assert.equal(pendingNote(null, now), '');
+  const js = read('journal/photos.js');
+  const go = js.slice(js.indexOf("box.querySelector('#pgo').onclick"), js.indexOf('// ── 폰 캐시 ──'));
+  assert.match(go, /crypto\.subtle\.digest\('SHA-256', await f\.arrayBuffer\(\)\)/);
+  assert.match(go, /known\.has\(h\)/);
+  assert.match(go, /if \(!shouldRetry\(e\.status, attempt\)\) throw e;/);
+  assert.match(go, /await waitBack\(attempt\)/);
+  assert.match(go, /if \(h\) known\.add\(h\);/);
+  assert.match(go, /남은 \$\{picked\.length\}장 다시 올리기/);
+  assert.match(go, /savePending\(picked\.length\)/);
+  assert.match(js, /localStorage\.removeItem\(PEND_KEY\)/); // 로그아웃이면 기록도 지움
+  // 여러 번 나눠 고르기(더하기), 같은 파일은 한 번만
+  assert.match(js, /filter\(f => !have\.has\(fileKey\(f\)\)\)/);
+  assert.match(js, /if \(!picked\.length\) clear\(\);/);
+  // 삭제 선택: 전체·일차별 한꺼번에
+  assert.match(js, /data-all hidden>내 사진 모두 선택/);
+  assert.match(js, /class="pdaysel" hidden>이 일차 내 사진 모두 선택/);
 });
