@@ -2,10 +2,10 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g17';
-import { photoMeta } from './exif.js?v=20261217g17';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleThumbs, PHOTO_API } from './photoscore.js?v=20261217g17';
-import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g17';
+import { SUPABASE_URL } from './config.js?v=20261217g18';
+import { photoMeta } from './exif.js?v=20261217g18';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleThumbs, deleteSummary, PHOTO_API } from './photoscore.js?v=20261217g18';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g18';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -208,7 +208,7 @@ function renderUploader() {
 // ── 폰 캐시 ──
 // 사진 파일 이름에 고유값이 붙어 같은 경로는 내용이 같다 → 한 번 받은 썸네일·원본은 Cache Storage에서 꺼낸다(서버 응답은 그대로 no-store).
 // 목록은 localStorage에 두고 LIST_TTL_MS 안에는 다시 묻지 않는다. 로그아웃·다른 계정이면 모두 지운다.
-const CACHE = 'tour-photos-v1', LIST_KEY = 'tp_list';
+const CACHE = 'tour-photos-v1', LIST_KEY = 'tp_list2';
 const hasCache = () => typeof caches !== 'undefined';
 async function cachedBlob(kind, path) {
   const url = fileUrl(kind, path);
@@ -266,12 +266,43 @@ function renderGallery(data, my) {
   const groups = data.groups || [];
   const total = groups.reduce((n, g) => n + g.count, 0);
   if (!total) { root.innerHTML = '<p class="jempty">아직 올라간 가족 사진이 없습니다. 위에서 사진을 골라 올려 보세요.</p>'; return; }
+  const mineCount = groups.reduce((n, g) => n + g.photos.filter(p => p.mine).length, 0);
   root.innerHTML = groups.map(g => `<div class="pgroup"><h3>${esc(groupTitle(g))} <small>${g.count}장</small></h3><div class="pgrid">` +
-    g.photos.map(p => `<button type="button" class="pcell" data-path="${esc(p.path)}" aria-label="${esc((shortTime(p.taken_at) || '') + ' 사진 원본 보기')}"><span class="pph"></span>${shortTime(p.taken_at) ? `<i>${esc(shortTime(p.taken_at))}</i>` : ''}</button>`).join('') +
-    '</div></div>').join('');
+    g.photos.map(p => { const by = p.by || '알 수 없음'; return `<button type="button" class="pcell" data-path="${esc(p.path)}"${p.mine ? ' data-mine="1"' : ''} aria-label="${esc(`${shortTime(p.taken_at) || ''} ${by} 사진 원본 보기`.trim())}"><span class="pph"></span><b class="pby">${esc(by)}</b>${shortTime(p.taken_at) ? `<i>${esc(shortTime(p.taken_at))}</i>` : ''}</button>`; }).join('') +
+    '</div></div>').join('') +
+    (mineCount ? '<div class="pdock pselbar"><p class="pselmsg" aria-live="polite"></p><div class="pactions"><button type="button" class="pbtn ghost" data-sel>사진 선택해서 지우기</button><button type="button" class="pbtn" data-del hidden disabled>선택한 사진 지우기</button><button type="button" class="pbtn ghost" data-selend hidden>선택 끝내기</button></div></div>' : '');
   if (statusEl) statusEl.textContent = `가족 사진 ${total}장 · 사진을 누르면 원본을 봅니다.`;
   const cells = [...root.querySelectorAll('.pcell')];
-  cells.forEach(c => c.onclick = () => openPhoto(c.dataset.path));
+  let selecting = false;
+  const chosen = new Set();
+  const bar = root.querySelector('.pselbar');
+  const showSel = () => {
+    if (!bar) return;
+    bar.querySelector('[data-sel]').hidden = selecting;
+    bar.querySelector('[data-selend]').hidden = !selecting;
+    const del = bar.querySelector('[data-del]');
+    del.hidden = !selecting; del.disabled = !chosen.size;
+    del.textContent = `선택한 ${chosen.size}장 지우기`;
+    bar.querySelector('.pselmsg').textContent = selecting ? `내가 올린 사진(${mineCount}장)만 고를 수 있습니다. ${chosen.size}장 선택됨.` : '';
+    root.classList.toggle('selecting', selecting);
+  };
+  cells.forEach(c => c.onclick = () => {
+    if (!selecting) return openPhoto(c.dataset.path);
+    if (!c.dataset.mine) return;
+    const on = !chosen.has(c.dataset.path);
+    on ? chosen.add(c.dataset.path) : chosen.delete(c.dataset.path);
+    c.classList.toggle('sel', on); c.setAttribute('aria-pressed', String(on));
+    showSel();
+  });
+  if (bar) {
+    bar.querySelector('[data-sel]').onclick = () => { selecting = true; showSel(); };
+    bar.querySelector('[data-selend]').onclick = () => {
+      selecting = false; chosen.clear();
+      cells.forEach(c => { c.classList.remove('sel'); c.removeAttribute('aria-pressed'); });
+      showSel();
+    };
+    bar.querySelector('[data-del]').onclick = () => deletePhotos([...chosen], bar);
+  }
   // 썸네일: 화면에 보일 때 폰 캐시 → 없으면 인증 fetch 후 캐시 → blob URL
   const load = async c => {
     if (c.dataset.loaded) return; c.dataset.loaded = '1';
@@ -287,6 +318,27 @@ function renderGallery(data, my) {
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); load(e.target); } }), { rootMargin: '300px' });
     cells.forEach(c => io.observe(c));
   } else cells.forEach(load);
+}
+
+// 선택한 사진 지우기: 서버가 자기 사진만 휴지통 폴더로 옮긴다. 끝나면 폰 캐시에서도 빼고 목록을 다시 받는다.
+async function deletePhotos(paths, bar) {
+  if (!paths.length || !confirm(`선택한 사진 ${paths.length}장을 지울까요?\n가족 사진에서 사라집니다.`)) return;
+  const msg = bar.querySelector('.pselmsg');
+  bar.querySelectorAll('button').forEach(b => b.disabled = true);
+  msg.textContent = `${paths.length}장 지우는 중…`;
+  let r;
+  try {
+    r = await (await authFetch(`${PHOTO_API}/delete`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paths }) })).json();
+  } catch (e) {
+    msg.textContent = e.message;
+    bar.querySelectorAll('button').forEach(b => b.disabled = false);
+    return;
+  }
+  if (hasCache()) {
+    try { const c = await caches.open(CACHE); for (const p of r.deleted || []) { await c.delete(fileUrl('thumb', p)); await c.delete(fileUrl('photo', p)); } } catch { /* 무시 */ }
+  }
+  await loadGallery(true);
+  if (statusEl) statusEl.textContent = deleteSummary(r);
 }
 
 let viewer = null;
@@ -316,7 +368,7 @@ async function openPhoto(p) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g17', i)));
+  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g18', i)));
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; shownFor = null; return showGate(access.state); }

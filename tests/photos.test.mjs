@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { photoDay, takenAtFor, previewLabel, checkFile, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, BIG_BATCH, listFresh, LIST_TTL_MS, overflowKeys, PHOTO_KEEP, staleThumbs, PHOTO_API, MAX_BYTES } from '../journal/photoscore.js';
+import { photoDay, takenAtFor, previewLabel, checkFile, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, BIG_BATCH, listFresh, LIST_TTL_MS, overflowKeys, PHOTO_KEEP, staleThumbs, deleteSummary, PHOTO_API, MAX_BYTES } from '../journal/photoscore.js';
 import { tripDayFor } from '../journal/core.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -80,7 +80,7 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   const sec = h.slice(h.indexOf('<section id="photos">'), h.indexOf('</section>', h.indexOf('<section id="photos">')));
   assert.ok(sec.includes('<h2>가족 사진</h2>') && sec.includes('id="pupload" hidden') && sec.includes('id="pgallery"'));
   assert.ok(sec.includes('로그인'));
-  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g17"></script>'));
+  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g18"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
   // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
@@ -311,4 +311,24 @@ test('photos.js 캐시: Cache Storage·목록 캐시, 업로드·새로고침은
   assert.ok(tail.includes("if (ev !== 'SIGNED_OUT' && email && email === shownFor) return;"));
   assert.ok(tail.includes('reinit();') && !/\binit\(\);/.test(tail.slice(tail.indexOf('onAuthChange'))));
   assert.ok(p.includes('if (running) { again = true; return running; }'));
+});
+
+test('올린 사람 표시·선택 삭제: 내 사진만 고르고, 서버 /delete(JSON)로 보내고, 끝나면 캐시 정리·목록 강제 갱신', () => {
+  assert.equal(deleteSummary({ deleted: ['a', 'b'], refused: [] }), '2장 지웠습니다.');
+  assert.match(deleteSummary({ deleted: ['a'], refused: [{ path: 'b', reason: 'not yours' }] }), /1장 지웠습니다\. 1장은 지우지 못했습니다/);
+  assert.equal(deleteSummary({ deleted: [], refused: [] }), '지운 사진이 없습니다.');
+  const js = read('journal/photos.js');
+  assert.match(js, /class="pby">\$\{esc\(by\)\}/);
+  assert.match(js, /p\.by \|\| '알 수 없음'/);
+  assert.match(js, /if \(!c\.dataset\.mine\) return;/);           // 남의 사진은 선택 안 됨
+  assert.match(js, /mineCount \? '<div class="pdock pselbar">/);    // 내 사진이 없으면 선택 바 없음
+  const del = js.slice(js.indexOf('async function deletePhotos'), js.indexOf('let viewer'));
+  assert.match(del, /confirm\(/);
+  assert.match(del, /authFetch\(`\$\{PHOTO_API\}\/delete`, \{ method: 'POST', headers: \{ 'Content-Type': 'application\/json' \}/);
+  assert.match(del, /c\.delete\(fileUrl\('thumb', p\)\); await c\.delete\(fileUrl\('photo', p\)\)/);
+  assert.match(del, /loadGallery\(true\)/);
+  assert.doesNotMatch(js, EMAIL_RE);
+  assert.match(js, /LIST_KEY = 'tp_list2'/); // 이전 형식(올린 사람 없음) 저장 목록은 버린다
+  const html = read('spain/index.html');
+  assert.match(html, /#pgallery\.selecting \.pcell:not\(\[data-mine\]\)\{opacity:\.35/);
 });

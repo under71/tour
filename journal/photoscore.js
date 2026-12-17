@@ -122,3 +122,10 @@ export function staleThumbs(cachedUrls, paths) {
   const keep = new Set(paths.map(p => fileUrl('thumb', p)));
   return cachedUrls.filter(u => u.includes('/thumb/') && !keep.has(u));
 }
+
+// 삭제 결과 안내. 서버는 자기 사진만 지우고(휴지통으로 옮김) 나머지는 사유와 함께 돌려준다.
+export function deleteSummary(r) {
+  const d = (r && r.deleted || []).length, f = (r && r.refused || []).length;
+  if (!d && !f) return '지운 사진이 없습니다.';
+  return `${d}장 지웠습니다.` + (f ? ` ${f}장은 지우지 못했습니다(내가 올린 사진만 지울 수 있습니다).` : '');
+}
