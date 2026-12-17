@@ -2,10 +2,10 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g20';
-import { photoMeta } from './exif.js?v=20261217g20';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleThumbs, deleteSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g20';
-import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g20';
+import { SUPABASE_URL } from './config.js?v=20261217g21';
+import { photoMeta } from './exif.js?v=20261217g21';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleThumbs, swipeDir, deleteSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g21';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g21';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -343,7 +343,7 @@ function renderGallery(data, my) {
   };
   const pick = (c, on) => { on ? chosen.add(c.dataset.path) : chosen.delete(c.dataset.path); c.classList.toggle('sel', on); c.setAttribute('aria-pressed', String(on)); };
   cells.forEach(c => c.onclick = () => {
-    if (!selecting) return openPhoto(c.dataset.path);
+    if (!selecting) return openPhoto(cells.map(x => x.dataset.path), cells.indexOf(c)); // 갤러리 순서대로 좌우 넘김
     if (!c.dataset.mine) return;
     pick(c, !chosen.has(c.dataset.path));
     showSel();
@@ -399,34 +399,58 @@ async function deletePhotos(paths, bar) {
   if (statusEl) statusEl.textContent = deleteSummary(r);
 }
 
-let viewer = null;
-async function openPhoto(p) {
+let viewer = null, vPaths = [], vIdx = 0, vTok = 0, vUrls = [];
+const vFree = () => { vUrls.forEach(u => URL.revokeObjectURL(u)); vUrls = []; };
+// 한 장을 크게: 썸네일을 먼저 크게 보여 주고 원본으로 바꾼다. 좌우 스와이프·화살표 키·‹ › 버튼으로 이전·다음.
+async function openPhoto(paths, idx) {
   if (!viewer) {
     viewer = document.createElement('dialog'); viewer.className = 'pview';
-    viewer.innerHTML = '<button type="button" class="pbtn pclose">닫기</button><p class="pvst"></p><img alt="원본 사진">';
+    viewer.innerHTML = '<div class="pvbar"><button type="button" class="pbtn pclose">닫기</button><span class="pvno" aria-live="polite"></span></div><p class="pvst"></p><div class="pvstage"><button type="button" class="pvnav" data-d="-1" aria-label="이전 사진">‹</button><img alt="사진"><button type="button" class="pvnav" data-d="1" aria-label="다음 사진">›</button></div>';
     viewer.querySelector('.pclose').onclick = () => viewer.close();
-    viewer.addEventListener('close', () => { const i = viewer.querySelector('img'); if (i.src.startsWith('blob:')) URL.revokeObjectURL(i.src); i.removeAttribute('src'); });
+    viewer.querySelectorAll('.pvnav').forEach(b => b.onclick = () => showAt(vIdx + Number(b.dataset.d)));
+    viewer.addEventListener('close', () => { vTok++; vFree(); viewer.querySelector('img').removeAttribute('src'); });
     viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); });
+    viewer.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') showAt(vIdx - 1); else if (e.key === 'ArrowRight') showAt(vIdx + 1); });
+    // 스와이프: 가로로 50px 넘게, 세로보다 크게 움직였을 때만(세로 스크롤·확대와 구분)
+    let sx = null, sy = 0;
+    const stage = viewer.querySelector('.pvstage');
+    stage.addEventListener('touchstart', e => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } else sx = null; }, { passive: true });
+    stage.addEventListener('touchend', e => {
+      if (sx === null) return;
+      const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
+      const d = swipeDir(dx, dy); if (d) showAt(vIdx + d);
+    }, { passive: true });
     document.body.append(viewer);
   }
+  vPaths = paths; viewer.showModal(); showAt(idx);
+}
+async function showAt(i) {
+  if (i < 0 || i >= vPaths.length) return;
+  vIdx = i; const tok = ++vTok, p = vPaths[i];
   const img = viewer.querySelector('img'), st = viewer.querySelector('.pvst');
-  st.textContent = '원본을 불러오는 중…'; img.hidden = true;
-  viewer.showModal();
+  viewer.querySelector('.pvno').textContent = `${i + 1} / ${vPaths.length}`;
+  viewer.querySelectorAll('.pvnav').forEach(b => { b.disabled = (i + Number(b.dataset.d)) < 0 || (i + Number(b.dataset.d)) >= vPaths.length; });
+  viewer.querySelector('a.pbtn')?.remove();
+  vFree(); img.removeAttribute('src'); img.hidden = true; st.textContent = '원본을 불러오는 중…';
+  const put = blob => { const u = URL.createObjectURL(blob); vUrls.push(u); img.src = u; img.hidden = false; };
+  try { const t = await cachedBlob('thumb', p); if (tok === vTok) put(t); } catch { /* 썸네일 없으면 원본만 */ }
   try {
     const blob = await cachedBlob('photo', p);
-    const u = URL.createObjectURL(blob);
-    img.onload = () => { st.textContent = ''; img.hidden = false; };
-    img.onerror = () => { st.textContent = '이 브라우저는 이 형식(HEIC 등)을 바로 보여주지 못합니다. 아래 버튼으로 내려받아 보세요.'; };
-    img.src = u;
+    if (tok !== vTok) return; // 그 사이 다른 사진으로 넘어감
+    const u = URL.createObjectURL(blob); vUrls.push(u);
+    const full = new Image();
+    full.onload = () => { if (tok === vTok) { img.src = u; img.hidden = false; st.textContent = ''; } };
+    full.onerror = () => { if (tok === vTok) st.textContent = '이 브라우저는 이 형식(HEIC 등)을 바로 보여주지 못합니다. 아래 버튼으로 내려받아 보세요.'; };
+    full.src = u;
     const a = document.createElement('a'); a.className = 'pbtn'; a.textContent = '원본 내려받기'; a.href = u; a.download = p.split('/').pop();
-    viewer.querySelector('a.pbtn')?.remove(); viewer.insertBefore(a, img);
-  } catch (e) { st.textContent = e.message; }
+    viewer.querySelector('.pvbar').append(a);
+  } catch (e) { if (tok === vTok) st.textContent = e.message; }
 }
 
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g20', i)));
+  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g21', i)));
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; shownFor = null; return showGate(access.state); }

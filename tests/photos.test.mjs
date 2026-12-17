@@ -80,7 +80,7 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   const sec = h.slice(h.indexOf('<section id="photos">'), h.indexOf('</section>', h.indexOf('<section id="photos">')));
   assert.ok(sec.includes('<h2>가족 사진</h2>') && sec.includes('id="pupload" hidden') && sec.includes('id="pgallery"'));
   assert.ok(sec.includes('로그인'));
-  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g20"></script>'));
+  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g21"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
   // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
@@ -372,4 +372,23 @@ test('업로드가 다 끝나면 선택을 비우고 완료 안내, 숨긴 버�
   assert.ok(go.indexOf('clear();') < go.indexOf('loadGallery(true)'));
   const h = readFileSync(new URL('../spain/index.html', import.meta.url), 'utf8');
   assert.ok(h.includes('#photos .pbtn[hidden]{display:none}'), '.pbtn inline-flex가 [hidden]을 이기면 버튼이 남는다');
+});
+
+test('사진 크게 보기: 좌우 스와이프 방향 판정', async () => {
+  const { swipeDir } = await import('../journal/photoscore.js');
+  assert.equal(swipeDir(-80, 10), 1);   // 왼쪽으로 밀면 다음
+  assert.equal(swipeDir(80, 10), -1);   // 오른쪽이면 이전
+  assert.equal(swipeDir(-30, 0), 0);    // 짧으면 무시
+  assert.equal(swipeDir(-80, 120), 0);  // 세로 스크롤이 더 크면 무시
+});
+
+test('사진 크게 보기: 갤러리 순서로 열고 이전·다음 버튼·키·스와이프, 늦게 온 원본은 버림', () => {
+  const p = readFileSync(new URL('../journal/photos.js', import.meta.url), 'utf8');
+  assert.ok(p.includes('openPhoto(cells.map(x => x.dataset.path), cells.indexOf(c))'));
+  const v = p.slice(p.indexOf('async function openPhoto'), p.indexOf('async function init()'));
+  assert.ok(v.includes('aria-label="이전 사진"') && v.includes('aria-label="다음 사진"'));
+  assert.ok(v.includes("'ArrowLeft'") && v.includes("'ArrowRight'") && v.includes('swipeDir(dx, dy)'));
+  assert.ok(v.includes("cachedBlob('thumb', p)") && v.indexOf("cachedBlob('thumb', p)") < v.indexOf("cachedBlob('photo', p)"), '썸네일 먼저');
+  assert.ok(v.includes('if (tok !== vTok) return;'), '넘긴 뒤 도착한 원본 무시');
+  assert.ok(v.includes("addEventListener('close'") && v.includes('vFree()'), '닫으면 blob URL 해제');
 });

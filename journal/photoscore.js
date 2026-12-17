@@ -155,3 +155,9 @@ export function pendingNote(p, now = Date.now()) {
   const ago = min < 1 ? '방금' : min < 60 ? `${min}분 전` : `${Math.round(min / 60)}시간 전`;
   return `${ago} 올리기가 ${p.n}장 남은 채 멈췄습니다. 같은 사진들을 다시 고르면 이미 올라간 사진은 건너뛰고 남은 것만 올립니다.`;
 }
+
+// 스와이프 방향: 왼쪽으로 밀면 다음(+1), 오른쪽이면 이전(-1). 짧거나 세로가 더 크면 0
+export function swipeDir(dx, dy, min = 50) {
+  if (Math.abs(dx) < min || Math.abs(dx) <= Math.abs(dy)) return 0;
+  return dx < 0 ? 1 : -1;
+}
