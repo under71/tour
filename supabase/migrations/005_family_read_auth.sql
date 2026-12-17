@@ -37,3 +37,12 @@ insert into storage.buckets (id, name, public) values ('trip-photos', 'trip-phot
 drop policy if exists trip_photos_read on storage.objects;
 create policy trip_photos_read on storage.objects for select to authenticated
   using (bucket_id = 'trip-photos' and public.is_family());
+
+-- ── service_role 테이블 권한 (대시보드에서 이미 실행함, 기록용) ─────────
+-- 이유: crosspost-feed / post-to-threads Edge Function은 service role 키로 entries·family·secrets_threads를
+--       조회·갱신한다. service role은 RLS를 우회하지만 테이블 GRANT는 따로 필요하다. 권한이 없으면
+--       "permission denied for table ..." 오류로 함수가 실패한다.
+-- grant는 이미 부여된 권한이면 아무 변화가 없으므로 다시 실행해도 안전하다.
+grant select, insert, update, delete on public.entries to service_role;
+grant select on public.family to service_role;
+grant select, insert, update, delete on public.secrets_threads to service_role;
