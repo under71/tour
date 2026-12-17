@@ -142,7 +142,7 @@ test('write.html hides the form until the Google login gate resolves', () => {
   assert.match(h, /id="gate" hidden data-auth-gate="google"/);
   assert.ok(h.includes('구글 계정으로 로그인'));
   assert.ok(h.includes('id="logout"') && h.includes('id="whoami"'));
-  assert.match(h, /journal\/write\.js\?v=20261217g6/);
+  assert.match(h, /journal\/write\.js\?v=20261217g7/);
   assert.ok(!/로그인 없이\)|보기는 누구나/.test(h), 'no open-reading wording');
 });
 
@@ -224,13 +224,13 @@ test('spain page journal lead says family login only', () => {
   assert.ok(sec.includes('가족 4명만 보고 쓸 수') && sec.includes('로그인'));
 });
 
-// ── 캐시버스터 g6 ──
-const V = '?v=20261217g6';
-test('cache buster g6: every local import and script src is versioned, no g5/g4/g3/g2 left', () => {
+// ── 캐시버스터 g7 ──
+const V = '?v=20261217g7';
+test('cache buster g7: every local import and script src is versioned, no g6/g5/g4/g3/g2 left', () => {
   const files = readdirSync(new URL('../journal', import.meta.url)).filter(f => f.endsWith('.js')).map(f => 'journal/' + f);
   for (const p of [...files, 'write.html', 'spain/index.html']) {
     const s = read(p);
-    assert.ok(!/20261217g[0-5]\b/.test(s), p + ' has old buster');
+    assert.ok(!/20261217g[0-6]\b/.test(s), p + ' has old buster');
     for (const m of s.matchAll(/(?:from\s*|import\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) assert.ok(m[1].endsWith(V), `${p}: ${m[1]}`);
   }
   assert.ok(read('spain/index.html').includes('src="../journal/feed.js' + V + '"'));

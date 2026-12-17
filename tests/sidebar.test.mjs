@@ -9,7 +9,7 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
 test('메뉴 항목 목록과 순서', () => {
   assert.deepEqual(S.MENU, [
-    ['대시보드', '#dashboard'], ['일차별 일정', '#map'], ['여행일기', '#journal'], ['방문지', '#places'], ['식당 정보', '#food'],
+    ['대시보드', '#dashboard'], ['일차별 일정', '#map'], ['여행일기', '#journal'], ['방문지', '#places'], ['패키지 포함 식사', '#food'],
     ['일기 쓰기', '../write.html'], ['마지막 날', '#lastday'], ['쇼핑 가이드', '#shop'],
     ['준비·유의', '#prep'], ['별첨', '#annex'], ['홈', '../']
   ]);
@@ -73,6 +73,6 @@ test('채팅보다 낮은 z-index, 왼쪽 배치, 접근성 속성', () => {
 test('spain/index.html 에 sidebar.js defer 태그 1개(g6)', () => {
   const h = read('spain/index.html');
   const tags = h.match(/<script[^>]*sidebar\.js[^>]*><\/script>/g) || [];
-  assert.deepEqual(tags, ['<script defer src="sidebar.js?v=20261217g6"></script>']);
+  assert.deepEqual(tags, ['<script defer src="sidebar.js?v=20261217g7"></script>']);
   assert.ok(h.indexOf('sidebar.js') > h.indexOf('assets/chat.js'), '채팅 스크립트 뒤에 로드');
 });
