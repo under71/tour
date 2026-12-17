@@ -2,9 +2,9 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g12';
-import { photoMeta } from './exif.js?v=20261217g12';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, PHOTO_API } from './photoscore.js?v=20261217g12';
+import { SUPABASE_URL } from './config.js?v=20261217g13';
+import { photoMeta } from './exif.js?v=20261217g13';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, PHOTO_API } from './photoscore.js?v=20261217g13';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -74,7 +74,7 @@ function showGate(state) {
 // ── 업로드 ──
 function renderUploader() {
   box.hidden = false;
-  box.innerHTML = `<label class="pbtn ppick">사진 고르기<input type="file" id="pfile" accept="image/jpeg,image/png,image/heic,image/heif,image/webp,.heic,.heif" multiple hidden></label>
+  box.innerHTML = `<label class="pbtn ppick">사진 고르기<input type="file" id="pfile" accept="image/jpeg,image/png,image/heic,image/heif,image/webp,.heic,.heif" multiple></label>
 <p class="pnote">사진의 촬영 시각(EXIF)으로 일차를 나눠 NAS에 원본 그대로 저장합니다. 촬영 시각이 없으면 파일 날짜, 그것도 없으면 올린 시각 기준입니다. 한 장 최대 50MB.</p>
 <ul class="ppreview" id="ppreview"></ul>
 <p class="pnote" id="psel" aria-live="polite"></p>
@@ -86,7 +86,18 @@ function renderUploader() {
   const resetOverall = () => { overall.hidden = true; obar.classList.remove('fail'); setBar(obar, 0); otext.textContent = ''; };
   const clear = () => { previews.forEach(u => URL.revokeObjectURL(u)); previews = []; picked = []; list.innerHTML = ''; acts.hidden = true; input.value = ''; box.querySelector('#pprog').textContent = ''; box.querySelector('#psel').textContent = ''; box.querySelector('#pgo').hidden = false; resetOverall(); };
   box.querySelector('#pclear').onclick = clear;
+  // 모바일은 파일 선택기가 닫힌 뒤 입력으로 포커스를 되돌리며 스크롤한다. 선택기 열기 직전 위치를 기억해 되돌린다.
+  // 업로드 완료·갤러리 갱신 뒤에는 복원하지 않는다(그 사이 사용자가 스크롤할 수 있다).
+  let pickScrollY = null;
+  const restorePickScroll = () => {
+    if (pickScrollY === null) return;
+    const y = pickScrollY; pickScrollY = null;
+    window.scrollTo(0, y);
+    requestAnimationFrame(() => window.scrollTo(0, y)); // 포커스 스크롤이 change 뒤에 오는 브라우저 대비
+  };
+  input.onclick = () => { pickScrollY = window.scrollY; };
   input.onchange = async () => {
+    restorePickScroll(); // await 전에 동기 실행
     const files = takePickedFiles(input); // 반드시 clear()보다 먼저: clear()가 input.value=''로 선택을 지운다
     clear();
     const sel = box.querySelector('#psel');
@@ -238,7 +249,7 @@ async function openPhoto(p) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await import('./api.js?v=20261217g12');
+  api = api || await import('./api.js?v=20261217g13');
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; return showGate(access.state); }

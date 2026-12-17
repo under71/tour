@@ -80,7 +80,7 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   const sec = h.slice(h.indexOf('<section id="photos">'), h.indexOf('</section>', h.indexOf('<section id="photos">')));
   assert.ok(sec.includes('<h2>가족 사진</h2>') && sec.includes('id="pupload" hidden') && sec.includes('id="pgallery"'));
   assert.ok(sec.includes('로그인'));
-  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g12"></script>'));
+  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g13"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
   // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
@@ -205,4 +205,34 @@ test('photos.js: onchange는 clear() 전에 파일을 꺼내고, 선택 상태·
   const tail = p.slice(p.lastIndexOf('init().then('));
   assert.ok(tail.includes('.catch(') && tail.includes('가족 사진을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.') && tail.includes('esc('));
   assert.ok(tail.includes('api?.onAuthChange?.('), 'onAuthChange 등록 유지');
+});
+
+test('사진 1장 선택 후 맨 위로 튀지 않음: 파일 입력은 hidden 없이 라벨을 덮고, 선택 전 위치를 복원', () => {
+  const p = read('journal/photos.js');
+  const tag = p.match(/<input type="file" id="pfile"[^>]*>/);
+  assert.ok(tag, 'pfile 입력 존재');
+  assert.ok(!/\shidden[\s>]/.test(tag[0]), 'pfile 입력에 hidden 없음(display:none이면 포커스 복귀 시 0,0으로 스크롤)');
+  assert.ok(tag[0].includes('multiple') && tag[0].includes('accept="image/jpeg,image/png,image/heic,image/heif,image/webp,.heic,.heif"'));
+  assert.ok(/<label class="pbtn ppick">사진 고르기<input type="file" id="pfile"[^>]*><\/label>/.test(p), '라벨 ppick 안에 입력');
+  const h = read('spain/index.html');
+  const css = h.split('\n').filter(l => /^#photos \.ppick/.test(l)).join('\n');
+  assert.ok(css.includes('#photos .ppick{position:relative}'));
+  const inp = css.match(/#photos \.ppick input\{([^}]*)\}/);
+  assert.ok(inp && inp[1].includes('position:absolute') && inp[1].includes('inset:0') && inp[1].includes('opacity:0'));
+  assert.ok(/#photos \.ppick:focus-within\{outline:3px solid var\(--accent\)/.test(css));
+  assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(/i.test(css), '하드코딩 색 없음');
+  // 이중 방어: click에서 저장 → onchange 첫 await 전에 scrollTo + rAF 복원
+  const up = p.slice(p.indexOf('function renderUploader'), p.indexOf("box.querySelector('#pgo').onclick"));
+  assert.ok(/input\.onclick = \(\) => \{ pickScrollY = window\.scrollY; \}/.test(up), 'click 시 scrollY 저장');
+  const rs = up.slice(up.indexOf('const restorePickScroll'), up.indexOf('input.onclick'));
+  assert.ok(rs.includes('window.scrollTo(0, y)') && rs.includes('requestAnimationFrame(() => window.scrollTo(0, y))') && rs.includes('pickScrollY = null'));
+  assert.ok(rs.indexOf('pickScrollY = null') < rs.indexOf('requestAnimationFrame'), '복원 뒤 저장값 비움');
+  const oc = up.slice(up.indexOf('input.onchange'));
+  const r = oc.indexOf('restorePickScroll()'), aw = oc.indexOf('await ');
+  assert.ok(r > 0 && aw > 0 && r < aw, 'await photoMeta 전에 복원');
+  assert.ok(r < oc.indexOf('takePickedFiles(input)') && oc.indexOf('takePickedFiles(input)') < oc.indexOf('clear();'), '복사 먼저, clear 나중 유지');
+  // 업로드 완료·갤러리 갱신 뒤에는 강제 복원 없음
+  const go = p.slice(p.indexOf("box.querySelector('#pgo').onclick"), p.indexOf('// ── 갤러리 ──'));
+  const gal = p.slice(p.indexOf('async function loadGallery'), p.indexOf('let viewer'));
+  assert.ok(!/scrollTo|restorePickScroll/.test(go + gal));
 });
