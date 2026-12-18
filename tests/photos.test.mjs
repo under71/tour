@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { photoDay, takenAtFor, previewLabel, checkFile, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, BIG_BATCH, listFresh, LIST_TTL_MS, overflowKeys, PHOTO_KEEP, staleThumbs, deleteSummary, knownDigests, hex10, shouldRetry, NET_RETRIES, fileKey, pendingNote, PHOTO_API, MAX_BYTES } from '../journal/photoscore.js';
+import { photoDay, takenAtFor, previewLabel, checkFile, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, BIG_BATCH, listFresh, LIST_TTL_MS, overflowKeys, PHOTO_KEEP, staleCached, deleteSummary, knownDigests, hex10, shouldRetry, NET_RETRIES, fileKey, pendingNote, PHOTO_API, MAX_BYTES } from '../journal/photoscore.js';
 import { tripDayFor } from '../journal/core.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -80,7 +80,7 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   const sec = h.slice(h.indexOf('<section id="photos">'), h.indexOf('</section>', h.indexOf('<section id="photos">')));
   assert.ok(sec.includes('<h2>가족 사진</h2>') && sec.includes('id="pupload" hidden') && sec.includes('id="pgallery"'));
   assert.ok(sec.includes('로그인'));
-  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g23"></script>'));
+  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g24"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
   // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
@@ -285,7 +285,8 @@ test('폰 캐시 규칙: 목록 1분, 원본 최근 30장, 지워진 사진 썸�
   assert.deepEqual(overflowKeys(['a', 'b', 'c'], 2), ['a']);
   assert.deepEqual(overflowKeys(['a'], 2), []);
   const t = p => fileUrl('thumb', p), o = p => fileUrl('photo', p);
-  assert.deepEqual(staleThumbs([t('d1/a.jpg'), t('d1/b.jpg'), o('d1/b.jpg')], ['d1/a.jpg']), [t('d1/b.jpg')], '원본 키는 건드리지 않는다');
+  assert.deepEqual(staleCached([t('d1/a.jpg'), o('d1/a.jpg'), t('d1/b.jpg'), o('d1/b.jpg'), 'https://x/other'], ['d1/a.jpg']), [t('d1/b.jpg'), o('d1/b.jpg')], '다른 가족이 지운 사진은 썸네일·원본 모두');
+  assert.deepEqual(staleCached([t('d1/a.jpg'), o('d1/a.jpg')], []), [t('d1/a.jpg'), o('d1/a.jpg')], '갤러리가 비면 모두 정리');
 });
 
 test('photos.js 캐시: Cache Storage·목록 캐시, 업로드·새로고침은 강제 갱신, 로그아웃 시 삭제, 같은 계정 이벤트는 다시 그리지 않음', () => {

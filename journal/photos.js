@@ -2,10 +2,10 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g23';
-import { photoMeta } from './exif.js?v=20261217g23';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleThumbs, swipeDir, deleteSummary, restoreSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g23';
-import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g23';
+import { SUPABASE_URL } from './config.js?v=20261217g24';
+import { photoMeta } from './exif.js?v=20261217g24';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleCached, swipeDir, deleteSummary, restoreSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g24';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g24';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -278,9 +278,9 @@ async function cachedBlob(kind, path) {
 async function trimPhotos(c) {
   try { for (const u of overflowKeys((await c.keys()).map(r => r.url).filter(u => u.includes('/photo/')))) await c.delete(u); } catch { /* 정리 실패는 무시 */ }
 }
-async function pruneThumbs(paths) {
+async function pruneCache(paths) {
   if (!hasCache()) return;
-  try { const c = await caches.open(CACHE); for (const u of staleThumbs((await c.keys()).map(r => r.url), paths)) await c.delete(u); } catch { /* 무시 */ }
+  try { const c = await caches.open(CACHE); for (const u of staleCached((await c.keys()).map(r => r.url), paths)) await c.delete(u); } catch { /* 무시 */ }
 }
 function dropPhotoCache() {
   try { localStorage.removeItem(LIST_KEY); localStorage.removeItem(PEND_KEY); } catch { /* 저장소 없음 */ }
@@ -308,7 +308,7 @@ async function loadGallery(force = false) {
   }
   if (my !== seq) return;
   saveList(data);
-  pruneThumbs((data.groups || []).flatMap(g => g.photos.map(p => p.path)));
+  pruneCache((data.groups || []).flatMap(g => g.photos.map(p => p.path)));
   if (saved && JSON.stringify(saved.data) === JSON.stringify(data)) return; // 바뀐 게 없으면 다시 그리지 않는다
   renderGallery(data, my);
 }
@@ -317,7 +317,7 @@ function renderGallery(data, my) {
   freeBlobs();
   const groups = data.groups || [];
   const total = groups.reduce((n, g) => n + g.count, 0);
-  if (!total) { root.innerHTML = '<p class="jempty">아직 올라간 가족 사진이 없습니다. 위에서 사진을 골라 올려 보세요.</p><p><button type="button" class="pbtn ghost" data-trash>휴지통</button></p>'; root.querySelector('[data-trash]').onclick = openTrash; return; }
+  if (!total) { root.innerHTML = '<p class="jempty">지금 보이는 가족 사진이 없습니다. 위의 사진 고르기로 올리거나, 지운 사진은 휴지통에서 되살릴 수 있습니다.</p><p><button type="button" class="pbtn ghost" data-trash>휴지통 열기</button></p>'; root.querySelector('[data-trash]').onclick = openTrash; if (statusEl) statusEl.textContent = '가족 사진 0장'; return; }
   root.innerHTML = groups.map(g => `<div class="pgroup"><h3>${esc(groupTitle(g))} <small>${g.count}장</small> <button type="button" class="pdaysel" hidden>이 일차 사진 모두 선택</button></h3><div class="pgrid">` +
     g.photos.map(p => { const by = p.by || '알 수 없음'; return `<button type="button" class="pcell" data-path="${esc(p.path)}"${p.mine ? ' data-mine="1"' : ''} aria-label="${esc(`${shortTime(p.taken_at) || ''} ${by} 사진 원본 보기`.trim())}"><span class="pph"></span><b class="pby">${esc(by)}</b>${shortTime(p.taken_at) ? `<i>${esc(shortTime(p.taken_at))}</i>` : ''}</button>`; }).join('') +
     '</div></div>').join('') +
@@ -491,7 +491,7 @@ async function showAt(i) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g23', i)));
+  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g24', i)));
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; shownFor = null; return showGate(access.state); }

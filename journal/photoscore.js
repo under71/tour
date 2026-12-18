@@ -118,9 +118,10 @@ export function overflowKeys(keys, keep = PHOTO_KEEP) {
   return keys.length > keep ? keys.slice(0, keys.length - keep) : [];
 }
 // 새 목록에 없는 썸네일 캐시 URL(서버에서 지워진 사진)
-export function staleThumbs(cachedUrls, paths) {
-  const keep = new Set(paths.map(p => fileUrl('thumb', p)));
-  return cachedUrls.filter(u => u.includes('/thumb/') && !keep.has(u));
+// 목록에 없는(다른 가족이 지운) 사진의 썸네일·원본 캐시 키. 목록을 새로 받을 때마다 정리한다.
+export function staleCached(cachedUrls, paths) {
+  const keep = new Set(paths.flatMap(p => [fileUrl('thumb', p), fileUrl('photo', p)]));
+  return cachedUrls.filter(u => (u.includes('/thumb/') || u.includes('/photo/')) && !keep.has(u));
 }
 
 // 삭제 결과 안내. 서버는 자기 사진만 지우고(휴지통으로 옮김) 나머지는 사유와 함께 돌려준다.
