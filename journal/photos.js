@@ -2,10 +2,10 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g22';
-import { photoMeta } from './exif.js?v=20261217g22';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleThumbs, swipeDir, deleteSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g22';
-import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g22';
+import { SUPABASE_URL } from './config.js?v=20261217g23';
+import { photoMeta } from './exif.js?v=20261217g23';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleThumbs, swipeDir, deleteSummary, restoreSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g23';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g23';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -317,41 +317,39 @@ function renderGallery(data, my) {
   freeBlobs();
   const groups = data.groups || [];
   const total = groups.reduce((n, g) => n + g.count, 0);
-  if (!total) { root.innerHTML = '<p class="jempty">아직 올라간 가족 사진이 없습니다. 위에서 사진을 골라 올려 보세요.</p>'; return; }
-  const mineCount = groups.reduce((n, g) => n + g.photos.filter(p => p.mine).length, 0);
-  root.innerHTML = groups.map(g => `<div class="pgroup"><h3>${esc(groupTitle(g))} <small>${g.count}장</small>${g.photos.some(p => p.mine) ? ' <button type="button" class="pdaysel" hidden>이 일차 내 사진 모두 선택</button>' : ''}</h3><div class="pgrid">` +
+  if (!total) { root.innerHTML = '<p class="jempty">아직 올라간 가족 사진이 없습니다. 위에서 사진을 골라 올려 보세요.</p><p><button type="button" class="pbtn ghost" data-trash>휴지통</button></p>'; root.querySelector('[data-trash]').onclick = openTrash; return; }
+  root.innerHTML = groups.map(g => `<div class="pgroup"><h3>${esc(groupTitle(g))} <small>${g.count}장</small> <button type="button" class="pdaysel" hidden>이 일차 사진 모두 선택</button></h3><div class="pgrid">` +
     g.photos.map(p => { const by = p.by || '알 수 없음'; return `<button type="button" class="pcell" data-path="${esc(p.path)}"${p.mine ? ' data-mine="1"' : ''} aria-label="${esc(`${shortTime(p.taken_at) || ''} ${by} 사진 원본 보기`.trim())}"><span class="pph"></span><b class="pby">${esc(by)}</b>${shortTime(p.taken_at) ? `<i>${esc(shortTime(p.taken_at))}</i>` : ''}</button>`; }).join('') +
     '</div></div>').join('') +
-    (mineCount ? '<div class="pdock pselbar"><p class="pselmsg" aria-live="polite"></p><div class="pactions"><button type="button" class="pbtn ghost" data-sel>사진 선택해서 지우기</button><button type="button" class="pbtn ghost" data-all hidden>내 사진 모두 선택</button><button type="button" class="pbtn" data-del hidden disabled>선택한 사진 지우기</button><button type="button" class="pbtn ghost" data-selend hidden>선택 끝내기</button></div></div>' : '');
+    '<div class="pdock pselbar"><p class="pselmsg" aria-live="polite"></p><div class="pactions"><button type="button" class="pbtn ghost" data-sel>사진 선택해서 지우기</button><button type="button" class="pbtn ghost" data-trash>휴지통</button><button type="button" class="pbtn ghost" data-all hidden>모두 선택</button><button type="button" class="pbtn" data-del hidden disabled>선택한 사진 지우기</button><button type="button" class="pbtn ghost" data-selend hidden>선택 끝내기</button></div></div>';
   if (statusEl) statusEl.textContent = `가족 사진 ${total}장 · 사진을 누르면 원본을 봅니다.`;
   const cells = [...root.querySelectorAll('.pcell')];
   let selecting = false;
   const chosen = new Set();
   const bar = root.querySelector('.pselbar');
   const showSel = () => {
-    if (!bar) return;
-    bar.querySelector('[data-sel]').hidden = selecting;
+    bar.querySelector('[data-sel]').hidden = selecting; bar.querySelector('[data-trash]').hidden = selecting;
     bar.querySelector('[data-selend]').hidden = !selecting;
     const all = bar.querySelector('[data-all]');
-    all.hidden = !selecting; all.textContent = chosen.size === mineCount ? '모두 선택 해제' : `내 사진 모두 선택(${mineCount}장)`;
+    all.hidden = !selecting; all.textContent = chosen.size === total ? '모두 선택 해제' : `모두 선택(${total}장)`;
     root.querySelectorAll('.pdaysel').forEach(b => { b.hidden = !selecting; });
     const del = bar.querySelector('[data-del]');
     del.hidden = !selecting; del.disabled = !chosen.size;
     del.textContent = `선택한 ${chosen.size}장 지우기`;
-    bar.querySelector('.pselmsg').textContent = selecting ? `내가 올린 사진(${mineCount}장)만 고를 수 있습니다. ${chosen.size}장 선택됨.` : '';
+    bar.querySelector('.pselmsg').textContent = selecting ? `지울 사진을 누르세요. ${chosen.size}장 선택됨. 지운 사진은 휴지통에서 되살릴 수 있습니다.` : '';
     root.classList.toggle('selecting', selecting);
   };
   const pick = (c, on) => { on ? chosen.add(c.dataset.path) : chosen.delete(c.dataset.path); c.classList.toggle('sel', on); c.setAttribute('aria-pressed', String(on)); };
   cells.forEach(c => c.onclick = () => {
     if (!selecting) return openPhoto(cells.map(x => ({ path: x.dataset.path, by: x.querySelector('.pby')?.textContent || '' })), cells.indexOf(c)); // 갤러리 순서대로 좌우 넘김
-    if (!c.dataset.mine) return;
     pick(c, !chosen.has(c.dataset.path));
     showSel();
   });
   // 한꺼번에: 일차별·전체. 이미 다 골라져 있으면 해제
-  const pickMany = cs => { const mine = cs.filter(c => c.dataset.mine); const on = mine.some(c => !chosen.has(c.dataset.path)); mine.forEach(c => pick(c, on)); showSel(); };
+  const pickMany = cs => { const on = cs.some(c => !chosen.has(c.dataset.path)); cs.forEach(c => pick(c, on)); showSel(); };
   root.querySelectorAll('.pdaysel').forEach(b => b.onclick = () => pickMany([...b.closest('.pgroup').querySelectorAll('.pcell')]));
-  if (bar) {
+  {
+    bar.querySelector('[data-trash]').onclick = openTrash;
     bar.querySelector('[data-sel]').onclick = () => { selecting = true; showSel(); };
     bar.querySelector('[data-selend]').onclick = () => {
       selecting = false; chosen.clear();
@@ -380,7 +378,7 @@ function renderGallery(data, my) {
 
 // 선택한 사진 지우기: 서버가 자기 사진만 휴지통 폴더로 옮긴다. 끝나면 폰 캐시에서도 빼고 목록을 다시 받는다.
 async function deletePhotos(paths, bar) {
-  if (!paths.length || !confirm(`선택한 사진 ${paths.length}장을 지울까요?\n가족 사진에서 사라집니다.`)) return;
+  if (!paths.length || !confirm(`선택한 사진 ${paths.length}장을 지울까요?\n가족 사진에서 빠지고 휴지통으로 갑니다. 휴지통에서 되살릴 수 있습니다.`)) return;
   const msg = bar.querySelector('.pselmsg');
   bar.querySelectorAll('button').forEach(b => b.disabled = true);
   msg.textContent = `${paths.length}장 지우는 중…`;
@@ -397,6 +395,48 @@ async function deletePhotos(paths, bar) {
   }
   await loadGallery(true);
   if (statusEl) statusEl.textContent = deleteSummary(r);
+}
+
+// 휴지통: 가족 누구나 지운 사진을 보고 되살린다(서버 trash/ 폴더, 올린 사람·지운 사람·지운 시각 표시)
+let trashDlg = null, trashUrls = [];
+async function openTrash() {
+  if (!trashDlg) {
+    trashDlg = document.createElement('dialog'); trashDlg.className = 'pview ptrash';
+    trashDlg.innerHTML = '<div class="pvbar"><button type="button" class="pbtn pclose">닫기</button><b>휴지통</b><button type="button" class="pbtn" data-all hidden>모두 되살리기</button></div><p class="pvst" aria-live="polite"></p><ul class="ptlist"></ul>';
+    trashDlg.querySelector('.pclose').onclick = () => trashDlg.close();
+    trashDlg.addEventListener('close', () => { trashUrls.forEach(u => URL.revokeObjectURL(u)); trashUrls = []; });
+    trashDlg.addEventListener('click', e => { if (e.target === trashDlg) trashDlg.close(); });
+    document.body.append(trashDlg);
+  }
+  if (!trashDlg.open) trashDlg.showModal();
+  const st = trashDlg.querySelector('.pvst'), ul = trashDlg.querySelector('.ptlist'), all = trashDlg.querySelector('[data-all]');
+  st.textContent = '휴지통을 불러오는 중…'; ul.innerHTML = ''; all.hidden = true;
+  let items;
+  try { items = (await (await authFetch(`${PHOTO_API}/trash`)).json()).items || []; } catch (e) { st.textContent = e.message; return; }
+  st.textContent = items.length ? `지운 사진 ${items.length}장 · 되살리면 원래 일차로 돌아갑니다.` : '휴지통이 비어 있습니다.';
+  all.hidden = !items.length;
+  all.onclick = () => restorePhotos(items.map(x => x.id));
+  ul.innerHTML = items.map(x => `<li><span class="pph"></span><div><p>올린 사람 <b>${esc(x.by || '알 수 없음')}</b> · 지운 사람 <b>${esc(x.deleted_by || '기록 없음')}</b></p><p class="pnote">${esc(trashWhen(x.deleted_at))}에 지움${shortTime(x.taken_at) ? ` · 찍은 시각 ${esc(shortTime(x.taken_at))}` : ''}</p><button type="button" class="pbtn ghost" data-id="${esc(x.id)}">되살리기</button></div></li>`).join('');
+  ul.querySelectorAll('[data-id]').forEach(b => b.onclick = () => restorePhotos([b.dataset.id]));
+  ul.querySelectorAll('li').forEach(async (li, k) => {
+    if (!items[k].thumb) return;
+    try {
+      const u = URL.createObjectURL(await (await authFetch(`${PHOTO_API}/trashthumb/${encodeURIComponent(items[k].id)}`)).blob());
+      trashUrls.push(u); const img = document.createElement('img'); img.alt = ''; img.src = u; li.querySelector('.pph').replaceWith(img);
+    } catch { /* 썸네일 없으면 빈 칸 */ }
+  });
+}
+const trashWhen = iso => { try { return new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) + '(한국)'; } catch { return ''; } };
+async function restorePhotos(ids) {
+  const st = trashDlg.querySelector('.pvst');
+  trashDlg.querySelectorAll('button:not(.pclose)').forEach(b => b.disabled = true);
+  st.textContent = `${ids.length}장 되살리는 중…`;
+  let r;
+  try { r = await (await authFetch(`${PHOTO_API}/restore`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) })).json(); }
+  catch (e) { st.textContent = e.message; trashDlg.querySelectorAll('button').forEach(b => b.disabled = false); return; }
+  await loadGallery(true);
+  await openTrash();
+  st.textContent = restoreSummary(r) + ' ' + st.textContent;
 }
 
 let viewer = null, vPaths = [], vIdx = 0, vTok = 0, vUrls = [];
@@ -451,7 +491,7 @@ async function showAt(i) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g22', i)));
+  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g23', i)));
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; shownFor = null; return showGate(access.state); }

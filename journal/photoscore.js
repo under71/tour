@@ -127,7 +127,7 @@ export function staleThumbs(cachedUrls, paths) {
 export function deleteSummary(r) {
   const d = (r && r.deleted || []).length, f = (r && r.refused || []).length;
   if (!d && !f) return '지운 사진이 없습니다.';
-  return `${d}장 지웠습니다.` + (f ? ` ${f}장은 지우지 못했습니다(내가 올린 사진만 지울 수 있습니다).` : '');
+  return `${d}장 지웠습니다. 휴지통에서 되살릴 수 있습니다.` + (f ? ` ${f}장은 지우지 못했습니다(이미 지워졌거나 없는 사진).` : '');
 }
 
 // ── 끊긴 업로드 이어 올리기 ──
@@ -160,4 +160,9 @@ export function pendingNote(p, now = Date.now()) {
 export function swipeDir(dx, dy, min = 50) {
   if (Math.abs(dx) < min || Math.abs(dx) <= Math.abs(dy)) return 0;
   return dx < 0 ? 1 : -1;
+}
+
+export function restoreSummary(r) {
+  const d = (r && r.restored || []).length, ex = (r && r.refused || []).filter(x => x.reason === 'exists').length, f = (r && r.refused || []).length - ex;
+  return `${d}장 되살렸습니다.` + (ex ? ` ${ex}장은 같은 사진이 이미 있어 그대로 두었습니다.` : '') + (f ? ` ${f}장은 되살리지 못했습니다.` : '');
 }

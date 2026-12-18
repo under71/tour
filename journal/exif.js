@@ -1,7 +1,7 @@
 // JPEG EXIF 파서(외부 라이브러리 없음). 촬영 일시와 GPS 위도/경도만 읽는다.
 // GPS 좌표는 장소 판정에만 쓰고 화면 표시·업로드·저장에는 절대 쓰지 않는다(photoMeta가 좌표를 버린다).
-import { nearestPlace } from './places.js?v=20261217g22';
-import { madridDate } from './core.js?v=20261217g22';
+import { nearestPlace } from './places.js?v=20261217g23';
+import { madridDate } from './core.js?v=20261217g23';
 
 const TAG_DATETIME = 0x0132, TAG_EXIF_IFD = 0x8769, TAG_GPS_IFD = 0x8825, TAG_DTO = 0x9003;
 const SIZE = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };

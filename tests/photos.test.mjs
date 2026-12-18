@@ -80,7 +80,7 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   const sec = h.slice(h.indexOf('<section id="photos">'), h.indexOf('</section>', h.indexOf('<section id="photos">')));
   assert.ok(sec.includes('<h2>가족 사진</h2>') && sec.includes('id="pupload" hidden') && sec.includes('id="pgallery"'));
   assert.ok(sec.includes('로그인'));
-  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g22"></script>'));
+  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g23"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
   // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
@@ -315,15 +315,15 @@ test('photos.js 캐시: Cache Storage·목록 캐시, 업로드·새로고침은
   assert.ok(p.includes('if (running) { again = true; return running; }'));
 });
 
-test('올린 사람 표시·선택 삭제: 내 사진만 고르고, 서버 /delete(JSON)로 보내고, 끝나면 캐시 정리·목록 강제 갱신', () => {
-  assert.equal(deleteSummary({ deleted: ['a', 'b'], refused: [] }), '2장 지웠습니다.');
-  assert.match(deleteSummary({ deleted: ['a'], refused: [{ path: 'b', reason: 'not yours' }] }), /1장 지웠습니다\. 1장은 지우지 못했습니다/);
+test('올린 사람 표시·선택 삭제: 가족 누구의 사진이든 고르고, 서버 /delete(JSON)로 보내고, 끝나면 캐시 정리·목록 강제 갱신', () => {
+  assert.equal(deleteSummary({ deleted: ['a', 'b'], refused: [] }), '2장 지웠습니다. 휴지통에서 되살릴 수 있습니다.');
+  assert.match(deleteSummary({ deleted: ['a'], refused: [{ path: 'b', reason: 'not found' }] }), /1장 지웠습니다\. .* 1장은 지우지 못했습니다/);
   assert.equal(deleteSummary({ deleted: [], refused: [] }), '지운 사진이 없습니다.');
   const js = read('journal/photos.js');
   assert.match(js, /class="pby">\$\{esc\(by\)\}/);
   assert.match(js, /p\.by \|\| '알 수 없음'/);
-  assert.match(js, /if \(!c\.dataset\.mine\) return;/);           // 남의 사진은 선택 안 됨
-  assert.match(js, /mineCount \? '<div class="pdock pselbar">/);    // 내 사진이 없으면 선택 바 없음
+  assert.doesNotMatch(js, /dataset\.mine/);                         // 남의 사진도 선택된다
+  assert.match(js, /휴지통에서 되살릴 수 있습니다/);
   const del = js.slice(js.indexOf('async function deletePhotos'), js.indexOf('let viewer'));
   assert.match(del, /confirm\(/);
   assert.match(del, /authFetch\(`\$\{PHOTO_API\}\/delete`, \{ method: 'POST', headers: \{ 'Content-Type': 'application\/json' \}/);
@@ -332,7 +332,7 @@ test('올린 사람 표시·선택 삭제: 내 사진만 고르고, 서버 /dele
   assert.doesNotMatch(js, EMAIL_RE);
   assert.match(js, /LIST_KEY = 'tp_list2'/); // 이전 형식(올린 사람 없음) 저장 목록은 버린다
   const html = read('spain/index.html');
-  assert.match(html, /#pgallery\.selecting \.pcell:not\(\[data-mine\]\)\{opacity:\.35/);
+  assert.doesNotMatch(html, /:not\(\[data-mine\]\)/);
 });
 
 test('끊긴 업로드: 서버에 있는 사진은 해시로 건너뛰고, 연결 끊김만 다시 시도, 남은 장수 기록', () => {
@@ -361,8 +361,8 @@ test('끊긴 업로드: 서버에 있는 사진은 해시로 건너뛰고, 연�
   assert.match(js, /filter\(f => !have\.has\(fileKey\(f\)\)\)/);
   assert.match(js, /if \(!picked\.length\) clear\(\);/);
   // 삭제 선택: 전체·일차별 한꺼번에
-  assert.match(js, /data-all hidden>내 사진 모두 선택/);
-  assert.match(js, /class="pdaysel" hidden>이 일차 내 사진 모두 선택/);
+  assert.match(js, /data-all hidden>모두 선택/);
+  assert.match(js, /class="pdaysel" hidden>이 일차 사진 모두 선택/);
 });
 
 test('업로드가 다 끝나면 선택을 비우고 완료 안내, 숨긴 버튼은 실제로 숨김', () => {
@@ -392,4 +392,17 @@ test('사진 크게 보기: 갤러리 순서로 열고 이전·다음 버튼·�
   assert.ok(v.includes("cachedBlob('thumb', p)") && v.indexOf("cachedBlob('thumb', p)") < v.indexOf("cachedBlob('photo', p)"), '썸네일 먼저');
   assert.ok(v.includes('if (tok !== vTok) return;'), '넘긴 뒤 도착한 원본 무시');
   assert.ok(v.includes("addEventListener('close'") && v.includes('vFree()'), '닫으면 blob URL 해제');
+});
+
+test('휴지통: 목록(올린 사람·지운 사람)·썸네일·되살리기 후 갤러리 강제 갱신', async () => {
+  const { restoreSummary } = await import('../journal/photoscore.js');
+  assert.equal(restoreSummary({ restored: ['a'], refused: [] }), '1장 되살렸습니다.');
+  assert.match(restoreSummary({ restored: [], refused: [{ reason: 'exists' }, { reason: 'not found' }] }), /1장은 같은 사진이 이미 있어.*1장은 되살리지 못했습니다/);
+  const js = readFileSync(new URL('../journal/photos.js', import.meta.url), 'utf8');
+  const t = js.slice(js.indexOf('async function openTrash'), js.indexOf('let viewer'));
+  assert.ok(t.includes('authFetch(`${PHOTO_API}/trash`)') && t.includes('/trashthumb/${encodeURIComponent(items[k].id)}'));
+  assert.ok(t.includes("x.deleted_by || '기록 없음'") && t.includes("x.by || '알 수 없음'"));
+  assert.ok(t.includes('authFetch(`${PHOTO_API}/restore`') && t.indexOf('loadGallery(true)') > t.indexOf('/restore'));
+  assert.ok(t.includes("timeZone: 'Asia/Seoul'"));
+  assert.ok((js.match(/data-trash/g) || []).length >= 3, '갤러리 바와 빈 갤러리 모두 휴지통 버튼');
 });
