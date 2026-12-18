@@ -2,11 +2,11 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g31';
-import { photoMeta } from './exif.js?v=20261217g31';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleCached, swipeDir, favFilter, favChips, FAV, deleteSummary, restoreSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g31';
-import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g31';
-import { placeGroups } from './moments.js?v=20261217g31';
+import { SUPABASE_URL } from './config.js?v=20261217g32';
+import { photoMeta } from './exif.js?v=20261217g32';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleCached, swipeDir, favFilter, favChips, FAV, deleteSummary, restoreSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g32';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g32';
+import { placeGroups } from './moments.js?v=20261217g32';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -385,7 +385,7 @@ function renderGallery(data, my) {
     bar.querySelector('[data-trash]').onclick = openTrash;
     // 게시물 초안: 서버가 아빠 계정에만 drafter를 준다(/moments도 서버가 다시 막는다)
     bar.querySelector('[data-draft]')?.addEventListener('click', async () => {
-      try { (await importRetry(i => import(retryUrl('./momentsui.js?v=20261217g31', i)))).openMoments({ authFetch, cachedBlob, esc, PHOTO_API, listEntries: () => api.listEntries() }); }
+      try { (await importRetry(i => import(retryUrl('./momentsui.js?v=20261217g32', i)))).openMoments({ authFetch, cachedBlob, esc, PHOTO_API, listEntries: () => api.listEntries() }); }
       catch { bar.querySelector('.pselmsg').textContent = '초안 화면을 불러오지 못했습니다. 새로고침 후 다시 눌러 주세요.'; }
     });
     bar.querySelector('[data-sel]').onclick = () => { selecting = true; showSel(); };
@@ -574,7 +574,7 @@ async function showAt(i) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g31', i)));
+  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g32', i)));
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; shownFor = null; return showGate(access.state); }

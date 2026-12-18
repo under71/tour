@@ -148,3 +148,24 @@ test('갤러리 장소별 보기: 시간순 묶음, 날 바뀌는 첫 묶음에 
   assert.match(g[3].title, /발렌시아 시내/);
   assert.equal(g[4].key, 'rest'); assert.equal(g[4].count, 1);
 });
+
+test('주제별 초안: 한 장소를 실외·실내·음식·기타로 나누고(2장 미만은 기타), 이동 중은 그대로, 게시 판정은 제목의 주제로', async () => {
+  const { splitThemes, draftFor, isPosted, momentLabel } = await import('../journal/moments.js');
+  const s = { city: '바르셀로나', spot: '성 가족 성당' };
+  const ms = groupMoments([ph('2026-12-17T10:00', { ...s, n: 'a', theme: '실외' }), ph('2026-12-17T10:05', { ...s, n: 'b', theme: '실외' }),
+    ph('2026-12-17T10:20', { ...s, n: 'c', theme: '실내' }), ph('2026-12-17T10:25', { ...s, n: 'd', theme: '실내' }),
+    ph('2026-12-17T10:30', { ...s, n: 'e', theme: '음식' }), ph('2026-12-17T10:40', { ...s, n: 'f', theme: null })]);
+  const parts = splitThemes(ms[0]);
+  assert.deepEqual(parts.map(m => [m.theme, m.photos.length, m.from, m.to]), [['실외', 2, '10:00', '10:05'], ['실내', 2, '10:20', '10:25'], ['기타', 2, '10:30', '10:40']]);
+  const d = draftFor(parts[1]);
+  assert.equal(d.title, '성 가족 성당 · 실내'); assert.match(d.body, /성 가족 성당 실내\.$/); assert.equal(d.place, '성 가족 성당');
+  assert.match(momentLabel(parts[0]), / · 실외 · 사진 2장$/);
+  assert.equal(draftFor(parts[2]).body.endsWith('성 가족 성당.'), true);   // 기타는 본문에 주제를 쓰지 않는다
+  assert.equal(isPosted(parts[0], [{ day: 2, place: '성 가족 성당', title: '성 가족 성당 · 실외' }]), true);
+  assert.equal(isPosted(parts[1], [{ day: 2, place: '성 가족 성당', title: '성 가족 성당 · 실외' }]), false);
+  // 한 주제뿐이면 나누지 않는다, 이동 중은 나누지 않는다
+  const one = groupMoments([ph('2026-12-17T10:00', { ...s, n: 'a', theme: '실외' }), ph('2026-12-17T10:05', { ...s, n: 'b', theme: '실내' })]);
+  assert.deepEqual(splitThemes(one[0]).map(m => m.theme), [undefined]);
+  const mv = groupMoments([ph('2026-12-17T10:00', { n: 'a', theme: '실외' }), ph('2026-12-17T10:05', { n: 'b', theme: '실내' }), ph('2026-12-17T10:06', { n: 'c', theme: '실내' }), ph('2026-12-17T10:07', { n: 'e', theme: '실외' })]);
+  assert.equal(splitThemes(mv[0]).length, 1);
+});

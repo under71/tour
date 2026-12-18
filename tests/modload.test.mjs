@@ -29,7 +29,7 @@ test('불러오기 실패 안내: 다시 불러오기 버튼, 오류 문구 이�
 test('가족 사진·여행일기: api.js는 재시도로 불러오고, 실패하면 다시 불러오기 안내', () => {
   for (const f of ['journal/photos.js', 'journal/feed.js']) {
     const s = read(f);
-    assert.match(s, /importRetry\(i => import\(retryUrl\('\.\/api\.js\?v=20261217g31', i\)\)\)/, f);
+    assert.match(s, /importRetry\(i => import\(retryUrl\('\.\/api\.js\?v=20261217g32', i\)\)\)/, f);
     assert.doesNotMatch(s, /await import\('\.\/api\.js/, f);
     assert.match(s, /\.catch\(e => \{[\s\S]*loadFailHtml\(/, f);
   }

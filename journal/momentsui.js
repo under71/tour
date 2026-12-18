@@ -1,8 +1,8 @@
 // 게시물 초안 화면(아빠만): 시간·장소 묶음 → 추천 사진 + 내 사진 2~3장 → 글쓰기 화면의 임시저장으로 넘긴다.
 // 게시(가족에게 공개)는 하지 않는다. 글쓰기 화면에서 아빠가 [올리기]→[이대로 올리기]를 눌러야 올라간다.
 // 서버(/moments)가 아빠 계정인지 다시 확인하고, 위치는 장소 이름만 준다(좌표 없음).
-import { groupMoments, recommend, recommendCount, momentLabel, draftFor, dayChecklist, isPosted, routeOf, PICK_MAX, INFER_MIN, pickable } from './moments.js?v=20261217g31';
-import { store } from './draft.js?v=20261217g31';
+import { splitThemes, groupMoments, recommend, recommendCount, momentLabel, draftFor, dayChecklist, isPosted, routeOf, PICK_MAX, INFER_MIN, pickable } from './moments.js?v=20261217g32';
+import { store } from './draft.js?v=20261217g32';
 
 const MAX = 10; // 글쓰기 화면 사진 상한과 같다
 let dlg = null, urls = [], deps = null, moments = [], entries = [];
@@ -23,7 +23,7 @@ export async function openMoments(d) {
   let photos;
   try { photos = (await (await deps.authFetch(`${deps.PHOTO_API}/moments`)).json()).photos || []; }
   catch (e) { dlg.querySelector('.pvst').textContent = e.message; return; }
-  moments = groupMoments(photos);
+  moments = groupMoments(photos).flatMap(splitThemes); // 장소마다 실외·실내·음식·기타 주제별 초안
   try { entries = await deps.listEntries(); } catch { entries = []; } // 이미 올린 글 표시용(못 읽으면 표시만 빠진다)
   showList();
 }
@@ -46,6 +46,7 @@ function showList() {
   const st = dlg.querySelector('.pvst'), ul = dlg.querySelector('.pmlist');
   const posted = moments.filter(m => isPosted(m, entries)).length, shown = moments.filter(m => showPosted || !isPosted(m, entries));
   st.innerHTML = moments.length ? `촬영 시각·위치로 초안 ${shown.length}개를 미리 만들었습니다. 날마다 이동한 순서대로 보여 줍니다. 아직 아무것도 게시되지 않았습니다.` +
+    (moments.some(m => m.photos.some(p => p.theme == null && m.kind !== 'move')) ? ' 주제(실외·실내·음식)를 확인 중인 사진은 기타에 두었습니다. 잠시 뒤 다시 열면 나뉩니다.' : '') +
     (posted ? ` <button type="button" class="pbtn ghost" data-posted>${showPosted ? '게시된 묶음 숨기기' : `이미 게시된 묶음 ${posted}개도 보기`}</button>` : '') : '묶을 사진이 없습니다.';
   dlg.querySelector('[data-posted]')?.addEventListener('click', () => { showPosted = !showPosted; showList(); });
   const { esc } = deps;
@@ -58,7 +59,7 @@ function showList() {
       (check.length ? `<p class="pmcheck">대표 관광지 ${check.map(c => `<span data-state="${c.posted ? 'posted' : c.photos ? 'ready' : 'none'}">${esc(c.name)} ${c.posted ? '✓ 게시됨' : c.photos ? '· 초안 있음' : '· 사진 없음'}</span>`).join(' ')}</p>` : '') + '</div></li>' +
       ms.map(m => {
         const i = moments.indexOf(m), d = draftFor(m), rec = recommend(m.photos, recommendCount(m));
-        return `<li class="pmdraft"><div><p><span class="pmkind" data-kind="${m.kind}">${KIND[m.kind]}</span>${isPosted(m, entries) ? ' <span class="pmkind" data-kind="posted">게시됨</span>' : ''} <small>${esc(momentLabel(m))}</small></p>` +
+        return `<li class="pmdraft"><div><p><span class="pmkind" data-kind="${m.kind}">${KIND[m.kind]}</span>${m.theme ? ` <span class="pmkind" data-kind="theme">${esc(m.theme)}</span>` : ''}${isPosted(m, entries) ? ' <span class="pmkind" data-kind="posted">게시됨</span>' : ''} <small>${esc(momentLabel(m))}</small></p>` +
           `<p class="pmtitle"><b>${esc(d.title)}</b></p><p>${esc(d.body)}</p><p class="pnote">${esc(d.tags)}</p>` +
           `<div class="pmstrip">${rec.length ? rec.map(p => `<span class="pph" data-path="${esc(p.path)}"></span>`).join('') : '<span class="pnote">추천할 사람 없는 사진이 없습니다. 직접 골라 주세요.</span>'}</div>` +
           `${m.uploadTimed ? `<p class="pnote">${m.uploadTimed}장은 촬영 정보가 없어 올린 시각 기준입니다.</p>` : ''}${m.inferred ? `<p class="pnote">${m.inferred}장은 위치 정보가 없어 가까운 시각(${INFER_MIN}분 안) 가족 사진 위치로 추정했습니다.</p>` : ''}` +

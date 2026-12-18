@@ -1,8 +1,8 @@
 // 게시물 초안(아빠만) 순수 로직: 사진 서버 /moments 결과 → 시간·장소 묶음, 추천 사진, 초안 글.
 // 사진: { path, by, mine, starBy, heartBy, taken_at:'YYYY-MM-DDTHH:MM', taken_source:'exif'|'upload', city, spot }
-import { dayForDate } from './autotags.js?v=20261217g31';
-import { BASE_TAGS, CITY_TAGS, DAY_PLACES } from './core.js?v=20261217g31';
-import { SPOTS } from './places.js?v=20261217g31';
+import { dayForDate } from './autotags.js?v=20261217g32';
+import { BASE_TAGS, CITY_TAGS, DAY_PLACES } from './core.js?v=20261217g32';
+import { SPOTS } from './places.js?v=20261217g32';
 
 export const GAP_MIN = 90;   // 이 시간보다 오래 비면 다른 묶음
 export const PICK_MAX = 3;   // 내 사진은 2~3장
@@ -70,7 +70,25 @@ export function dayChecklist(day, moments, entries = []) {
     posted: entries.some(e => e.day === day && e.place === name)
   }));
 }
-export const isPosted = (m, entries = []) => m.kind === 'spot' && entries.some(e => e.day === m.day && e.place === m.spot);
+// 주제로 나눈 초안은 제목에 주제가 들어간 글이 있어야 게시된 것으로 본다(실외만 올렸으면 실내 초안은 남는다)
+export const isPosted = (m, entries = []) => m.kind === 'spot' && entries.some(e => e.day === m.day && e.place === m.spot && (!m.theme || String(e.title || '').includes(m.theme)));
+
+// 주제(사진 서버가 이 맥에서 판정: 실외·실내·음식·기타, 확인 전 null)로 한 장소 묶음을 나눈다.
+// 이동 중 묶음은 나누지 않는다. 2장이 안 되는 주제는 기타로 모으고, 나눠 봐야 하나뿐이면 그대로 둔다.
+export const THEMES = ['실외', '실내', '음식', '기타'];
+export function splitThemes(m) {
+  if (m.kind === 'move') return [m];
+  const by = new Map(THEMES.map(t => [t, []]));
+  for (const p of m.photos) by.get(THEMES.includes(p.theme) ? p.theme : '기타').push(p);
+  for (const t of THEMES.slice(0, 3)) if (by.get(t).length < 2) { by.get('기타').push(...by.get(t)); by.set(t, []); }
+  const parts = THEMES.filter(t => by.get(t).length);
+  if (parts.length < 2) return [m];
+  return parts.map(t => {
+    const photos = by.get(t).sort((a, b) => mins(a.taken_at) - mins(b.taken_at));
+    return { ...m, theme: t, key: photos[0].path, photos, from: photos[0].taken_at.slice(11, 16), to: photos.at(-1).taken_at.slice(11, 16),
+      uploadTimed: photos.filter(p => p.taken_source !== 'exif').length, inferred: photos.filter(p => p.inferred).length };
+  });
+}
 
 // 추천 후보: 사람·손·바코드가 없다고 판정된(scene === true) 카메라 사진(EXIF)만. 사람이 나온 사진은 아빠가 직접 고른다.
 // 판정 전(null)·애매·실패(false)는 빼고, 화면 캡처처럼 촬영 정보가 없는 사진도 뺀다.
@@ -93,7 +111,7 @@ export const placeLabel = m => m.kind === 'move' ? `이동 중${m.fromCity ? ` �
 export const recommendCount = m => m.kind === 'move' ? 2 : 4; // 이동 중 사진은 가볍게 두 장
 export function momentLabel(m) {
   const [, mo, d] = m.date.split('-');
-  return `${m.day ? m.day + '일차 · ' : ''}${+mo}/${+d} ${m.from === m.to ? m.from : `${m.from}~${m.to}`} · ${placeLabel(m)} · 사진 ${m.photos.length}장`;
+  return `${m.day ? m.day + '일차 · ' : ''}${+mo}/${+d} ${m.from === m.to ? m.from : `${m.from}~${m.to}`} · ${placeLabel(m)}${m.theme ? ` · ${m.theme}` : ''} · 사진 ${m.photos.length}장`;
 }
 
 // 초안: 사실(날짜·시각·장소)만 적는다. 감상은 아빠가 쓴다(지어내지 않음).
@@ -109,8 +127,8 @@ export function draftFor(m) {
     body = m.fromCity && m.toCity ? `${when}, ${m.fromCity}에서 ${m.toCity}로 가는 길.` : m.fromCity ? `${when}, ${m.fromCity} 일정 중 이동하는 길.` : `${when}, 이동하는 길.`;
     tags.push('#이동중');
   } else {
-    title = (m.spot || (m.city ? `${m.city} 시내` : (m.day ? `${m.day}일차` : ''))) + (m.placeGuessed && m.city ? '(추정)' : '');
-    body = `${when}, ${placeLabel(m)}.`;
+    title = (m.spot || (m.city ? `${m.city} 시내` : (m.day ? `${m.day}일차` : ''))) + (m.placeGuessed && m.city ? '(추정)' : '') + (m.theme ? ` · ${m.theme}` : '');
+    body = `${when}, ${placeLabel(m)}${m.theme && m.theme !== '기타' ? ` ${m.theme}` : ''}.`;
   }
   return { day: Math.min(9, Math.max(1, m.day || 1)), place: m.spot || '', title, body, tags: tags.join(' ') };
 }
