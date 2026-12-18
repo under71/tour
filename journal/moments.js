@@ -1,17 +1,37 @@
 // 게시물 초안(아빠만) 순수 로직: 사진 서버 /moments 결과 → 시간·장소 묶음, 추천 사진, 초안 글.
 // 사진: { path, by, mine, starBy, heartBy, taken_at:'YYYY-MM-DDTHH:MM', taken_source:'exif'|'upload', city, spot }
-import { dayForDate } from './autotags.js?v=20261217g28';
-import { BASE_TAGS, CITY_TAGS, DAY_PLACES } from './core.js?v=20261217g28';
-import { SPOTS } from './places.js?v=20261217g28';
+import { dayForDate } from './autotags.js?v=20261217g29';
+import { BASE_TAGS, CITY_TAGS, DAY_PLACES } from './core.js?v=20261217g29';
+import { SPOTS } from './places.js?v=20261217g29';
 
 export const GAP_MIN = 90;   // 이 시간보다 오래 비면 다른 묶음
 export const PICK_MAX = 3;   // 내 사진은 2~3장
 const mins = t => { const m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) / 60000 : NaN; };
 const most = xs => { const c = new Map(); xs.filter(Boolean).forEach(x => c.set(x, (c.get(x) || 0) + 1)); return [...c].sort((a, b) => b[1] - a[1])[0]?.[0] || null; };
 
+// 위치 추정: 위치(GPS) 없이 촬영 시각(EXIF)만 있는 사진은, 가족 누구의 사진이든 앞뒤로 가장 가까운 GPS 사진과 비교한다.
+// INFER_MIN분 안에 있을 때만 쓰고, 앞뒤가 서로 다른 곳이면 같은 도시까지만(도시도 다르면 추정하지 않음). 추정한 사진은 inferred: true.
+// 올린 시각 기준 사진은 시각을 믿을 수 없어 추정하지 않는다.
+export const INFER_MIN = 20;
+export function inferPlaces(photos) {
+  const known = (photos || []).filter(p => p.city && p.taken_source === 'exif' && Number.isFinite(mins(p.taken_at))).sort((a, b) => mins(a.taken_at) - mins(b.taken_at));
+  return (photos || []).map(p => {
+    if (p.city || p.taken_source !== 'exif' || !Number.isFinite(mins(p.taken_at))) return p;
+    const t = mins(p.taken_at), near = q => q && Math.abs(mins(q.taken_at) - t) <= INFER_MIN ? q : null;
+    const after = known.findIndex(q => mins(q.taken_at) >= t);
+    const prev = near(after === -1 ? known.at(-1) : known[after - 1]), next = near(after === -1 ? null : known[after]);
+    if (!prev && !next) return p;
+    if (prev && next && (prev.city !== next.city || (prev.spot || null) !== (next.spot || null))) {
+      return prev.city === next.city ? { ...p, city: prev.city, spot: null, inferred: true } : p;
+    }
+    const q = prev || next;
+    return { ...p, city: q.city, spot: q.spot || null, inferred: true };
+  });
+}
+
 // 시각 순으로 훑어, 날짜가 바뀌거나 90분 넘게 비거나 알려진 장소가 바뀌면 새 묶음. 최신 묶음이 먼저.
 export function groupMoments(photos) {
-  const list = (photos || []).filter(p => Number.isFinite(mins(p.taken_at))).sort((a, b) => mins(a.taken_at) - mins(b.taken_at));
+  const list = inferPlaces(photos).filter(p => Number.isFinite(mins(p.taken_at))).sort((a, b) => mins(a.taken_at) - mins(b.taken_at));
   const out = [];
   let cur = null;
   for (const p of list) {
@@ -22,7 +42,9 @@ export function groupMoments(photos) {
   const ms = out.map(m => ({
     key: m.photos[0].path, date: m.date, day: dayForDate(m.date), from: m.photos[0].taken_at.slice(11, 16), to: m.photos.at(-1).taken_at.slice(11, 16),
     spot: most(m.photos.map(p => p.spot)), city: most(m.photos.map(p => p.city)), photos: m.photos,
-    uploadTimed: m.photos.filter(p => p.taken_source !== 'exif').length
+    uploadTimed: m.photos.filter(p => p.taken_source !== 'exif').length, inferred: m.photos.filter(p => p.inferred).length,
+    // 위치를 GPS로 확인한 사진이 하나도 없고 추정만 있으면 장소 뒤에 "(추정)"
+    placeGuessed: m.photos.some(p => p.inferred) && !m.photos.some(p => p.city && !p.inferred)
   }));
   // 종류: 관광지(명소 반경 안) · 시내(도시만) · 이동 중(위치 없음 — 휴게소·차 안 등). 이동 중은 앞뒤 묶음(없으면 그날 일정 도시)으로 출발·도착을 붙인다.
   ms.forEach((m, i) => {
@@ -63,7 +85,7 @@ export function recommend(photos, n = 4) {
 
 const ampm = hm => { const h = +hm.slice(0, 2); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${hm.slice(3)}`; };
 export const placeLabel = m => m.kind === 'move' ? `이동 중${m.fromCity ? ` · ${m.fromCity}${m.toCity ? ` → ${m.toCity}` : ''}` : ''}`
-  : [m.city, m.spot && m.spot !== m.city ? m.spot : ''].filter(Boolean).join(' ') + (m.kind === 'city' ? ' 시내' : '') || '장소 정보 없음';
+  : ([m.city, m.spot && m.spot !== m.city ? m.spot : ''].filter(Boolean).join(' ') + (m.kind === 'city' ? ' 시내' : '') + (m.placeGuessed ? '(추정)' : '')) || '장소 정보 없음';
 export const recommendCount = m => m.kind === 'move' ? 2 : 4; // 이동 중 사진은 가볍게 두 장
 export function momentLabel(m) {
   const [, mo, d] = m.date.split('-');
@@ -83,7 +105,7 @@ export function draftFor(m) {
     body = m.fromCity && m.toCity ? `${when}, ${m.fromCity}에서 ${m.toCity}로 가는 길.` : m.fromCity ? `${when}, ${m.fromCity} 일정 중 이동하는 길.` : `${when}, 이동하는 길.`;
     tags.push('#이동중');
   } else {
-    title = m.spot || (m.city ? `${m.city} 시내` : (m.day ? `${m.day}일차` : ''));
+    title = (m.spot || (m.city ? `${m.city} 시내` : (m.day ? `${m.day}일차` : ''))) + (m.placeGuessed && m.city ? '(추정)' : '');
     body = `${when}, ${placeLabel(m)}.`;
   }
   return { day: Math.min(9, Math.max(1, m.day || 1)), place: m.spot || '', title, body, tags: tags.join(' ') };

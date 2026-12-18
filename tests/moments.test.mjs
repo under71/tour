@@ -84,3 +84,38 @@ test('대표 관광지 체크리스트: 그날 일정 중 사진 위치로 알 �
   assert.equal(isPosted(ms[0], [{ day: 2, place: '성 가족 성당' }]), true);
   assert.equal(isPosted(ms[0], [{ day: 3, place: '성 가족 성당' }]), false);
 });
+
+test('위치 추정: 20분 안 가장 가까운 GPS 사진(가족 누구든), 앞뒤가 다르면 같은 도시까지만, 올린 시각 사진은 안 함, 묶음·초안에 (추정)', async () => {
+  const { inferPlaces, INFER_MIN } = await import('../journal/moments.js');
+  assert.equal(INFER_MIN, 20);
+  const S = { city: '바르셀로나', spot: '성 가족 성당' }, G = { city: '바르셀로나', spot: '구엘 공원' };
+  const r = inferPlaces([
+    ph('2026-12-17T10:00', { n: 'a', ...S, by: '아빠' }),
+    ph('2026-12-17T10:15', { n: 'b', by: '엄마' }),                   // 15분 전 성당 → 성당(추정)
+    ph('2026-12-17T10:40', { n: 'c' }),                               // 앞 40분·뒤 25분 → 그대로
+    ph('2026-12-17T11:20', { n: 'd' }),                               // 앞 11:05 구엘(15분), 뒤 없음(12:00은 40분) → 구엘
+    ph('2026-12-17T11:05', { n: 'e', ...G }),
+    ph('2026-12-17T11:12', { n: 'f' }),                               // 앞 구엘 7분, 뒤 없음 → 구엘
+    ph('2026-12-17T10:20', { n: 'g', taken_source: 'upload' }),       // 올린 시각 → 추정 안 함
+    ph('2026-12-17T12:00', { n: 'h', city: '바르셀로나', spot: '까사 밀라' }),
+    ph('2026-12-17T12:08', { n: 'i' }),                               // 앞 밀라 8분, 뒤 바뜨요 7분 → 서로 달라 도시까지만
+    ph('2026-12-17T12:15', { n: 'j', city: '바르셀로나', spot: '까사 바뜨요' }),
+    ph('2026-12-17T15:00', { n: 'k', city: '발렌시아' }),
+    ph('2026-12-17T14:50', { n: 'l' }), ph('2026-12-17T14:45', { n: 'm', city: '바르셀로나' })  // 앞뒤 도시가 다름 → 추정 안 함
+  ]);
+  const by = n => r.find(p => p.path.endsWith('_' + n + '.jpg'));
+  assert.deepEqual([by('b').spot, by('b').inferred], ['성 가족 성당', true]);
+  assert.equal(by('c').city, null);
+  assert.deepEqual([by('d').spot, by('f').spot], ['구엘 공원', '구엘 공원']);
+  assert.equal(by('g').inferred, undefined);
+  assert.deepEqual([by('i').city, by('i').spot, by('i').inferred], ['바르셀로나', null, true]);
+  assert.equal(by('l').city, null);
+  assert.equal(by('a').inferred, undefined);                         // GPS 사진은 그대로
+  // 묶음: GPS 확인 사진이 없고 추정만 있으면 (추정)
+  const [m] = groupMoments([ph('2026-12-17T10:00', { ...S }), ph('2026-12-17T10:05')]);
+  assert.deepEqual([m.inferred, m.placeGuessed, placeLabel(m)], [1, false, '바르셀로나 성 가족 성당']);
+  const only = groupMoments([ph('2026-12-17T10:00', { ...S }), ph('2026-12-17T13:00'), ph('2026-12-17T13:10')]).find(x => x.from === '13:00');
+  assert.equal(only.city, null);                                     // 3시간 떨어지면 추정 안 함 → 이동 중
+  const est = groupMoments(inferPlaces([ph('2026-12-17T10:00', { city: '바르셀로나' }), ph('2026-12-17T10:10')]).filter(p => p.inferred));
+  assert.deepEqual([placeLabel(est[0]), draftFor(est[0]).title, draftFor(est[0]).body], ['바르셀로나 시내(추정)', '바르셀로나 시내(추정)', '12월 17일 오전 10:10, 바르셀로나 시내(추정).']);
+});

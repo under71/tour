@@ -1,8 +1,8 @@
 // 게시물 초안 화면(아빠만): 시간·장소 묶음 → 추천 사진 + 내 사진 2~3장 → 글쓰기 화면의 임시저장으로 넘긴다.
 // 게시(가족에게 공개)는 하지 않는다. 글쓰기 화면에서 아빠가 [올리기]→[이대로 올리기]를 눌러야 올라간다.
 // 서버(/moments)가 아빠 계정인지 다시 확인하고, 위치는 장소 이름만 준다(좌표 없음).
-import { groupMoments, recommend, recommendCount, momentLabel, draftFor, dayChecklist, isPosted, routeOf, PICK_MAX } from './moments.js?v=20261217g28';
-import { store } from './draft.js?v=20261217g28';
+import { groupMoments, recommend, recommendCount, momentLabel, draftFor, dayChecklist, isPosted, routeOf, PICK_MAX, INFER_MIN } from './moments.js?v=20261217g29';
+import { store } from './draft.js?v=20261217g29';
 
 const MAX = 10; // 글쓰기 화면 사진 상한과 같다
 let dlg = null, urls = [], deps = null, moments = [], entries = [];
@@ -45,7 +45,7 @@ function showList() {
     const route = routeOf(date);
     return `<li class="pmday"><div><h4>${day ? day + '일차 · ' : ''}${+mo}/${+d}${route.length ? ' · ' + esc(route.join(' → ')) : ''}</h4>` +
       (check.length ? `<p class="pmcheck">대표 관광지 ${check.map(c => `<span data-state="${c.posted ? 'posted' : c.photos ? 'ready' : 'none'}">${esc(c.name)} ${c.posted ? '✓ 게시됨' : c.photos ? '· 초안 가능' : '· 사진 없음'}</span>`).join(' ')}</p>` : '') + '</div></li>' +
-      ms.map(m => { const i = moments.indexOf(m); return `<li><span class="pph"></span><div><p><span class="pmkind" data-kind="${m.kind}">${KIND[m.kind]}</span>${isPosted(m, entries) ? ' <span class="pmkind" data-kind="posted">게시됨</span>' : ''} <b>${esc(momentLabel(m))}</b></p>${m.uploadTimed ? `<p class="pnote">${m.uploadTimed}장은 촬영 정보가 없어 올린 시각 기준입니다.</p>` : ''}<button type="button" class="pbtn ghost" data-i="${i}">이 묶음으로 초안 만들기</button></div></li>`; }).join('');
+      ms.map(m => { const i = moments.indexOf(m); return `<li><span class="pph"></span><div><p><span class="pmkind" data-kind="${m.kind}">${KIND[m.kind]}</span>${isPosted(m, entries) ? ' <span class="pmkind" data-kind="posted">게시됨</span>' : ''} <b>${esc(momentLabel(m))}</b></p>${m.uploadTimed ? `<p class="pnote">${m.uploadTimed}장은 촬영 정보가 없어 올린 시각 기준입니다.</p>` : ''}${m.inferred ? `<p class="pnote">${m.inferred}장은 위치 정보가 없어 가까운 시각(${INFER_MIN}분 안) 가족 사진 위치로 추정했습니다.</p>` : ''}<button type="button" class="pbtn ghost" data-i="${i}">이 묶음으로 초안 만들기</button></div></li>`; }).join('');
   }).join('');
   ul.querySelectorAll('[data-i]').forEach(b => { thumb(b.closest('li').querySelector('.pph'), recommend(moments[+b.dataset.i].photos, 1)[0].path); b.onclick = () => compose(moments[+b.dataset.i]); });
 }
@@ -55,7 +55,7 @@ function compose(m) {
   const { esc } = deps, d = draftFor(m);
   const rec = recommend(m.photos, recommendCount(m)), mine = m.photos.filter(p => p.mine && !rec.includes(p));
   const chosen = new Set(rec.map(p => p.path));
-  const cell = p => `<button type="button" class="pmpick" data-path="${esc(p.path)}" aria-pressed="${chosen.has(p.path)}" aria-label="${esc(`${p.taken_at.slice(11, 16)} ${p.by} 사진`)}"><span class="pph"></span><i>${esc(p.taken_at.slice(11, 16))}${p.taken_source === 'exif' ? '' : ' 올린 시각'}</i></button>`;
+  const cell = p => `<button type="button" class="pmpick" data-path="${esc(p.path)}" aria-pressed="${chosen.has(p.path)}" aria-label="${esc(`${p.taken_at.slice(11, 16)} ${p.by} 사진`)}"><span class="pph"></span><i>${esc(p.taken_at.slice(11, 16))}${p.taken_source === 'exif' ? '' : ' 올린 시각'}${p.inferred ? ' 위치 추정' : ''}</i></button>`;
   dlg.innerHTML = `<div class="pvbar"><button type="button" class="pbtn pback">목록으로</button><b>게시물 초안</b><span class="pnote">아빠 계정에만 보입니다</span></div>
 <p class="pvst">${esc(momentLabel(m))}</p>
 <h4>추천 사진 <small>가족 별·하트가 많은 사진, 비슷한 시각은 한 장씩. 눌러서 빼거나 넣기</small></h4><div class="pmgrid" data-g="rec">${rec.map(cell).join('')}</div>
