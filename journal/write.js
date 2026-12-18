@@ -2,7 +2,7 @@ import * as api from './api.js?v=20261217g27';
 import { canPostThreads, AUTH_TEXT } from './authcore.js?v=20261217g27';
 import { store } from './draft.js?v=20261217g27';
 import { submitEntry } from './submit.js?v=20261217g27';
-import { tripDayFor, fitBox, formatMadrid, defaultTags, restoredTags } from './core.js?v=20261217g27';
+import { tripDayFor, fitBox, formatMadrid, defaultTags, restoredTags, DAY_PLACES } from './core.js?v=20261217g27';
 import { photoMeta, metaLabel } from './exif.js?v=20261217g27';
 import { autoTagsFor, mergeAutoTags, suggestFrom, splitTags } from './autotags.js?v=20261217g27';
 import { captionDraft, bodyFromCaption, captionFromEntry } from './captiondraft.js?v=20261217g27';
@@ -12,12 +12,7 @@ import { pickFromSaved, nameFromPick, CUSTOM } from './author.js?v=20261217g27';
 // shortcut: index.html의 DAYS/PLACES와 같은 목록을 여기 한 번 더 둔다. 일정이 바뀌면 두 곳 모두 고친다.
 const DAYS = ['12/16(수) 바르셀로나 도착', '12/17(목) 바르셀로나 → 발렌시아', '12/18(금) 그라나다', '12/19(토) 론다 · 세비야',
   '12/20(일) 콘수에그라 · 톨레도', '12/21(월) 마드리드 · 사라고사', '12/22(화) 몬세라트', '12/23(수) 바르셀로나 마지막 날', '12/24(목) 귀국'];
-const PLACES = {
-  1: ['바르셀로나', '기내'], 2: ['성 가족 성당', '구엘 공원', '발렌시아'], 3: ['알함브라 궁전', '알바이신 지구', '그라나다'],
-  4: ['누에보 다리', '론다 투우장', '스페인 광장', '세비야 대성당', '플라멩코 공연'], 5: ['콘수에그라 풍차 언덕', '톨레도 대성당', '산토 토메 교회', '톨레도 파라도르'],
-  6: ['프라도 미술관', '마요르 광장', '마드리드 왕궁', '필라르 대성당'], 7: ['몬세라트 수도원', '몬세라트 케이블카'],
-  8: ['까사 밀라', '까사 바뜨요', '크리스마스 마켓', '람블라스 거리', '보께리아 시장', '고딕지구'], 9: ['공항', '기내']
-};
+const PLACES = DAY_PLACES;
 const MAX = 10;
 const $ = id => document.getElementById(id);
 const formDraft = store('form'), upDraft = store('upload');

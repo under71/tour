@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { groupMoments, recommend, momentLabel, draftFor, placeLabel } from '../journal/moments.js';
+import { groupMoments, recommend, momentLabel, draftFor, placeLabel, dayChecklist, isPosted, routeOf, recommendCount } from '../journal/moments.js';
+import { DAY_PLACES } from '../journal/core.js';
 
 const ph = (t, o = {}) => ({ path: `day2_2026-12-17/${t.replace(/\D/g, '')}_${o.n || 'a'}.jpg`, by: '엄마', mine: false, starBy: [], heartBy: [], taken_at: t, taken_source: 'exif', city: null, spot: null, ...o });
 
@@ -21,6 +22,7 @@ test('묶음: 날짜·90분 공백·장소가 바뀌면 나누고, 장소 모르
   assert.equal(ms[3].uploadTimed, 1); assert.equal(ms[3].day, 2); assert.equal(ms[0].day, 3);
   assert.equal(momentLabel(ms[3]), '2일차 · 12/17 10:00~11:10 · 바르셀로나 성 가족 성당 · 사진 3장');
   assert.equal(placeLabel({ city: null, spot: null }), '장소 정보 없음');
+  assert.deepEqual(ms.map(m => m.kind), ['city', 'spot', 'spot', 'spot']);
   assert.deepEqual(groupMoments([]), []); assert.deepEqual(groupMoments(null), []);
 });
 
@@ -36,8 +38,8 @@ test('초안: 날짜·시각·장소 사실만, 일차 1~9, 장소는 명소 이
   const [m] = groupMoments([ph('2026-12-17T10:05', { city: '바르셀로나', spot: '성 가족 성당' }), ph('2026-12-17T11:20', { city: '바르셀로나', spot: '성 가족 성당' }), ph('2026-12-17T12:40', { city: '바르셀로나', spot: '성 가족 성당' }), ph('2026-12-17T13:20', { city: '바르셀로나', spot: '성 가족 성당' })]);
   assert.deepEqual(draftFor(m), { day: 2, place: '성 가족 성당', title: '성 가족 성당', body: '12월 17일 오전 10:05~오후 1:20, 바르셀로나 성 가족 성당.',
     tags: '#스페인여행 #가족여행 #네식구 #스페인일주 #바르셀로나 #성가족성당' });
-  const none = draftFor({ date: '2026-12-25', day: null, from: '00:30', to: '00:30', spot: null, city: null });
-  assert.deepEqual([none.day, none.place, none.title, none.body], [1, '', '', '12월 25일 오전 12:30.']);
+  const none = draftFor({ date: '2026-12-25', day: null, from: '00:30', to: '00:30', spot: null, city: null, kind: 'move' });
+  assert.deepEqual([none.day, none.place, none.title, none.body], [1, '', '이동 중 풍경', '12월 25일 오전 12:30, 이동하는 길.']);
 });
 
 test('화면: 초안 버튼은 서버가 drafter를 줄 때만, 글쓰기로 넘길 때 스레드는 끔·게시하지 않음, 좌표·이메일 없음', () => {
@@ -52,4 +54,33 @@ test('화면: 초안 버튼은 서버가 drafter를 줄 때만, 글쓰기로 넘
   assert.doesNotMatch(ui + fs.readFileSync(new URL('../journal/moments.js', import.meta.url), 'utf8'), /\blat\b|\blon\b|@[a-z0-9-]+\./i);
   const w = fs.readFileSync(new URL('../journal/write.js', import.meta.url), 'utf8');
   assert.match(w, /d\.source === 'moments' \? '사진 갤러리에서 만든 초안입니다/);
+});
+
+test('동선: 위치 없는 묶음은 이동 중(앞뒤 묶음·그날 일정 도시로 출발→도착), 시내·관광지 구분, 짧은 소개', () => {
+  const ms = groupMoments([
+    ph('2026-12-17T10:00', { city: '바르셀로나', spot: '성 가족 성당' }),
+    ph('2026-12-17T13:00', { city: '바르셀로나' }),
+    ph('2026-12-17T16:00'), ph('2026-12-17T16:20'),                 // 휴게소·차 안(위치 없음)
+    ph('2026-12-17T20:00', { city: '발렌시아' }),
+    ph('2026-12-17T22:00')                                          // 마지막: 뒤 묶음 없음 → 일정 마지막 도시
+  ]).reverse();
+  assert.deepEqual(ms.map(m => [m.kind, placeLabel(m)]), [['spot', '바르셀로나 성 가족 성당'], ['city', '바르셀로나 시내'], ['move', '이동 중 · 바르셀로나 → 발렌시아'], ['city', '발렌시아 시내'], ['move', '이동 중 · 발렌시아']]);
+  const mv = draftFor(ms[2]);
+  assert.deepEqual([mv.title, mv.body, mv.place], ['이동 중 풍경', '12월 17일 오후 4:00~오후 4:20, 바르셀로나에서 발렌시아로 가는 길.', '']);
+  assert.match(mv.tags, /#바르셀로나 #발렌시아 #이동중$/);
+  assert.equal(draftFor(ms[4]).body, '12월 17일 오후 10:00, 발렌시아 일정 중 이동하는 길.');
+  assert.deepEqual([draftFor(ms[1]).title, draftFor(ms[1]).body], ['바르셀로나 시내', '12월 17일 오후 1:00, 바르셀로나 시내.']);
+  assert.deepEqual([recommendCount(ms[2]), recommendCount(ms[0])], [2, 4]);
+  assert.deepEqual(routeOf('2026-12-17'), ['바르셀로나', '발렌시아']); assert.deepEqual(routeOf('2027-01-01'), []);
+  const lone = groupMoments([ph('2026-12-24T09:00')])[0];             // 일정 도시도 없으면 출발·도착 없이
+  assert.deepEqual([placeLabel(lone), draftFor(lone).body], ['이동 중', '12월 24일 오전 9:00, 이동하는 길.']);
+});
+
+test('대표 관광지 체크리스트: 그날 일정 중 사진 위치로 알 수 있는 명소마다 사진 수·게시 여부', () => {
+  const ms = groupMoments([ph('2026-12-17T10:00', { city: '바르셀로나', spot: '성 가족 성당' }), ph('2026-12-17T10:05', { city: '바르셀로나', spot: '성 가족 성당' })]);
+  assert.deepEqual(dayChecklist(2, ms, [{ day: 2, place: '구엘 공원' }]), [{ name: '성 가족 성당', photos: 2, posted: false }, { name: '구엘 공원', photos: 0, posted: true }]);
+  assert.ok(!dayChecklist(4, [], []).some(c => c.name === '플라멩코 공연'));   // 위치로 알 수 없는 일정은 빼고
+  assert.deepEqual(DAY_PLACES[2], ['성 가족 성당', '구엘 공원', '발렌시아']);
+  assert.equal(isPosted(ms[0], [{ day: 2, place: '성 가족 성당' }]), true);
+  assert.equal(isPosted(ms[0], [{ day: 3, place: '성 가족 성당' }]), false);
 });

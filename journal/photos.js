@@ -361,7 +361,7 @@ function renderGallery(data, my) {
     bar.querySelector('[data-trash]').onclick = openTrash;
     // 게시물 초안: 서버가 아빠 계정에만 drafter를 준다(/moments도 서버가 다시 막는다)
     bar.querySelector('[data-draft]')?.addEventListener('click', async () => {
-      try { (await importRetry(i => import(retryUrl('./momentsui.js?v=20261217g27', i)))).openMoments({ authFetch, cachedBlob, esc, PHOTO_API }); }
+      try { (await importRetry(i => import(retryUrl('./momentsui.js?v=20261217g27', i)))).openMoments({ authFetch, cachedBlob, esc, PHOTO_API, listEntries: () => api.listEntries() }); }
       catch { bar.querySelector('.pselmsg').textContent = '초안 화면을 불러오지 못했습니다. 새로고침 후 다시 눌러 주세요.'; }
     });
     bar.querySelector('[data-sel]').onclick = () => { selecting = true; showSel(); };

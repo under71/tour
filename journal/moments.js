@@ -1,7 +1,8 @@
 // 게시물 초안(아빠만) 순수 로직: 사진 서버 /moments 결과 → 시간·장소 묶음, 추천 사진, 초안 글.
 // 사진: { path, by, mine, starBy, heartBy, taken_at:'YYYY-MM-DDTHH:MM', taken_source:'exif'|'upload', city, spot }
 import { dayForDate } from './autotags.js?v=20261217g27';
-import { BASE_TAGS } from './core.js?v=20261217g27';
+import { BASE_TAGS, CITY_TAGS, DAY_PLACES } from './core.js?v=20261217g27';
+import { SPOTS } from './places.js?v=20261217g27';
 
 export const GAP_MIN = 90;   // 이 시간보다 오래 비면 다른 묶음
 export const PICK_MAX = 3;   // 내 사진은 2~3장
@@ -18,12 +19,36 @@ export function groupMoments(photos) {
     if (!cur || date !== cur.date || t - cur.end > GAP_MIN || (pl && cur.place && pl !== cur.place)) { cur = { date, end: t, place: pl, photos: [] }; out.push(cur); }
     cur.end = t; cur.place = cur.place || pl; cur.photos.push(p);
   }
-  return out.map(m => ({
+  const ms = out.map(m => ({
     key: m.photos[0].path, date: m.date, day: dayForDate(m.date), from: m.photos[0].taken_at.slice(11, 16), to: m.photos.at(-1).taken_at.slice(11, 16),
     spot: most(m.photos.map(p => p.spot)), city: most(m.photos.map(p => p.city)), photos: m.photos,
     uploadTimed: m.photos.filter(p => p.taken_source !== 'exif').length
-  })).reverse();
+  }));
+  // 종류: 관광지(명소 반경 안) · 시내(도시만) · 이동 중(위치 없음 — 휴게소·차 안 등). 이동 중은 앞뒤 묶음(없으면 그날 일정 도시)으로 출발·도착을 붙인다.
+  ms.forEach((m, i) => {
+    m.kind = m.spot ? 'spot' : m.city ? 'city' : 'move';
+    if (m.kind !== 'move') return;
+    const route = routeOf(m.date), near = x => (x && x.date === m.date && x.city) || null;
+    m.fromCity = near(ms[i - 1]) || route[0] || null;
+    m.toCity = near(ms[i + 1]) || route.at(-1) || null;
+    if (m.toCity === m.fromCity) m.toCity = null;
+  });
+  return ms.reverse();
 }
+
+// 그날 일정의 도시 순서(core.js CITY_TAGS: '#바르셀로나 #발렌시아' → ['바르셀로나','발렌시아'])
+export const routeOf = date => (CITY_TAGS[date] || '').split(/\s+/).filter(Boolean).map(t => t.slice(1));
+
+// 그날 대표 관광지(일정 중 사진 위치로 알아볼 수 있는 명소)마다: 사진 묶음이 있는지, 이미 올린 글이 있는지.
+// entries: 여행일기 글 [{ day, place }]
+export function dayChecklist(day, moments, entries = []) {
+  const names = new Set(SPOTS.map(s => s.name));
+  return (DAY_PLACES[day] || []).filter(n => names.has(n)).map(name => ({
+    name, photos: moments.filter(m => m.day === day && m.spot === name).reduce((n, m) => n + m.photos.length, 0),
+    posted: entries.some(e => e.day === day && e.place === name)
+  }));
+}
+export const isPosted = (m, entries = []) => m.kind === 'spot' && entries.some(e => e.day === m.day && e.place === m.spot);
 
 // 추천: 가족이 별·하트를 많이 준 사진 → 촬영 정보(EXIF)가 있는 사진 → 먼저 찍은 사진 순.
 // 연사처럼 3분 안에 붙은 사진은 한 장만(장수가 모자라면 그때 채운다).
@@ -37,20 +62,29 @@ export function recommend(photos, n = 4) {
 }
 
 const ampm = hm => { const h = +hm.slice(0, 2); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${hm.slice(3)}`; };
-export const placeLabel = m => [m.city, m.spot && m.spot !== m.city ? m.spot : ''].filter(Boolean).join(' ') || '장소 정보 없음';
+export const placeLabel = m => m.kind === 'move' ? `이동 중${m.fromCity ? ` · ${m.fromCity}${m.toCity ? ` → ${m.toCity}` : ''}` : ''}`
+  : [m.city, m.spot && m.spot !== m.city ? m.spot : ''].filter(Boolean).join(' ') + (m.kind === 'city' ? ' 시내' : '') || '장소 정보 없음';
+export const recommendCount = m => m.kind === 'move' ? 2 : 4; // 이동 중 사진은 가볍게 두 장
 export function momentLabel(m) {
   const [, mo, d] = m.date.split('-');
   return `${m.day ? m.day + '일차 · ' : ''}${+mo}/${+d} ${m.from === m.to ? m.from : `${m.from}~${m.to}`} · ${placeLabel(m)} · 사진 ${m.photos.length}장`;
 }
 
 // 초안: 사실(날짜·시각·장소)만 적는다. 감상은 아빠가 쓴다(지어내지 않음).
+// 이동 중(휴게소·차 안 등 위치 없는 사진)은 출발·도착 도시로 짧은 소개 한 줄.
 export function draftFor(m) {
   const [, mo, d] = m.date.split('-');
   const when = `${+mo}월 ${+d}일 ${m.from === m.to ? ampm(m.from) : `${ampm(m.from)}~${ampm(m.to)}`}`;
-  const where = m.spot || m.city ? placeLabel(m) : '';
-  return {
-    day: Math.min(9, Math.max(1, m.day || 1)), place: m.spot || '', title: m.spot || m.city || (m.day ? `${m.day}일차` : ''),
-    body: where ? `${when}, ${where}.` : `${when}.`,
-    tags: [BASE_TAGS, ...[m.city, m.spot].filter(Boolean).map(x => '#' + x.replace(/\s+/g, ''))].join(' ')
-  };
+  const cities = m.kind === 'move' ? [m.fromCity, m.toCity] : [m.city];
+  const tags = [BASE_TAGS, ...[...cities, m.spot].filter(Boolean).map(x => '#' + x.replace(/\s+/g, ''))];
+  let title, body;
+  if (m.kind === 'move') {
+    title = '이동 중 풍경';
+    body = m.fromCity && m.toCity ? `${when}, ${m.fromCity}에서 ${m.toCity}로 가는 길.` : m.fromCity ? `${when}, ${m.fromCity} 일정 중 이동하는 길.` : `${when}, 이동하는 길.`;
+    tags.push('#이동중');
+  } else {
+    title = m.spot || (m.city ? `${m.city} 시내` : (m.day ? `${m.day}일차` : ''));
+    body = `${when}, ${placeLabel(m)}.`;
+  }
+  return { day: Math.min(9, Math.max(1, m.day || 1)), place: m.spot || '', title, body, tags: tags.join(' ') };
 }

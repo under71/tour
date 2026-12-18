@@ -1,11 +1,11 @@
 // 게시물 초안 화면(아빠만): 시간·장소 묶음 → 추천 사진 + 내 사진 2~3장 → 글쓰기 화면의 임시저장으로 넘긴다.
 // 게시(가족에게 공개)는 하지 않는다. 글쓰기 화면에서 아빠가 [올리기]→[이대로 올리기]를 눌러야 올라간다.
 // 서버(/moments)가 아빠 계정인지 다시 확인하고, 위치는 장소 이름만 준다(좌표 없음).
-import { groupMoments, recommend, momentLabel, draftFor, PICK_MAX } from './moments.js?v=20261217g27';
+import { groupMoments, recommend, recommendCount, momentLabel, draftFor, dayChecklist, isPosted, routeOf, PICK_MAX } from './moments.js?v=20261217g27';
 import { store } from './draft.js?v=20261217g27';
 
 const MAX = 10; // 글쓰기 화면 사진 상한과 같다
-let dlg = null, urls = [], deps = null, moments = [];
+let dlg = null, urls = [], deps = null, moments = [], entries = [];
 const free = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; };
 
 export async function openMoments(d) {
@@ -23,6 +23,7 @@ export async function openMoments(d) {
   try { photos = (await (await deps.authFetch(`${deps.PHOTO_API}/moments`)).json()).photos || []; }
   catch (e) { dlg.querySelector('.pvst').textContent = e.message; return; }
   moments = groupMoments(photos);
+  try { entries = await deps.listEntries(); } catch { entries = []; } // 이미 올린 글 표시용(못 읽으면 표시만 빠진다)
   showList();
 }
 
@@ -30,20 +31,29 @@ function thumb(el, path) {
   deps.cachedBlob('thumb', path).then(b => { const u = URL.createObjectURL(b); urls.push(u); const img = document.createElement('img'); img.alt = ''; img.src = u; el.replaceWith(img); }).catch(() => {});
 }
 
+const KIND = { spot: '관광지', city: '시내', move: '이동 중' };
+// 하루씩(최근 날 먼저), 그날은 이동 동선(시간) 순서. 날마다 대표 관광지 체크리스트: 사진·초안·게시 여부.
 function showList() {
   free();
   const st = dlg.querySelector('.pvst'), ul = dlg.querySelector('.pmlist');
-  st.textContent = moments.length ? `촬영 시각·위치로 ${moments.length}개 묶음을 만들었습니다. 최근 것이 위에 있습니다.` : '묶을 사진이 없습니다.';
+  st.textContent = moments.length ? `촬영 시각·위치로 ${moments.length}개 묶음을 만들었습니다. 날마다 이동한 순서대로 보여 줍니다.` : '묶을 사진이 없습니다.';
   const { esc } = deps;
-  ul.innerHTML = moments.map((m, i) => `<li><span class="pph"></span><div><p><b>${esc(momentLabel(m))}</b></p>${m.uploadTimed ? `<p class="pnote">${m.uploadTimed}장은 촬영 정보가 없어 올린 시각 기준입니다.</p>` : ''}<button type="button" class="pbtn ghost" data-i="${i}">이 묶음으로 초안 만들기</button></div></li>`).join('');
-  ul.querySelectorAll('li').forEach((li, i) => thumb(li.querySelector('.pph'), recommend(moments[i].photos, 1)[0].path));
-  ul.querySelectorAll('[data-i]').forEach(b => b.onclick = () => compose(moments[+b.dataset.i]));
+  const dates = [...new Set(moments.map(m => m.date))];
+  ul.innerHTML = dates.map(date => {
+    const ms = moments.filter(m => m.date === date).reverse(), day = ms[0].day, [, mo, d] = date.split('-');
+    const check = day ? dayChecklist(day, moments, entries) : [];
+    const route = routeOf(date);
+    return `<li class="pmday"><div><h4>${day ? day + '일차 · ' : ''}${+mo}/${+d}${route.length ? ' · ' + esc(route.join(' → ')) : ''}</h4>` +
+      (check.length ? `<p class="pmcheck">대표 관광지 ${check.map(c => `<span data-state="${c.posted ? 'posted' : c.photos ? 'ready' : 'none'}">${esc(c.name)} ${c.posted ? '✓ 게시됨' : c.photos ? '· 초안 가능' : '· 사진 없음'}</span>`).join(' ')}</p>` : '') + '</div></li>' +
+      ms.map(m => { const i = moments.indexOf(m); return `<li><span class="pph"></span><div><p><span class="pmkind" data-kind="${m.kind}">${KIND[m.kind]}</span>${isPosted(m, entries) ? ' <span class="pmkind" data-kind="posted">게시됨</span>' : ''} <b>${esc(momentLabel(m))}</b></p>${m.uploadTimed ? `<p class="pnote">${m.uploadTimed}장은 촬영 정보가 없어 올린 시각 기준입니다.</p>` : ''}<button type="button" class="pbtn ghost" data-i="${i}">이 묶음으로 초안 만들기</button></div></li>`; }).join('');
+  }).join('');
+  ul.querySelectorAll('[data-i]').forEach(b => { thumb(b.closest('li').querySelector('.pph'), recommend(moments[+b.dataset.i].photos, 1)[0].path); b.onclick = () => compose(moments[+b.dataset.i]); });
 }
 
 function compose(m) {
   free();
   const { esc } = deps, d = draftFor(m);
-  const rec = recommend(m.photos), mine = m.photos.filter(p => p.mine && !rec.includes(p));
+  const rec = recommend(m.photos, recommendCount(m)), mine = m.photos.filter(p => p.mine && !rec.includes(p));
   const chosen = new Set(rec.map(p => p.path));
   const cell = p => `<button type="button" class="pmpick" data-path="${esc(p.path)}" aria-pressed="${chosen.has(p.path)}" aria-label="${esc(`${p.taken_at.slice(11, 16)} ${p.by} 사진`)}"><span class="pph"></span><i>${esc(p.taken_at.slice(11, 16))}${p.taken_source === 'exif' ? '' : ' 올린 시각'}</i></button>`;
   dlg.innerHTML = `<div class="pvbar"><button type="button" class="pbtn pback">목록으로</button><b>게시물 초안</b><span class="pnote">아빠 계정에만 보입니다</span></div>
