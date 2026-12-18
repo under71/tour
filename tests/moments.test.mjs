@@ -128,3 +128,23 @@ test('위치 추정: 20분 안 가장 가까운 GPS 사진(가족 누구든), �
   const est = groupMoments(inferPlaces([ph('2026-12-17T10:00', { city: '바르셀로나' }), ph('2026-12-17T10:10')]).filter(p => p.inferred));
   assert.deepEqual([placeLabel(est[0]), draftFor(est[0]).title, draftFor(est[0]).body], ['바르셀로나 시내(추정)', '바르셀로나 시내(추정)', '12월 17일 오전 10:10, 바르셀로나 시내(추정).']);
 });
+
+test('갤러리 장소별 보기: 시간순 묶음, 날 바뀌는 첫 묶음에 일차 머리, 위치 추정 표시, 시각 모르는 사진은 끝에', async () => {
+  const { placeGroups } = await import('../journal/moments.js');
+  const gal = ['a', 'b', 'c', 'd', 'e', 'z'].map(k => ({ path: k, by: '엄마' }));
+  const info = new Map([
+    ['a', { taken_at: '2026-12-17T10:00', taken_source: 'exif', city: '바르셀로나', spot: '성 가족 성당' }],
+    ['b', { taken_at: '2026-12-17T10:10', taken_source: 'exif', city: null, spot: null }],
+    ['c', { taken_at: '2026-12-17T13:00', taken_source: 'exif', city: '바르셀로나', spot: '구엘 공원' }],
+    ['d', { taken_at: '2026-12-18T09:00', taken_source: 'exif', city: null, spot: null }],
+    ['e', { taken_at: '2026-12-18T12:00', taken_source: 'exif', city: '발렌시아', spot: null }]
+  ]);
+  const g = placeGroups(gal, info);
+  assert.deepEqual(g.map(x => x.photos.map(p => p.path).join('')), ['ab', 'c', 'd', 'e', 'z']);
+  assert.equal(g[0].photos[0], gal[0]);                         // 갤러리 사진 객체 그대로(별·하트·올린 사람 유지)
+  assert.ok(g[0].head && !g[1].head && g[2].head && !g[3].head); // 날이 바뀔 때만 일차 머리
+  assert.match(g[0].title, /^10:00~10:10 · 바르셀로나 성 가족 성당$/);
+  assert.match(g[2].title, /이동 중/);
+  assert.match(g[3].title, /발렌시아 시내/);
+  assert.equal(g[4].key, 'rest'); assert.equal(g[4].count, 1);
+});

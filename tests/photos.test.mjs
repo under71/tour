@@ -80,7 +80,7 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   const sec = h.slice(h.indexOf('<section id="photos">'), h.indexOf('</section>', h.indexOf('<section id="photos">')));
   assert.ok(sec.includes('<h2>가족 사진</h2>') && sec.includes('id="pupload" hidden') && sec.includes('id="pgallery"'));
   assert.ok(sec.includes('로그인'));
-  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g30"></script>'));
+  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g31"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
   // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
@@ -370,7 +370,9 @@ test('끊긴 업로드: 서버에 있는 사진은 해시로 건너뛰고, 연�
   assert.match(js, /if \(!picked\.length\) clear\(\);/);
   // 삭제 선택: 전체·일차별 한꺼번에
   assert.match(js, /data-all hidden>모두 선택/);
-  assert.match(js, /class="pdaysel" hidden>이 일차 사진 모두 선택/);
+  assert.ok(js.includes(`class="pdaysel" hidden>이 \${placed ? '묶음' : '일차'} 사진 모두 선택`));
+  // 장소별 보기: 가족 누구나 /places, 한 번 물은 사진은 다시 묻지 않음
+  assert.ok(js.includes('authFetch(`${PHOTO_API}/places`)')); assert.match(js, /placesAsked/);
 });
 
 test('업로드가 다 끝나면 선택을 비우고 완료 안내, 숨긴 버튼은 실제로 숨김', () => {

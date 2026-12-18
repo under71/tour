@@ -1,8 +1,8 @@
 // 게시물 초안(아빠만) 순수 로직: 사진 서버 /moments 결과 → 시간·장소 묶음, 추천 사진, 초안 글.
 // 사진: { path, by, mine, starBy, heartBy, taken_at:'YYYY-MM-DDTHH:MM', taken_source:'exif'|'upload', city, spot }
-import { dayForDate } from './autotags.js?v=20261217g30';
-import { BASE_TAGS, CITY_TAGS, DAY_PLACES } from './core.js?v=20261217g30';
-import { SPOTS } from './places.js?v=20261217g30';
+import { dayForDate } from './autotags.js?v=20261217g31';
+import { BASE_TAGS, CITY_TAGS, DAY_PLACES } from './core.js?v=20261217g31';
+import { SPOTS } from './places.js?v=20261217g31';
 
 export const GAP_MIN = 90;   // 이 시간보다 오래 비면 다른 묶음
 export const PICK_MAX = 3;   // 내 사진은 2~3장
@@ -113,4 +113,20 @@ export function draftFor(m) {
     body = `${when}, ${placeLabel(m)}.`;
   }
   return { day: Math.min(9, Math.max(1, m.day || 1)), place: m.spot || '', title, body, tags: tags.join(' ') };
+}
+
+// 가족 사진 갤러리 "장소별" 보기: 갤러리 사진 + 사진 서버 /places({path, taken_at, taken_source, city, spot}) →
+// 초안과 같은 시간·장소 묶음(위치 추정 포함)을 시간순으로. 날이 바뀌는 첫 묶음에 head(일차·날짜). 시각을 모르는 사진은 맨 끝에 모은다.
+export function placeGroups(photos, info) {
+  const by = new Map((photos || []).map(p => [p.path, p]));
+  const ms = groupMoments([...by.keys()].filter(k => info.get(k)).map(k => ({ ...info.get(k), path: k }))).reverse();
+  const used = new Set(), out = ms.map((m, i) => {
+    const [, mo, d] = m.date.split('-');
+    m.photos.forEach(x => used.add(x.path));
+    return { key: m.key, date: m.date, day: m.day, kind: m.kind, head: m.date !== ms[i - 1]?.date ? `${m.day ? m.day + '일차 · ' : ''}${+mo}/${+d}` : null,
+      title: `${m.from === m.to ? m.from : `${m.from}~${m.to}`} · ${placeLabel(m)}`, count: m.photos.length, photos: m.photos.map(x => by.get(x.path)) };
+  });
+  const rest = [...by.values()].filter(p => !used.has(p.path));
+  if (rest.length) out.push({ key: 'rest', head: '시각 정보 없음', title: '찍은 시각을 알 수 없는 사진', count: rest.length, photos: rest });
+  return out;
 }
