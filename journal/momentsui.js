@@ -1,8 +1,8 @@
 // 게시물 초안 화면(아빠만): 시간·장소 묶음 → 추천 사진 + 내 사진 2~3장 → 글쓰기 화면의 임시저장으로 넘긴다.
 // 게시(가족에게 공개)는 하지 않는다. 글쓰기 화면에서 아빠가 [올리기]→[이대로 올리기]를 눌러야 올라간다.
 // 서버(/moments)가 아빠 계정인지 다시 확인하고, 위치는 장소 이름만 준다(좌표 없음).
-import { groupMoments, recommend, recommendCount, momentLabel, draftFor, dayChecklist, isPosted, routeOf, PICK_MAX } from './moments.js?v=20261217g27';
-import { store } from './draft.js?v=20261217g27';
+import { groupMoments, recommend, recommendCount, momentLabel, draftFor, dayChecklist, isPosted, routeOf, PICK_MAX } from './moments.js?v=20261217g28';
+import { store } from './draft.js?v=20261217g28';
 
 const MAX = 10; // 글쓰기 화면 사진 상한과 같다
 let dlg = null, urls = [], deps = null, moments = [], entries = [];

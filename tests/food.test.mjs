@@ -76,5 +76,5 @@ test('제목·lead: 정적 섹션, 동적 fallback, 상단 내비, 칩 1~9일차
   assert.ok(js.includes('sec.id = "food"') && js.includes("<h2>' + TITLE + '</h2>"));
   assert.ok(!html.includes('식당 정보') && !js.includes('식당 정보'));
   assert.ok(js.includes('var days = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]'));
-  assert.ok(html.includes('restaurants.js?v=20261217g27'));
+  assert.ok(html.includes('restaurants.js?v=20261217g28'));
 });

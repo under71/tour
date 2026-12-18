@@ -1,8 +1,8 @@
 // 게시물 초안(아빠만) 순수 로직: 사진 서버 /moments 결과 → 시간·장소 묶음, 추천 사진, 초안 글.
 // 사진: { path, by, mine, starBy, heartBy, taken_at:'YYYY-MM-DDTHH:MM', taken_source:'exif'|'upload', city, spot }
-import { dayForDate } from './autotags.js?v=20261217g27';
-import { BASE_TAGS, CITY_TAGS, DAY_PLACES } from './core.js?v=20261217g27';
-import { SPOTS } from './places.js?v=20261217g27';
+import { dayForDate } from './autotags.js?v=20261217g28';
+import { BASE_TAGS, CITY_TAGS, DAY_PLACES } from './core.js?v=20261217g28';
+import { SPOTS } from './places.js?v=20261217g28';
 
 export const GAP_MIN = 90;   // 이 시간보다 오래 비면 다른 묶음
 export const PICK_MAX = 3;   // 내 사진은 2~3장
