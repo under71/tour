@@ -12,13 +12,14 @@ export async function openMoments(d) {
   deps = d;
   if (!dlg) {
     dlg = document.createElement('dialog'); dlg.className = 'pview pmom';
-    dlg.addEventListener('close', free);
+    // 폰 뒤로 가기(스와이프·안드로이드 버튼)는 초안 화면만 닫는다: 열 때 기록 한 칸을 넣고, 뒤로 가면 닫는다.
+    dlg.addEventListener('close', () => { free(); if (history.state?.pmom) history.back(); });
+    addEventListener('popstate', () => { if (dlg.open) dlg.close(); });
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
     document.body.append(dlg);
   }
-  if (!dlg.open) dlg.showModal();
-  dlg.innerHTML = '<div class="pvbar"><button type="button" class="pbtn pclose">닫기</button><b>게시물 초안</b><span class="pnote">아빠 계정에만 보입니다</span></div><p class="pvst" aria-live="polite">사진 정보를 읽는 중… 처음에는 조금 걸립니다.</p><ul class="pmlist"></ul>';
-  dlg.querySelector('.pclose').onclick = () => dlg.close();
+  if (!dlg.open) { dlg.showModal(); if (!history.state?.pmom) history.pushState({ pmom: 1 }, ''); }
+  frame('사진 정보를 읽는 중… 처음에는 조금 걸립니다.');
   let photos;
   try { photos = (await (await deps.authFetch(`${deps.PHOTO_API}/moments`)).json()).photos || []; }
   catch (e) { dlg.querySelector('.pvst').textContent = e.message; return; }
@@ -33,8 +34,13 @@ function thumb(el, path) {
 
 const KIND = { spot: '관광지', city: '시내', move: '이동 중' };
 // 하루씩(최근 날 먼저), 그날은 이동 동선(시간) 순서. 날마다 대표 관광지 체크리스트: 사진·초안·게시 여부.
+function frame(msg) {
+  dlg.innerHTML = '<div class="pvbar"><button type="button" class="pbtn pclose">닫기</button><b>게시물 초안</b><span class="pnote">아빠 계정에만 보입니다</span></div><p class="pvst" aria-live="polite"></p><ul class="pmlist"></ul>';
+  dlg.querySelector('.pvst').textContent = msg || '';
+  dlg.querySelector('.pclose').onclick = () => dlg.close();
+}
 function showList() {
-  free();
+  free(); frame();
   const st = dlg.querySelector('.pvst'), ul = dlg.querySelector('.pmlist');
   st.textContent = moments.length ? `촬영 시각·위치로 ${moments.length}개 묶음을 만들었습니다. 날마다 이동한 순서대로 보여 줍니다.` : '묶을 사진이 없습니다.';
   const { esc } = deps;
@@ -57,7 +63,7 @@ function compose(m) {
   const withPeople = m.photos.filter(p => p.scene === false).length, checking = m.photos.filter(p => p.scene == null).length;
   const chosen = new Set(rec.map(p => p.path));
   const cell = p => `<button type="button" class="pmpick" data-path="${esc(p.path)}" aria-pressed="${chosen.has(p.path)}" aria-label="${esc(`${p.taken_at.slice(11, 16)} ${p.by} 사진`)}"><span class="pph"></span><i>${esc(p.taken_at.slice(11, 16))}${p.taken_source === 'exif' ? '' : ' 올린 시각'}${p.inferred ? ' 위치 추정' : ''}</i></button>`;
-  dlg.innerHTML = `<div class="pvbar"><button type="button" class="pbtn pback">목록으로</button><b>게시물 초안</b><span class="pnote">아빠 계정에만 보입니다</span></div>
+  dlg.innerHTML = `<div class="pvbar"><button type="button" class="pbtn pclose">닫기</button><button type="button" class="pbtn pback">목록으로</button><b>게시물 초안</b></div>
 <p class="pvst">${esc(momentLabel(m))}</p>
 <h4>추천 사진 <small>사람이 나오지 않은 사진 중 가족 별·하트가 많은 사진, 비슷한 시각은 한 장씩. 눌러서 빼거나 넣기</small></h4>${rec.length ? `<div class="pmgrid" data-g="rec">${rec.map(cell).join('')}</div>` : '<p class="pnote">이 묶음에는 추천할 사람 없는 사진이 없습니다.</p>'}
 <p class="pnote">${withPeople ? `사람(얼굴·뒷모습·손)이나 바코드가 보이는 사진 ${withPeople}장은 추천하지 않았습니다. 아래에서 직접 고르세요.` : ''}${checking ? ` 사람이 있는지 확인 중인 사진 ${checking}장은 추천에서 뺐습니다. 잠시 뒤 다시 열면 채워집니다.` : ''}</p>
@@ -71,6 +77,7 @@ function compose(m) {
   const f = k => dlg.querySelector(`[data-f="${k}"]`);
   f('title').value = d.title; f('body').value = d.body; f('tags').value = d.tags;
   dlg.querySelector('.pback').onclick = showList;
+  dlg.querySelector('.pclose').onclick = () => dlg.close();
   const count = () => {
     const nm = mine.filter(p => chosen.has(p.path)).length;
     dlg.querySelector('.pmcount').textContent = `고른 사진 ${chosen.size}장(직접 고른 사진 ${nm}장)${mine.length && nm < 2 ? ' · 인물 사진·내 사진을 2~3장 골라 주세요' : ''}`;
@@ -104,5 +111,5 @@ async function toWrite(m, d, picked, text, btn) {
     }
     await form.save({ day: d.day, place: d.place, ...text, threads: false, files, autoAdded: [], dismissed: [], dayTouched: true, placeTouched: true, source: 'moments' });
   } catch (e) { cnt.textContent = `초안을 넘기지 못했습니다: ${e.message || e}`; btn.disabled = false; return; }
-  location.href = '/write.html';
+  history.replaceState(null, ''); location.href = '/write.html';
 }
