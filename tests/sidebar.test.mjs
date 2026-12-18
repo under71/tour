@@ -83,6 +83,6 @@ test('맨 위로 버튼: 메뉴 버튼 오른쪽, 한 화면 넘게 내려갔을
 test('spain/index.html 에 sidebar.js defer 태그 1개(g6)', () => {
   const h = read('spain/index.html');
   const tags = h.match(/<script[^>]*sidebar\.js[^>]*><\/script>/g) || [];
-  assert.deepEqual(tags, ['<script defer src="sidebar.js?v=20261217g29"></script>']);
+  assert.deepEqual(tags, ['<script defer src="sidebar.js?v=20261217g30"></script>']);
   assert.ok(h.indexOf('sidebar.js') > h.indexOf('assets/chat.js'), '채팅 스크립트 뒤에 로드');
 });

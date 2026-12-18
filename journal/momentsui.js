@@ -1,8 +1,8 @@
 // 게시물 초안 화면(아빠만): 시간·장소 묶음 → 추천 사진 + 내 사진 2~3장 → 글쓰기 화면의 임시저장으로 넘긴다.
 // 게시(가족에게 공개)는 하지 않는다. 글쓰기 화면에서 아빠가 [올리기]→[이대로 올리기]를 눌러야 올라간다.
 // 서버(/moments)가 아빠 계정인지 다시 확인하고, 위치는 장소 이름만 준다(좌표 없음).
-import { groupMoments, recommend, recommendCount, momentLabel, draftFor, dayChecklist, isPosted, routeOf, PICK_MAX, INFER_MIN } from './moments.js?v=20261217g29';
-import { store } from './draft.js?v=20261217g29';
+import { groupMoments, recommend, recommendCount, momentLabel, draftFor, dayChecklist, isPosted, routeOf, PICK_MAX, INFER_MIN, pickable } from './moments.js?v=20261217g30';
+import { store } from './draft.js?v=20261217g30';
 
 const MAX = 10; // 글쓰기 화면 사진 상한과 같다
 let dlg = null, urls = [], deps = null, moments = [], entries = [];
@@ -47,19 +47,21 @@ function showList() {
       (check.length ? `<p class="pmcheck">대표 관광지 ${check.map(c => `<span data-state="${c.posted ? 'posted' : c.photos ? 'ready' : 'none'}">${esc(c.name)} ${c.posted ? '✓ 게시됨' : c.photos ? '· 초안 가능' : '· 사진 없음'}</span>`).join(' ')}</p>` : '') + '</div></li>' +
       ms.map(m => { const i = moments.indexOf(m); return `<li><span class="pph"></span><div><p><span class="pmkind" data-kind="${m.kind}">${KIND[m.kind]}</span>${isPosted(m, entries) ? ' <span class="pmkind" data-kind="posted">게시됨</span>' : ''} <b>${esc(momentLabel(m))}</b></p>${m.uploadTimed ? `<p class="pnote">${m.uploadTimed}장은 촬영 정보가 없어 올린 시각 기준입니다.</p>` : ''}${m.inferred ? `<p class="pnote">${m.inferred}장은 위치 정보가 없어 가까운 시각(${INFER_MIN}분 안) 가족 사진 위치로 추정했습니다.</p>` : ''}<button type="button" class="pbtn ghost" data-i="${i}">이 묶음으로 초안 만들기</button></div></li>`; }).join('');
   }).join('');
-  ul.querySelectorAll('[data-i]').forEach(b => { thumb(b.closest('li').querySelector('.pph'), recommend(moments[+b.dataset.i].photos, 1)[0].path); b.onclick = () => compose(moments[+b.dataset.i]); });
+  ul.querySelectorAll('[data-i]').forEach(b => { const mm = moments[+b.dataset.i]; thumb(b.closest('li').querySelector('.pph'), (recommend(mm.photos, 1)[0] || mm.photos[0]).path); b.onclick = () => compose(moments[+b.dataset.i]); });
 }
 
 function compose(m) {
   free();
   const { esc } = deps, d = draftFor(m);
-  const rec = recommend(m.photos, recommendCount(m)), mine = m.photos.filter(p => p.mine && !rec.includes(p));
+  const rec = recommend(m.photos, recommendCount(m)), mine = pickable(m.photos, rec);
+  const withPeople = m.photos.filter(p => p.scene === false).length, checking = m.photos.filter(p => p.scene == null).length;
   const chosen = new Set(rec.map(p => p.path));
   const cell = p => `<button type="button" class="pmpick" data-path="${esc(p.path)}" aria-pressed="${chosen.has(p.path)}" aria-label="${esc(`${p.taken_at.slice(11, 16)} ${p.by} 사진`)}"><span class="pph"></span><i>${esc(p.taken_at.slice(11, 16))}${p.taken_source === 'exif' ? '' : ' 올린 시각'}${p.inferred ? ' 위치 추정' : ''}</i></button>`;
   dlg.innerHTML = `<div class="pvbar"><button type="button" class="pbtn pback">목록으로</button><b>게시물 초안</b><span class="pnote">아빠 계정에만 보입니다</span></div>
 <p class="pvst">${esc(momentLabel(m))}</p>
-<h4>추천 사진 <small>가족 별·하트가 많은 사진, 비슷한 시각은 한 장씩. 눌러서 빼거나 넣기</small></h4><div class="pmgrid" data-g="rec">${rec.map(cell).join('')}</div>
-<h4>내 사진에서 2~3장 고르기</h4>${mine.length ? `<div class="pmgrid" data-g="mine">${mine.map(cell).join('')}</div>` : '<p class="pnote">이 묶음에는 내가 올린 다른 사진이 없습니다.</p>'}
+<h4>추천 사진 <small>사람이 나오지 않은 사진 중 가족 별·하트가 많은 사진, 비슷한 시각은 한 장씩. 눌러서 빼거나 넣기</small></h4>${rec.length ? `<div class="pmgrid" data-g="rec">${rec.map(cell).join('')}</div>` : '<p class="pnote">이 묶음에는 추천할 사람 없는 사진이 없습니다.</p>'}
+<p class="pnote">${withPeople ? `사람(얼굴·뒷모습·손)이나 바코드가 보이는 사진 ${withPeople}장은 추천하지 않았습니다. 아래에서 직접 고르세요.` : ''}${checking ? ` 사람이 있는지 확인 중인 사진 ${checking}장은 추천에서 뺐습니다. 잠시 뒤 다시 열면 채워집니다.` : ''}</p>
+<h4>직접 고르기(인물 사진·내 사진) 2~3장</h4>${mine.length ? `<div class="pmgrid" data-g="mine">${mine.map(cell).join('')}</div>` : '<p class="pnote">이 묶음에는 고를 인물 사진·내 사진이 없습니다.</p>'}
 <label class="pmf">제목<input type="text" data-f="title" maxlength="80"></label>
 <label class="pmf">글<textarea data-f="body" rows="3"></textarea></label>
 <label class="pmf">태그<input type="text" data-f="tags"></label>
@@ -71,14 +73,14 @@ function compose(m) {
   dlg.querySelector('.pback').onclick = showList;
   const count = () => {
     const nm = mine.filter(p => chosen.has(p.path)).length;
-    dlg.querySelector('.pmcount').textContent = `고른 사진 ${chosen.size}장(내 사진 ${nm}장)${mine.length && nm < 2 ? ' · 내 사진을 2~3장 골라 주세요' : ''}`;
+    dlg.querySelector('.pmcount').textContent = `고른 사진 ${chosen.size}장(직접 고른 사진 ${nm}장)${mine.length && nm < 2 ? ' · 인물 사진·내 사진을 2~3장 골라 주세요' : ''}`;
     dlg.querySelector('[data-go]').disabled = !chosen.size;
   };
   dlg.querySelectorAll('.pmpick').forEach(b => {
     thumb(b.querySelector('.pph'), b.dataset.path);
     b.onclick = () => {
       const p = b.dataset.path, on = !chosen.has(p);
-      if (on && b.closest('[data-g="mine"]') && mine.filter(x => chosen.has(x.path)).length >= PICK_MAX) return void (dlg.querySelector('.pmcount').textContent = `내 사진은 ${PICK_MAX}장까지 고릅니다.`);
+      if (on && b.closest('[data-g="mine"]') && mine.filter(x => chosen.has(x.path)).length >= PICK_MAX) return void (dlg.querySelector('.pmcount').textContent = `직접 고르는 사진은 ${PICK_MAX}장까지입니다.`);
       if (on && chosen.size >= MAX) return void (dlg.querySelector('.pmcount').textContent = `한 글에 사진은 ${MAX}장까지입니다.`);
       on ? chosen.add(p) : chosen.delete(p); b.setAttribute('aria-pressed', String(on)); count();
     };

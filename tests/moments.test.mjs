@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { groupMoments, recommend, momentLabel, draftFor, placeLabel, dayChecklist, isPosted, routeOf, recommendCount } from '../journal/moments.js';
 import { DAY_PLACES } from '../journal/core.js';
 
-const ph = (t, o = {}) => ({ path: `day2_2026-12-17/${t.replace(/\D/g, '')}_${o.n || 'a'}.jpg`, by: '엄마', mine: false, starBy: [], heartBy: [], taken_at: t, taken_source: 'exif', city: null, spot: null, ...o });
+const ph = (t, o = {}) => ({ path: `day2_2026-12-17/${t.replace(/\D/g, '')}_${o.n || 'a'}.jpg`, by: '엄마', mine: false, starBy: [], heartBy: [], taken_at: t, taken_source: 'exif', city: null, spot: null, scene: true, ...o });
 
 test('묶음: 날짜·90분 공백·장소가 바뀌면 나누고, 장소 모르는 사진은 가까운 묶음에 붙는다, 최신이 먼저', () => {
   const ms = groupMoments([
@@ -26,12 +26,21 @@ test('묶음: 날짜·90분 공백·장소가 바뀌면 나누고, 장소 모르
   assert.deepEqual(groupMoments([]), []); assert.deepEqual(groupMoments(null), []);
 });
 
-test('추천: 별·하트 많은 사진 → EXIF → 먼저 찍은 순, 3분 안 연사는 한 장(모자라면 채움), 시각 순으로 돌려준다', () => {
+test('추천: 사람 없는 카메라 사진만(사람·확인 중·올린 시각 제외), 별·하트 많은 순 → 먼저 찍은 순, 3분 안 연사는 한 장, 시각 순', async () => {
+  const { pickable, recommendable } = await import('../journal/moments.js');
   const a = ph('2026-12-17T10:00', { n: 'a' }), b = ph('2026-12-17T10:01', { n: 'b', starBy: ['엄마', '희은'] }), c = ph('2026-12-17T10:02', { n: 'c', heartBy: ['아빠'] });
   const d = ph('2026-12-17T10:30', { n: 'd', taken_source: 'upload' }), e = ph('2026-12-17T10:40', { n: 'e' });
-  assert.deepEqual(recommend([a, b, c, d, e], 3).map(p => p.path.slice(-5)), ['b.jpg', 'd.jpg', 'e.jpg']);
-  assert.deepEqual(recommend([a, b, c], 3).map(p => p.path.slice(-5)), ['a.jpg', 'b.jpg', 'c.jpg']); // 연사뿐이면 채운다
-  assert.equal(recommend([a, b], 4).length, 2);
+  const f = ph('2026-12-17T10:50', { n: 'f', scene: false, starBy: ['엄마', '희은', '예은'] }), g = ph('2026-12-17T11:00', { n: 'g', scene: null }), h = ph('2026-12-17T11:10', { n: 'h', scene: false, mine: true });
+  const all = [a, b, c, d, e, f, g, h];
+  assert.deepEqual(recommend(all, 3).map(p => p.path.slice(-5)), ['b.jpg', 'c.jpg', 'e.jpg']);          // 3장 채우려면 연사 중 하트 있는 c
+  assert.deepEqual(recommend(all, 2).map(p => p.path.slice(-5)), ['b.jpg', 'e.jpg']);                    // 별 많은 b, 연사 a·c 건너뛰고 e
+  assert.deepEqual(recommend([a, b, c], 3).map(p => p.path.slice(-5)), ['a.jpg', 'b.jpg', 'c.jpg']);   // 연사뿐이면 채운다
+  assert.ok(!recommend(all, 9).some(p => [d, f, g, h].includes(p)));                                   // 사람·확인 중·올린 시각은 절대 추천 안 함
+  assert.deepEqual([recommendable(a), recommendable(d), recommendable(f), recommendable(g)], [true, false, false, false]);
+  const rec = recommend(all, 2);
+  assert.deepEqual(pickable(all, rec).map(p => p.path.slice(-5)), ['f.jpg', 'g.jpg', 'h.jpg']);          // 인물(누구 사진이든)·확인 중·내 사진
+  assert.deepEqual(pickable([ph('2026-12-17T09:00', { n: 'm', mine: true })], []).length, 1);           // 사람 없는 내 사진도 고를 수 있다
+  assert.equal(recommend([f, g], 4).length, 0);
 });
 
 test('초안: 날짜·시각·장소 사실만, 일차 1~9, 장소는 명소 이름(글쓰기 장소 칸), 태그', () => {

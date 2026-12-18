@@ -4,8 +4,8 @@
 // 사진 버킷은 비공개라 공개 URL이 없다. 화면은 서명 URL(signedPhotoUrls/photoUrl, 1시간)만 쓴다.
 // 지우기는 사이트에서 하지 않는다(대표님이 Supabase 대시보드에서 직접 지운다).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261217g29';
-import { lowerEmail, assertCanWrite, assertCanRead, authorEmailFor, isMine, writeAuthState, splitRedirect } from './authcore.js?v=20261217g29';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261217g30';
+import { lowerEmail, assertCanWrite, assertCanRead, authorEmailFor, isMine, writeAuthState, splitRedirect } from './authcore.js?v=20261217g30';
 
 export const configured = !SUPABASE_URL.includes('YOUR-PROJECT');
 const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;

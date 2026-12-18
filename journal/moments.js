@@ -1,8 +1,8 @@
 // 게시물 초안(아빠만) 순수 로직: 사진 서버 /moments 결과 → 시간·장소 묶음, 추천 사진, 초안 글.
 // 사진: { path, by, mine, starBy, heartBy, taken_at:'YYYY-MM-DDTHH:MM', taken_source:'exif'|'upload', city, spot }
-import { dayForDate } from './autotags.js?v=20261217g29';
-import { BASE_TAGS, CITY_TAGS, DAY_PLACES } from './core.js?v=20261217g29';
-import { SPOTS } from './places.js?v=20261217g29';
+import { dayForDate } from './autotags.js?v=20261217g30';
+import { BASE_TAGS, CITY_TAGS, DAY_PLACES } from './core.js?v=20261217g30';
+import { SPOTS } from './places.js?v=20261217g30';
 
 export const GAP_MIN = 90;   // 이 시간보다 오래 비면 다른 묶음
 export const PICK_MAX = 3;   // 내 사진은 2~3장
@@ -72,11 +72,15 @@ export function dayChecklist(day, moments, entries = []) {
 }
 export const isPosted = (m, entries = []) => m.kind === 'spot' && entries.some(e => e.day === m.day && e.place === m.spot);
 
-// 추천: 가족이 별·하트를 많이 준 사진 → 촬영 정보(EXIF)가 있는 사진 → 먼저 찍은 사진 순.
-// 연사처럼 3분 안에 붙은 사진은 한 장만(장수가 모자라면 그때 채운다).
+// 추천 후보: 사람·손·바코드가 없다고 판정된(scene === true) 카메라 사진(EXIF)만. 사람이 나온 사진은 아빠가 직접 고른다.
+// 판정 전(null)·애매·실패(false)는 빼고, 화면 캡처처럼 촬영 정보가 없는 사진도 뺀다.
+export const recommendable = p => p.scene === true && p.taken_source === 'exif';
+// 직접 고르기 후보: 추천에 없는 사진 중 내 사진이거나 사람이 나온(또는 아직 모르는) 사진
+export const pickable = (photos, rec) => (photos || []).filter(p => !rec.includes(p) && (p.mine || p.scene !== true));
+// 추천: 가족이 별·하트를 많이 준 사진 → 먼저 찍은 사진 순. 연사처럼 3분 안에 붙은 사진은 한 장만(모자라면 그때 채운다).
 export function recommend(photos, n = 4) {
-  const score = p => 2 * new Set([...(p.starBy || []), ...(p.heartBy || [])]).size + (p.taken_source === 'exif' ? 1 : 0);
-  const sorted = [...(photos || [])].sort((a, b) => score(b) - score(a) || mins(a.taken_at) - mins(b.taken_at));
+  const score = p => 2 * new Set([...(p.starBy || []), ...(p.heartBy || [])]).size;
+  const sorted = (photos || []).filter(recommendable).sort((a, b) => score(b) - score(a) || mins(a.taken_at) - mins(b.taken_at));
   const picked = [];
   for (const p of sorted) { if (picked.length >= n) break; if (picked.every(q => Math.abs(mins(q.taken_at) - mins(p.taken_at)) >= 3)) picked.push(p); }
   for (const p of sorted) { if (picked.length >= n) break; if (!picked.includes(p)) picked.push(p); }
