@@ -1,8 +1,8 @@
 // 게시물 초안(아빠만) 순수 로직: 사진 서버 /moments 결과 → 시간·장소 묶음, 추천 사진, 초안 글.
 // 사진: { path, by, mine, starBy, heartBy, taken_at:'YYYY-MM-DDTHH:MM', taken_source:'exif'|'upload', city, spot }
-import { dayForDate } from './autotags.js?v=20261217g32';
-import { BASE_TAGS, CITY_TAGS, DAY_PLACES } from './core.js?v=20261217g32';
-import { SPOTS } from './places.js?v=20261217g32';
+import { dayForDate } from './autotags.js?v=20261217g33';
+import { BASE_TAGS, CITY_TAGS, DAY_PLACES } from './core.js?v=20261217g33';
+import { SPOTS } from './places.js?v=20261217g33';
 
 export const GAP_MIN = 90;   // 이 시간보다 오래 비면 다른 묶음
 export const PICK_MAX = 3;   // 내 사진은 2~3장
@@ -114,9 +114,26 @@ export function momentLabel(m) {
   return `${m.day ? m.day + '일차 · ' : ''}${+mo}/${+d} ${m.from === m.to ? m.from : `${m.from}~${m.to}`} · ${placeLabel(m)}${m.theme ? ` · ${m.theme}` : ''} · 사진 ${m.photos.length}장`;
 }
 
-// 초안: 사실(날짜·시각·장소)만 적는다. 감상은 아빠가 쓴다(지어내지 않음).
+// 초안: 사실(날짜·시각·장소) + 사이트에 이미 있는 장소 소개 + 일정표의 다음 곳. 감상은 아빠가 쓴다(지어내지 않음).
 // 이동 중(휴게소·차 안 등 위치 없는 사진)은 출발·도착 도시로 짧은 소개 한 줄.
-export function draftFor(m) {
+// 장소 소개: 사이트 관광지 카드(spain/index.html PLACES {d 일차, c 도시, n 이름, t 소개})의 글을 그대로 쓴다(새로 지어내지 않음).
+// 명소는 이름이 들어간 카드(그날 것 먼저), 시내는 그 도시 이름으로 시작하는 카드. 이동 중·추정 장소는 붙이지 않는다.
+export function placeInfo(m, info = []) {
+  if (m.kind === 'move' || m.placeGuessed) return '';
+  const hit = p => m.spot ? String(p.n).includes(m.spot) : String(p.n).startsWith(m.city) && p.c === m.city;
+  const cards = (info || []).filter(p => p && p.t && hit(p));
+  return (cards.find(p => p.d === m.day) || cards[0])?.t || '';
+}
+// 다음 일정: 그날 일정 목록(DAY_PLACES)에서 이 장소 다음 곳, 그날 마지막이면 다음 날 첫 곳.
+export function nextStop(m) {
+  if (m.kind === 'move' || !m.day) return '';
+  const list = DAY_PLACES[m.day] || [], i = list.indexOf(m.spot || m.city);
+  if (i === -1) return '';
+  if (list[i + 1]) return `다음 일정: ${list[i + 1]}`;
+  const tmr = (DAY_PLACES[m.day + 1] || []).find(x => !['기내', '공항'].includes(x));
+  return tmr ? `내일 일정: ${tmr}` : '';
+}
+export function draftFor(m, info = []) {
   const [, mo, d] = m.date.split('-');
   const when = `${+mo}월 ${+d}일 ${m.from === m.to ? ampm(m.from) : `${ampm(m.from)}~${ampm(m.to)}`}`;
   const cities = m.kind === 'move' ? [m.fromCity, m.toCity] : [m.city];
@@ -129,6 +146,9 @@ export function draftFor(m) {
   } else {
     title = (m.spot || (m.city ? `${m.city} 시내` : (m.day ? `${m.day}일차` : ''))) + (m.placeGuessed && m.city ? '(추정)' : '') + (m.theme ? ` · ${m.theme}` : '');
     body = `${when}, ${placeLabel(m)}${m.theme && m.theme !== '기타' ? ` ${m.theme}` : ''}.`;
+    const about = placeInfo(m, info), next = nextStop(m);
+    if (about) body += `\n\n${about}`;
+    if (next) body += `\n\n${next}`;
   }
   return { day: Math.min(9, Math.max(1, m.day || 1)), place: m.spot || '', title, body, tags: tags.join(' ') };
 }

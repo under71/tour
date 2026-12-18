@@ -45,7 +45,7 @@ test('추천: 사람 없는 카메라 사진만(사람·확인 중·올린 시�
 
 test('초안: 날짜·시각·장소 사실만, 일차 1~9, 장소는 명소 이름(글쓰기 장소 칸), 태그', () => {
   const [m] = groupMoments([ph('2026-12-17T10:05', { city: '바르셀로나', spot: '성 가족 성당' }), ph('2026-12-17T11:20', { city: '바르셀로나', spot: '성 가족 성당' }), ph('2026-12-17T12:40', { city: '바르셀로나', spot: '성 가족 성당' }), ph('2026-12-17T13:20', { city: '바르셀로나', spot: '성 가족 성당' })]);
-  assert.deepEqual(draftFor(m), { day: 2, place: '성 가족 성당', title: '성 가족 성당', body: '12월 17일 오전 10:05~오후 1:20, 바르셀로나 성 가족 성당.',
+  assert.deepEqual(draftFor(m), { day: 2, place: '성 가족 성당', title: '성 가족 성당', body: '12월 17일 오전 10:05~오후 1:20, 바르셀로나 성 가족 성당.\n\n다음 일정: 구엘 공원',
     tags: '#스페인여행 #가족여행 #네식구 #스페인일주 #바르셀로나 #성가족성당' });
   const none = draftFor({ date: '2026-12-25', day: null, from: '00:30', to: '00:30', spot: null, city: null, kind: 'move' });
   assert.deepEqual([none.day, none.place, none.title, none.body], [1, '', '이동 중 풍경', '12월 25일 오전 12:30, 이동하는 길.']);
@@ -158,9 +158,9 @@ test('주제별 초안: 한 장소를 실외·실내·음식·기타로 나누�
   const parts = splitThemes(ms[0]);
   assert.deepEqual(parts.map(m => [m.theme, m.photos.length, m.from, m.to]), [['실외', 2, '10:00', '10:05'], ['실내', 2, '10:20', '10:25'], ['기타', 2, '10:30', '10:40']]);
   const d = draftFor(parts[1]);
-  assert.equal(d.title, '성 가족 성당 · 실내'); assert.match(d.body, /성 가족 성당 실내\.$/); assert.equal(d.place, '성 가족 성당');
+  assert.equal(d.title, '성 가족 성당 · 실내'); assert.match(d.body, /성 가족 성당 실내\./); assert.equal(d.place, '성 가족 성당');
   assert.match(momentLabel(parts[0]), / · 실외 · 사진 2장$/);
-  assert.equal(draftFor(parts[2]).body.endsWith('성 가족 성당.'), true);   // 기타는 본문에 주제를 쓰지 않는다
+  assert.match(draftFor(parts[2]).body, /성 가족 성당\.\n/);   // 기타는 본문에 주제를 쓰지 않는다
   assert.equal(isPosted(parts[0], [{ day: 2, place: '성 가족 성당', title: '성 가족 성당 · 실외' }]), true);
   assert.equal(isPosted(parts[1], [{ day: 2, place: '성 가족 성당', title: '성 가족 성당 · 실외' }]), false);
   // 한 주제뿐이면 나누지 않는다, 이동 중은 나누지 않는다
@@ -168,4 +168,21 @@ test('주제별 초안: 한 장소를 실외·실내·음식·기타로 나누�
   assert.deepEqual(splitThemes(one[0]).map(m => m.theme), [undefined]);
   const mv = groupMoments([ph('2026-12-17T10:00', { n: 'a', theme: '실외' }), ph('2026-12-17T10:05', { n: 'b', theme: '실내' }), ph('2026-12-17T10:06', { n: 'c', theme: '실내' }), ph('2026-12-17T10:07', { n: 'e', theme: '실외' })]);
   assert.equal(splitThemes(mv[0]).length, 1);
+});
+
+test('초안 장소 소개: 사이트 관광지 카드 글 그대로(그날 카드 먼저), 다음 일정은 일정표 순서·마지막이면 내일 첫 곳, 이동 중·추정은 소개 없음', async () => {
+  const { draftFor, placeInfo, nextStop } = await import('../journal/moments.js');
+  const info = [{ d: 2, c: '바르셀로나', n: '성 가족 성당(사그라다 파밀리아)', t: '가우디 소개' }, { d: 2, c: '바르셀로나', n: '구엘 공원', t: '구엘 소개' },
+    { d: 2, c: '발렌시아', n: '발렌시아(숙박)', t: '발렌시아 소개' }, { d: 4, c: '세비야', n: '세비야 대성당과 히랄다 탑', t: '세비야 소개' }];
+  const spot = (sp, city, t = '2026-12-17T11:00') => groupMoments([ph(t, { city, spot: sp })])[0];
+  assert.equal(draftFor(spot('성 가족 성당', '바르셀로나'), info).body, '12월 17일 오전 11:00, 바르셀로나 성 가족 성당.\n\n가우디 소개\n\n다음 일정: 구엘 공원');
+  assert.equal(nextStop(spot('구엘 공원', '바르셀로나')), '다음 일정: 발렌시아');
+  const vlc = spot(null, '발렌시아', '2026-12-17T20:00');
+  assert.equal(placeInfo(vlc, info), '발렌시아 소개');
+  assert.equal(nextStop(vlc), '내일 일정: 알함브라 궁전');
+  assert.equal(placeInfo(spot('세비야 대성당', '세비야', '2026-12-19T15:00'), info), '세비야 소개');
+  assert.equal(placeInfo(spot(null, '바르셀로나'), info), '');                 // 바르셀로나 시내 카드는 없다
+  assert.equal(placeInfo({ ...spot('구엘 공원', '바르셀로나'), placeGuessed: true }, info), '');
+  assert.equal(draftFor(spot('구엘 공원', '바르셀로나')).body.includes('소개'), false); // 카드가 없으면 소개 없이
+  assert.match(fs.readFileSync(new URL('../spain/index.html', import.meta.url), 'utf8'), /window\.TOUR_PLACES=PLACES;/);
 });

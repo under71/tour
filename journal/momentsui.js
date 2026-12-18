@@ -1,8 +1,8 @@
 // 게시물 초안 화면(아빠만): 시간·장소 묶음 → 추천 사진 + 내 사진 2~3장 → 글쓰기 화면의 임시저장으로 넘긴다.
 // 게시(가족에게 공개)는 하지 않는다. 글쓰기 화면에서 아빠가 [올리기]→[이대로 올리기]를 눌러야 올라간다.
 // 서버(/moments)가 아빠 계정인지 다시 확인하고, 위치는 장소 이름만 준다(좌표 없음).
-import { splitThemes, groupMoments, recommend, recommendCount, momentLabel, draftFor, dayChecklist, isPosted, routeOf, PICK_MAX, INFER_MIN, pickable } from './moments.js?v=20261217g32';
-import { store } from './draft.js?v=20261217g32';
+import { splitThemes, groupMoments, recommend, recommendCount, momentLabel, draftFor, dayChecklist, isPosted, routeOf, PICK_MAX, INFER_MIN, pickable } from './moments.js?v=20261217g33';
+import { store } from './draft.js?v=20261217g33';
 
 const MAX = 10; // 글쓰기 화면 사진 상한과 같다
 let dlg = null, urls = [], deps = null, moments = [], entries = [];
@@ -58,9 +58,9 @@ function showList() {
     return `<li class="pmday"><div><h4>${day ? day + '일차 · ' : ''}${+mo}/${+d}${route.length ? ' · ' + esc(route.join(' → ')) : ''}</h4>` +
       (check.length ? `<p class="pmcheck">대표 관광지 ${check.map(c => `<span data-state="${c.posted ? 'posted' : c.photos ? 'ready' : 'none'}">${esc(c.name)} ${c.posted ? '✓ 게시됨' : c.photos ? '· 초안 있음' : '· 사진 없음'}</span>`).join(' ')}</p>` : '') + '</div></li>' +
       ms.map(m => {
-        const i = moments.indexOf(m), d = draftFor(m), rec = recommend(m.photos, recommendCount(m));
+        const i = moments.indexOf(m), d = draftFor(m, globalThis.TOUR_PLACES), rec = recommend(m.photos, recommendCount(m));
         return `<li class="pmdraft"><div><p><span class="pmkind" data-kind="${m.kind}">${KIND[m.kind]}</span>${m.theme ? ` <span class="pmkind" data-kind="theme">${esc(m.theme)}</span>` : ''}${isPosted(m, entries) ? ' <span class="pmkind" data-kind="posted">게시됨</span>' : ''} <small>${esc(momentLabel(m))}</small></p>` +
-          `<p class="pmtitle"><b>${esc(d.title)}</b></p><p>${esc(d.body)}</p><p class="pnote">${esc(d.tags)}</p>` +
+          `<p class="pmtitle"><b>${esc(d.title)}</b></p><p class="pmbody">${esc(d.body)}</p><p class="pnote">${esc(d.tags)}</p>` +
           `<div class="pmstrip">${rec.length ? rec.map(p => `<span class="pph" data-path="${esc(p.path)}"></span>`).join('') : '<span class="pnote">추천할 사람 없는 사진이 없습니다. 직접 골라 주세요.</span>'}</div>` +
           `${m.uploadTimed ? `<p class="pnote">${m.uploadTimed}장은 촬영 정보가 없어 올린 시각 기준입니다.</p>` : ''}${m.inferred ? `<p class="pnote">${m.inferred}장은 위치 정보가 없어 가까운 시각(${INFER_MIN}분 안) 가족 사진 위치로 추정했습니다.</p>` : ''}` +
           `<p><button type="button" class="pbtn" data-i="${i}">인물 사진 고르고 다듬기</button></p></div></li>`;
@@ -72,7 +72,7 @@ function showList() {
 
 function compose(m) {
   free();
-  const { esc } = deps, d = draftFor(m);
+  const { esc } = deps, d = draftFor(m, globalThis.TOUR_PLACES);
   const rec = recommend(m.photos, recommendCount(m)), mine = pickable(m.photos, rec);
   const withPeople = m.photos.filter(p => p.scene === false).length, checking = m.photos.filter(p => p.scene == null).length;
   const chosen = new Set(rec.map(p => p.path));
