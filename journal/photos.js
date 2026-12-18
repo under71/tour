@@ -2,10 +2,10 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g26';
-import { photoMeta } from './exif.js?v=20261217g26';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleCached, swipeDir, favFilter, favChips, FAV, deleteSummary, restoreSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g26';
-import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g26';
+import { SUPABASE_URL } from './config.js?v=20261217g27';
+import { photoMeta } from './exif.js?v=20261217g27';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleCached, swipeDir, favFilter, favChips, FAV, deleteSummary, restoreSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g27';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g27';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -326,7 +326,7 @@ function renderGallery(data, my) {
     groups.map(g => `<div class="pgroup"><h3>${esc(groupTitle(g))} <small>${g.count}장</small> <button type="button" class="pdaysel" hidden>이 일차 사진 모두 선택</button></h3><div class="pgrid">` +
     g.photos.map(p => { const by = p.by || '알 수 없음'; return `<div class="pitem"><button type="button" class="pcell" data-path="${esc(p.path)}"${p.mine ? ' data-mine="1"' : ''} aria-label="${esc(`${shortTime(p.taken_at) || ''} ${by} 사진 원본 보기`.trim())}"><span class="pph"></span><b class="pby">${esc(by)}</b>${shortTime(p.taken_at) ? `<i>${esc(shortTime(p.taken_at))}</i>` : ''}</button>${Object.entries(FAV).map(([k, f]) => `<button type="button" class="pfav" data-kind="${k}" data-path="${esc(p.path)}" aria-pressed="${!!p[k]}" aria-label="내 ${f.name}">${p[k] ? f.on : f.off}</button>`).join('')}</div>`; }).join('') +
     '</div></div>').join('') +
-    '<div class="pdock pselbar"><p class="pselmsg" aria-live="polite"></p><div class="pactions"><button type="button" class="pbtn ghost" data-sel>사진 선택해서 지우기</button><button type="button" class="pbtn ghost" data-trash>휴지통</button><button type="button" class="pbtn ghost" data-all hidden>모두 선택</button><button type="button" class="pbtn" data-del hidden disabled>선택한 사진 지우기</button><button type="button" class="pbtn ghost" data-selend hidden>선택 끝내기</button></div></div>';
+    `<div class="pdock pselbar"><p class="pselmsg" aria-live="polite"></p><div class="pactions"><button type="button" class="pbtn ghost" data-sel>사진 선택해서 지우기</button><button type="button" class="pbtn ghost" data-trash>휴지통</button>${data.drafter ? '<button type="button" class="pbtn ghost" data-draft>게시물 초안 만들기</button>' : ''}<button type="button" class="pbtn ghost" data-all hidden>모두 선택</button><button type="button" class="pbtn" data-del hidden disabled>선택한 사진 지우기</button><button type="button" class="pbtn ghost" data-selend hidden>선택 끝내기</button></div></div>`;
   if (statusEl) statusEl.textContent = favView === 'all' ? `가족 사진 ${total}장 · 사진을 누르면 원본을 봅니다. ☆ 별·♡ 하트를 누르면 내 즐겨찾기.` : `${chips.find(c => c.view === favView).label.replace(/ \d+$/, '')} ${total}장`;
   root.querySelectorAll('.pchip').forEach(b => b.onclick = () => { favView = b.dataset.view; renderGallery(curData, seq); });
   root.querySelectorAll('.pfav').forEach(b => b.onclick = () => toggleFav(b.dataset.path, b.dataset.kind, b.getAttribute('aria-pressed') !== 'true'));
@@ -337,6 +337,7 @@ function renderGallery(data, my) {
   const bar = root.querySelector('.pselbar');
   const showSel = () => {
     bar.querySelector('[data-sel]').hidden = selecting; bar.querySelector('[data-trash]').hidden = selecting;
+    const dr = bar.querySelector('[data-draft]'); if (dr) dr.hidden = selecting;
     bar.querySelector('[data-selend]').hidden = !selecting;
     const all = bar.querySelector('[data-all]');
     all.hidden = !selecting; all.textContent = chosen.size === total ? '모두 선택 해제' : `모두 선택(${total}장)`;
@@ -358,6 +359,11 @@ function renderGallery(data, my) {
   root.querySelectorAll('.pdaysel').forEach(b => b.onclick = () => pickMany([...b.closest('.pgroup').querySelectorAll('.pcell')]));
   {
     bar.querySelector('[data-trash]').onclick = openTrash;
+    // 게시물 초안: 서버가 아빠 계정에만 drafter를 준다(/moments도 서버가 다시 막는다)
+    bar.querySelector('[data-draft]')?.addEventListener('click', async () => {
+      try { (await importRetry(i => import(retryUrl('./momentsui.js?v=20261217g27', i)))).openMoments({ authFetch, cachedBlob, esc, PHOTO_API }); }
+      catch { bar.querySelector('.pselmsg').textContent = '초안 화면을 불러오지 못했습니다. 새로고침 후 다시 눌러 주세요.'; }
+    });
     bar.querySelector('[data-sel]').onclick = () => { selecting = true; showSel(); };
     bar.querySelector('[data-selend]').onclick = () => {
       selecting = false; chosen.clear();
@@ -544,7 +550,7 @@ async function showAt(i) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g26', i)));
+  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g27', i)));
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; shownFor = null; return showGate(access.state); }

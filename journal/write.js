@@ -1,13 +1,13 @@
-import * as api from './api.js?v=20261217g26';
-import { canPostThreads, AUTH_TEXT } from './authcore.js?v=20261217g26';
-import { store } from './draft.js?v=20261217g26';
-import { submitEntry } from './submit.js?v=20261217g26';
-import { tripDayFor, fitBox, formatMadrid, defaultTags, restoredTags } from './core.js?v=20261217g26';
-import { photoMeta, metaLabel } from './exif.js?v=20261217g26';
-import { autoTagsFor, mergeAutoTags, suggestFrom, splitTags } from './autotags.js?v=20261217g26';
-import { captionDraft, bodyFromCaption, captionFromEntry } from './captiondraft.js?v=20261217g26';
-import { shareToInstagram, copyCaption, entryFiles, igResultText, IG_GUIDE, DAD_NOTE } from './igshare.js?v=20261217g26';
-import { pickFromSaved, nameFromPick, CUSTOM } from './author.js?v=20261217g26';
+import * as api from './api.js?v=20261217g27';
+import { canPostThreads, AUTH_TEXT } from './authcore.js?v=20261217g27';
+import { store } from './draft.js?v=20261217g27';
+import { submitEntry } from './submit.js?v=20261217g27';
+import { tripDayFor, fitBox, formatMadrid, defaultTags, restoredTags } from './core.js?v=20261217g27';
+import { photoMeta, metaLabel } from './exif.js?v=20261217g27';
+import { autoTagsFor, mergeAutoTags, suggestFrom, splitTags } from './autotags.js?v=20261217g27';
+import { captionDraft, bodyFromCaption, captionFromEntry } from './captiondraft.js?v=20261217g27';
+import { shareToInstagram, copyCaption, entryFiles, igResultText, IG_GUIDE, DAD_NOTE } from './igshare.js?v=20261217g27';
+import { pickFromSaved, nameFromPick, CUSTOM } from './author.js?v=20261217g27';
 
 // shortcut: index.html의 DAYS/PLACES와 같은 목록을 여기 한 번 더 둔다. 일정이 바뀌면 두 곳 모두 고친다.
 const DAYS = ['12/16(수) 바르셀로나 도착', '12/17(목) 바르셀로나 → 발렌시아', '12/18(금) 그라나다', '12/19(토) 론다 · 세비야',
@@ -192,7 +192,7 @@ async function showApp() {
   const d = await formDraft.load();
   if (d) { $('day').value = d.day; fillPlaces(); $('place').value = d.place || ''; $('title').value = d.title; $('body').value = d.body; $('tags').value = restoredTags(d, new Date()); $('threads').checked = d.threads; files = d.files || [];
     autoAdded = d.autoAdded || []; dismissed = d.dismissed || []; dayTouched = !!d.dayTouched; placeTouched = !!d.placeTouched; showFiles(); readMetas();
-    say('올리다 멈춘 글이 있습니다. [올리기]를 누르면 이어서 올립니다.'); }
+    say(d.source === 'moments' ? '사진 갤러리에서 만든 초안입니다. 아직 게시 전입니다. 확인하고 [올리기] → [이대로 올리기]를 눌러야 가족에게 공개됩니다.' : '올리다 멈춘 글이 있습니다. [올리기]를 누르면 이어서 올립니다.'); }
   listMine();
 }
 

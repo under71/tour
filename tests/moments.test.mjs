@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { groupMoments, recommend, momentLabel, draftFor, placeLabel } from '../journal/moments.js';
+
+const ph = (t, o = {}) => ({ path: `day2_2026-12-17/${t.replace(/\D/g, '')}_${o.n || 'a'}.jpg`, by: '엄마', mine: false, starBy: [], heartBy: [], taken_at: t, taken_source: 'exif', city: null, spot: null, ...o });
+
+test('묶음: 날짜·90분 공백·장소가 바뀌면 나누고, 장소 모르는 사진은 가까운 묶음에 붙는다, 최신이 먼저', () => {
+  const ms = groupMoments([
+    ph('2026-12-17T10:00', { city: '바르셀로나', spot: '성 가족 성당' }),
+    ph('2026-12-17T10:40'),                                                       // 위치 없음 → 성당 묶음
+    ph('2026-12-17T11:10', { city: '바르셀로나', spot: '성 가족 성당', taken_source: 'upload' }),
+    ph('2026-12-17T11:30', { city: '바르셀로나', spot: '구엘 공원' }),             // 장소 바뀜
+    ph('2026-12-17T15:30', { city: '바르셀로나', spot: '구엘 공원' }),             // 4시간 공백
+    ph('2026-12-18T09:00', { city: '그라나다' }),                                  // 날짜 바뀜
+    { ...ph('x'), taken_at: null }                                                // 시각 없음은 뺀다
+  ]);
+  assert.deepEqual(ms.map(m => [m.date, m.from, m.to, m.spot || m.city, m.photos.length]), [
+    ['2026-12-18', '09:00', '09:00', '그라나다', 1], ['2026-12-17', '15:30', '15:30', '구엘 공원', 1],
+    ['2026-12-17', '11:30', '11:30', '구엘 공원', 1], ['2026-12-17', '10:00', '11:10', '성 가족 성당', 3]]);
+  assert.equal(ms[3].uploadTimed, 1); assert.equal(ms[3].day, 2); assert.equal(ms[0].day, 3);
+  assert.equal(momentLabel(ms[3]), '2일차 · 12/17 10:00~11:10 · 바르셀로나 성 가족 성당 · 사진 3장');
+  assert.equal(placeLabel({ city: null, spot: null }), '장소 정보 없음');
+  assert.deepEqual(groupMoments([]), []); assert.deepEqual(groupMoments(null), []);
+});
+
+test('추천: 별·하트 많은 사진 → EXIF → 먼저 찍은 순, 3분 안 연사는 한 장(모자라면 채움), 시각 순으로 돌려준다', () => {
+  const a = ph('2026-12-17T10:00', { n: 'a' }), b = ph('2026-12-17T10:01', { n: 'b', starBy: ['엄마', '희은'] }), c = ph('2026-12-17T10:02', { n: 'c', heartBy: ['아빠'] });
+  const d = ph('2026-12-17T10:30', { n: 'd', taken_source: 'upload' }), e = ph('2026-12-17T10:40', { n: 'e' });
+  assert.deepEqual(recommend([a, b, c, d, e], 3).map(p => p.path.slice(-5)), ['b.jpg', 'd.jpg', 'e.jpg']);
+  assert.deepEqual(recommend([a, b, c], 3).map(p => p.path.slice(-5)), ['a.jpg', 'b.jpg', 'c.jpg']); // 연사뿐이면 채운다
+  assert.equal(recommend([a, b], 4).length, 2);
+});
+
+test('초안: 날짜·시각·장소 사실만, 일차 1~9, 장소는 명소 이름(글쓰기 장소 칸), 태그', () => {
+  const [m] = groupMoments([ph('2026-12-17T10:05', { city: '바르셀로나', spot: '성 가족 성당' }), ph('2026-12-17T11:20', { city: '바르셀로나', spot: '성 가족 성당' }), ph('2026-12-17T12:40', { city: '바르셀로나', spot: '성 가족 성당' }), ph('2026-12-17T13:20', { city: '바르셀로나', spot: '성 가족 성당' })]);
+  assert.deepEqual(draftFor(m), { day: 2, place: '성 가족 성당', title: '성 가족 성당', body: '12월 17일 오전 10:05~오후 1:20, 바르셀로나 성 가족 성당.',
+    tags: '#스페인여행 #가족여행 #네식구 #스페인일주 #바르셀로나 #성가족성당' });
+  const none = draftFor({ date: '2026-12-25', day: null, from: '00:30', to: '00:30', spot: null, city: null });
+  assert.deepEqual([none.day, none.place, none.title, none.body], [1, '', '', '12월 25일 오전 12:30.']);
+});
+
+test('화면: 초안 버튼은 서버가 drafter를 줄 때만, 글쓰기로 넘길 때 스레드는 끔·게시하지 않음, 좌표·이메일 없음', () => {
+  const js = fs.readFileSync(new URL('../journal/photos.js', import.meta.url), 'utf8');
+  assert.match(js, /\$\{data\.drafter \? '<button type="button" class="pbtn ghost" data-draft>게시물 초안 만들기<\/button>' : ''\}/);
+  const ui = fs.readFileSync(new URL('../journal/momentsui.js', import.meta.url), 'utf8');
+  assert.match(ui, /\/moments`/);
+  assert.match(ui, /threads: false/);
+  assert.match(ui, /source: 'moments'/);
+  assert.match(ui, /location\.href = '\/write\.html'/);
+  assert.doesNotMatch(ui, /saveEntry|submitEntry|requestThreads|\/delete/);   // 게시·삭제는 하지 않는다
+  assert.doesNotMatch(ui + fs.readFileSync(new URL('../journal/moments.js', import.meta.url), 'utf8'), /\blat\b|\blon\b|@[a-z0-9-]+\./i);
+  const w = fs.readFileSync(new URL('../journal/write.js', import.meta.url), 'utf8');
+  assert.match(w, /d\.source === 'moments' \? '사진 갤러리에서 만든 초안입니다/);
+});
