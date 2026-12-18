@@ -2,15 +2,15 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g24';
-import { photoMeta } from './exif.js?v=20261217g24';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleCached, swipeDir, deleteSummary, restoreSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g24';
-import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g24';
+import { SUPABASE_URL } from './config.js?v=20261217g25';
+import { photoMeta } from './exif.js?v=20261217g25';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleCached, swipeDir, favFilter, favChips, deleteSummary, restoreSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g25';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g25';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
 const statusEl = document.getElementById('pstatus');
-let api = null, seq = 0, blobs = [];
+let api = null, seq = 0, blobs = [], favView = 'all', curData = null;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function freeBlobs() { blobs.forEach(u => URL.revokeObjectURL(u)); blobs = []; }
@@ -314,15 +314,23 @@ async function loadGallery(force = false) {
 }
 
 function renderGallery(data, my) {
-  freeBlobs();
-  const groups = data.groups || [];
+  freeBlobs(); curData = data;
+  root.classList.remove('selecting'); // 다시 그리면 선택 모드는 풀린다(지운 뒤 별이 숨은 채로 남던 문제)
+  const allGroups = data.groups || [], chips = favChips(allGroups);
+  if (!chips.some(c => c.view === favView)) favView = 'all'; // 그 즐겨찾기가 비면 전체로
+  const groups = favFilter(allGroups, favView);
   const total = groups.reduce((n, g) => n + g.count, 0);
   if (!total) { root.innerHTML = '<p class="jempty">지금 보이는 가족 사진이 없습니다. 위의 사진 고르기로 올리거나, 지운 사진은 휴지통에서 되살릴 수 있습니다.</p><p><button type="button" class="pbtn ghost" data-trash>휴지통 열기</button></p>'; root.querySelector('[data-trash]').onclick = openTrash; if (statusEl) statusEl.textContent = '가족 사진 0장'; return; }
-  root.innerHTML = groups.map(g => `<div class="pgroup"><h3>${esc(groupTitle(g))} <small>${g.count}장</small> <button type="button" class="pdaysel" hidden>이 일차 사진 모두 선택</button></h3><div class="pgrid">` +
-    g.photos.map(p => { const by = p.by || '알 수 없음'; return `<button type="button" class="pcell" data-path="${esc(p.path)}"${p.mine ? ' data-mine="1"' : ''} aria-label="${esc(`${shortTime(p.taken_at) || ''} ${by} 사진 원본 보기`.trim())}"><span class="pph"></span><b class="pby">${esc(by)}</b>${shortTime(p.taken_at) ? `<i>${esc(shortTime(p.taken_at))}</i>` : ''}</button>`; }).join('') +
+  root.innerHTML = (chips.length ? `<div class="pfavbar" role="group" aria-label="즐겨찾기 보기">${chips.map(c => `<button type="button" class="pchip" data-view="${esc(c.view)}" aria-pressed="${c.view === favView}">${esc(c.label)}</button>`).join('')}</div>` +
+    (favView !== 'all' ? `<p class="pfavzip"><button type="button" class="pbtn" data-zip>이 ${total}장 원본 한꺼번에 내려받기(zip)</button><span class="pnote" aria-live="polite"></span></p>` : '') : '') +
+    groups.map(g => `<div class="pgroup"><h3>${esc(groupTitle(g))} <small>${g.count}장</small> <button type="button" class="pdaysel" hidden>이 일차 사진 모두 선택</button></h3><div class="pgrid">` +
+    g.photos.map(p => { const by = p.by || '알 수 없음'; return `<div class="pitem"><button type="button" class="pcell" data-path="${esc(p.path)}"${p.mine ? ' data-mine="1"' : ''} aria-label="${esc(`${shortTime(p.taken_at) || ''} ${by} 사진 원본 보기`.trim())}"><span class="pph"></span><b class="pby">${esc(by)}</b>${shortTime(p.taken_at) ? `<i>${esc(shortTime(p.taken_at))}</i>` : ''}</button><button type="button" class="pfav" data-path="${esc(p.path)}" aria-pressed="${!!p.fav}" aria-label="내 즐겨찾기">${p.fav ? '★' : '☆'}</button></div>`; }).join('') +
     '</div></div>').join('') +
     '<div class="pdock pselbar"><p class="pselmsg" aria-live="polite"></p><div class="pactions"><button type="button" class="pbtn ghost" data-sel>사진 선택해서 지우기</button><button type="button" class="pbtn ghost" data-trash>휴지통</button><button type="button" class="pbtn ghost" data-all hidden>모두 선택</button><button type="button" class="pbtn" data-del hidden disabled>선택한 사진 지우기</button><button type="button" class="pbtn ghost" data-selend hidden>선택 끝내기</button></div></div>';
-  if (statusEl) statusEl.textContent = `가족 사진 ${total}장 · 사진을 누르면 원본을 봅니다.`;
+  if (statusEl) statusEl.textContent = favView === 'all' ? `가족 사진 ${total}장 · 사진을 누르면 원본을 봅니다. ☆를 누르면 내 즐겨찾기.` : `${favView === 'me' ? '내' : favView} 즐겨찾기 ${total}장`;
+  root.querySelectorAll('.pchip').forEach(b => b.onclick = () => { favView = b.dataset.view; renderGallery(curData, seq); });
+  root.querySelectorAll('.pfav').forEach(b => b.onclick = () => toggleFav(b.dataset.path, b.getAttribute('aria-pressed') !== 'true'));
+  root.querySelector('[data-zip]')?.addEventListener('click', e => downloadZip(groups.flatMap(g => g.photos.map(p => p.path)), e.currentTarget));
   const cells = [...root.querySelectorAll('.pcell')];
   let selecting = false;
   const chosen = new Set();
@@ -341,7 +349,7 @@ function renderGallery(data, my) {
   };
   const pick = (c, on) => { on ? chosen.add(c.dataset.path) : chosen.delete(c.dataset.path); c.classList.toggle('sel', on); c.setAttribute('aria-pressed', String(on)); };
   cells.forEach(c => c.onclick = () => {
-    if (!selecting) return openPhoto(cells.map(x => ({ path: x.dataset.path, by: x.querySelector('.pby')?.textContent || '' })), cells.indexOf(c)); // 갤러리 순서대로 좌우 넘김
+    if (!selecting) return openPhoto(cells.map(x => ({ path: x.dataset.path, by: x.querySelector('.pby')?.textContent || '', fav: x.nextElementSibling?.getAttribute('aria-pressed') === 'true' })), cells.indexOf(c)); // 갤러리 순서대로 좌우 넘김
     pick(c, !chosen.has(c.dataset.path));
     showSel();
   });
@@ -439,14 +447,43 @@ async function restorePhotos(ids) {
   st.textContent = restoreSummary(r) + ' ' + st.textContent;
 }
 
+// 즐겨찾기: 별을 바로 바꾸고 서버에 저장, 실패하면 되돌린다. 성공하면 목록을 다시 받아 가족별 수를 맞춘다.
+async function toggleFav(path, on) {
+  const stars = [...root.querySelectorAll('.pfav')].filter(b => b.dataset.path === path);
+  const set = v => stars.forEach(b => { b.setAttribute('aria-pressed', String(v)); b.textContent = v ? '★' : '☆'; });
+  set(on);
+  try {
+    await authFetch(`${PHOTO_API}/fav`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, on }) });
+  } catch (e) { set(!on); if (statusEl) statusEl.textContent = `즐겨찾기를 저장하지 못했습니다: ${e.message}`; return false; }
+  loadGallery(true);
+  return true;
+}
+function showFav() {
+  const b = viewer.querySelector('.pvfav'), on = !!vPaths[vIdx]?.fav;
+  b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '★ 즐겨찾기' : '☆ 즐겨찾기';
+}
+// 묶어 받기: 서버가 1회용 주소를 주고, 브라우저가 그 주소로 직접 내려받는다(큰 zip을 폰 메모리에 올리지 않음)
+async function downloadZip(paths, btn) {
+  const note = btn.nextElementSibling;
+  if (paths.length > 300) { note.textContent = '한 번에 300장까지 받을 수 있습니다. 가족별·일차별로 나눠 받아 주세요.'; return; }
+  btn.disabled = true; note.textContent = '내려받기 준비 중…';
+  try {
+    const t = await (await authFetch(`${PHOTO_API}/zipticket`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paths }) })).json();
+    const a = document.createElement('a'); a.href = PHOTO_API + t.url; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove();
+    note.textContent = `${t.count}장(약 ${Math.max(1, Math.round(t.bytes / 1048576))}MB) 내려받기를 시작했습니다. 폰은 다운로드(파일) 폴더에 zip으로 저장됩니다.`;
+  } catch (e) { note.textContent = e.status === 413 ? '너무 커서 한 번에 받을 수 없습니다. 가족별로 나눠 받아 주세요.' : e.message; }
+  btn.disabled = false;
+}
+
 let viewer = null, vPaths = [], vIdx = 0, vTok = 0, vUrls = [];
 const vFree = () => { vUrls.forEach(u => URL.revokeObjectURL(u)); vUrls = []; };
 // 한 장을 크게: 썸네일을 먼저 크게 보여 주고 원본으로 바꾼다. 좌우 스와이프·화살표 키·‹ › 버튼으로 이전·다음.
 async function openPhoto(paths, idx) {
   if (!viewer) {
     viewer = document.createElement('dialog'); viewer.className = 'pview';
-    viewer.innerHTML = '<div class="pvbar"><button type="button" class="pbtn pclose">닫기</button><span class="pvby"></span><span class="pvno" aria-live="polite"></span></div><p class="pvst"></p><div class="pvstage"><button type="button" class="pvnav" data-d="-1" aria-label="이전 사진">‹</button><img alt="사진"><button type="button" class="pvnav" data-d="1" aria-label="다음 사진">›</button></div>';
+    viewer.innerHTML = '<div class="pvbar"><button type="button" class="pbtn pclose">닫기</button><span class="pvby"></span><span class="pvno" aria-live="polite"></span><button type="button" class="pbtn pvfav" aria-pressed="false">☆ 즐겨찾기</button></div><p class="pvst"></p><div class="pvstage"><button type="button" class="pvnav" data-d="-1" aria-label="이전 사진">‹</button><img alt="사진"><button type="button" class="pvnav" data-d="1" aria-label="다음 사진">›</button></div>';
     viewer.querySelector('.pclose').onclick = () => viewer.close();
+    viewer.querySelector('.pvfav').onclick = async () => { const v = vPaths[vIdx], on = !v.fav; if (await toggleFav(v.path, on)) { v.fav = on; showFav(); } };
     viewer.querySelectorAll('.pvnav').forEach(b => b.onclick = () => showAt(vIdx + Number(b.dataset.d)));
     viewer.addEventListener('close', () => { vTok++; vFree(); viewer.querySelector('img').removeAttribute('src'); });
     viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); });
@@ -468,6 +505,7 @@ async function showAt(i) {
   if (i < 0 || i >= vPaths.length) return;
   vIdx = i; const tok = ++vTok, p = vPaths[i].path;
   viewer.querySelector('.pvby').textContent = vPaths[i].by ? `올린 사람 ${vPaths[i].by}` : ''; // 넘길 때마다 그 사진의 이름표
+  showFav();
   const img = viewer.querySelector('img'), st = viewer.querySelector('.pvst');
   viewer.querySelector('.pvno').textContent = `${i + 1} / ${vPaths.length}`;
   viewer.querySelectorAll('.pvnav').forEach(b => { b.disabled = (i + Number(b.dataset.d)) < 0 || (i + Number(b.dataset.d)) >= vPaths.length; });
@@ -491,7 +529,7 @@ async function showAt(i) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g24', i)));
+  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g25', i)));
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; shownFor = null; return showGate(access.state); }
