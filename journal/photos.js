@@ -2,10 +2,10 @@
 // 여행일기와 같은 게이트: 비로그인이면 로그인 안내만, 로그인했지만 가족이 아니면 접근 불가 안내만.
 // 사진은 NAS에 있고 photos.lupa.kr 서버가 매 요청마다 토큰으로 가족 여부를 확인한다. 공개 URL은 없다.
 // 썸네일·원본은 인증 fetch → blob URL로만 보여준다(브라우저 주소로 직접 열 수 없음).
-import { SUPABASE_URL } from './config.js?v=20261217g25';
-import { photoMeta } from './exif.js?v=20261217g25';
-import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleCached, swipeDir, favFilter, favChips, FAV, deleteSummary, restoreSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g25';
-import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g25';
+import { SUPABASE_URL } from './config.js?v=20261217g26';
+import { photoMeta } from './exif.js?v=20261217g26';
+import { checkFile, previewLabel, takenAtFor, errorText, groupTitle, fileUrl, uploadUrl, shortTime, filePercent, overallPercent, takePickedFiles, batchNote, listFresh, overflowKeys, staleCached, swipeDir, favFilter, favChips, FAV, deleteSummary, restoreSummary, knownDigests, hex10, shouldRetry, fileKey, pendingNote, PHOTO_API } from './photoscore.js?v=20261217g26';
+import { importRetry, retryUrl, loadFailHtml } from './modload.js?v=20261217g26';
 
 const root = document.getElementById('pgallery');
 const box = document.getElementById('pupload');
@@ -384,25 +384,40 @@ function renderGallery(data, my) {
   } else cells.forEach(load);
 }
 
-// 선택한 사진 지우기: 서버가 자기 사진만 휴지통 폴더로 옮긴다. 끝나면 폰 캐시에서도 빼고 목록을 다시 받는다.
-async function deletePhotos(paths, bar) {
-  if (!paths.length || !confirm(`선택한 사진 ${paths.length}장을 지울까요?\n가족 사진에서 빠지고 휴지통으로 갑니다. 휴지통에서 되살릴 수 있습니다.`)) return;
-  const msg = bar.querySelector('.pselmsg');
-  bar.querySelectorAll('button').forEach(b => b.disabled = true);
-  msg.textContent = `${paths.length}장 지우는 중…`;
-  let r;
-  try {
-    r = await (await authFetch(`${PHOTO_API}/delete`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paths }) })).json();
-  } catch (e) {
-    msg.textContent = e.message;
-    bar.querySelectorAll('button').forEach(b => b.disabled = false);
-    return;
-  }
+// 사진 지우기(가족 누구나): 서버가 휴지통 폴더로 옮긴다. 끝나면 폰 캐시에서도 빼고 목록을 다시 받는다. 실패는 throw.
+async function removePhotos(paths) {
+  const r = await (await authFetch(`${PHOTO_API}/delete`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paths }) })).json();
   if (hasCache()) {
     try { const c = await caches.open(CACHE); for (const p of r.deleted || []) { await c.delete(fileUrl('thumb', p)); await c.delete(fileUrl('photo', p)); } } catch { /* 무시 */ }
   }
   await loadGallery(true);
   if (statusEl) statusEl.textContent = deleteSummary(r);
+  return r;
+}
+const delAsk = n => `${n === 1 ? '이 사진을' : `선택한 사진 ${n}장을`} 지울까요?\n가족 사진에서 빠지고 휴지통으로 갑니다. 휴지통에서 되살릴 수 있습니다.`;
+async function deletePhotos(paths, bar) {
+  if (!paths.length || !confirm(delAsk(paths.length))) return;
+  const msg = bar.querySelector('.pselmsg');
+  bar.querySelectorAll('button').forEach(b => b.disabled = true);
+  msg.textContent = `${paths.length}장 지우는 중…`;
+  try { await removePhotos(paths); } catch (e) {
+    msg.textContent = e.message;
+    bar.querySelectorAll('button').forEach(b => b.disabled = false);
+  }
+}
+// 미리보기에서 지금 보는 한 장 지우기: 지워지면 다음 사진(마지막이었으면 이전), 남은 게 없으면 닫는다
+async function deleteCurrent(btn) {
+  const p = vPaths[vIdx]?.path;
+  if (!p || !confirm(delAsk(1))) return;
+  const st = viewer.querySelector('.pvst');
+  btn.disabled = true; st.textContent = '지우는 중…';
+  let r;
+  try { r = await removePhotos([p]); } catch (e) { st.textContent = e.message; btn.disabled = false; return; }
+  btn.disabled = false;
+  if (!(r.deleted || []).includes(p)) { st.textContent = deleteSummary(r); return; }
+  vPaths.splice(vIdx, 1);
+  if (!vPaths.length) return viewer.close();
+  showAt(Math.min(vIdx, vPaths.length - 1));
 }
 
 // 휴지통: 가족 누구나 지운 사진을 보고 되살린다(서버 trash/ 폴더, 올린 사람·지운 사람·지운 시각 표시)
@@ -480,10 +495,11 @@ const vFree = () => { vUrls.forEach(u => URL.revokeObjectURL(u)); vUrls = []; };
 async function openPhoto(paths, idx) {
   if (!viewer) {
     viewer = document.createElement('dialog'); viewer.className = 'pview';
-    viewer.innerHTML = '<div class="pvbar"><button type="button" class="pbtn pclose">닫기</button><span class="pvby"></span><span class="pvno" aria-live="polite"></span><button type="button" class="pbtn pvfav" data-kind="star" aria-pressed="false">☆ 별</button><button type="button" class="pbtn pvfav" data-kind="heart" aria-pressed="false">♡ 하트</button></div><p class="pvst"></p><div class="pvstage"><button type="button" class="pvnav" data-d="-1" aria-label="이전 사진">‹</button><img alt="사진"><button type="button" class="pvnav" data-d="1" aria-label="다음 사진">›</button></div>';
+    viewer.innerHTML = '<div class="pvbar"><button type="button" class="pbtn pclose">닫기</button><span class="pvby"></span><span class="pvno" aria-live="polite"></span><button type="button" class="pbtn pvfav" data-kind="star" aria-pressed="false">☆ 별</button><button type="button" class="pbtn pvfav" data-kind="heart" aria-pressed="false">♡ 하트</button><button type="button" class="pbtn pvdel">지우기</button></div><p class="pvst"></p><div class="pvstage"><button type="button" class="pvnav" data-d="-1" aria-label="이전 사진">‹</button><img alt="사진"><button type="button" class="pvnav" data-d="1" aria-label="다음 사진">›</button></div>';
     viewer.querySelector('.pclose').onclick = () => viewer.close();
     viewer.querySelectorAll('.pvfav').forEach(b => b.onclick = async () => { const v = vPaths[vIdx], k = b.dataset.kind, on = !v[k]; if (await toggleFav(v.path, k, on)) { v[k] = on; showFav(); } });
     viewer.querySelectorAll('.pvnav').forEach(b => b.onclick = () => showAt(vIdx + Number(b.dataset.d)));
+    viewer.querySelector('.pvdel').onclick = e => deleteCurrent(e.currentTarget);
     viewer.addEventListener('close', () => { vTok++; vFree(); viewer.querySelector('img').removeAttribute('src'); });
     viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); });
     viewer.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') showAt(vIdx - 1); else if (e.key === 'ArrowRight') showAt(vIdx + 1); });
@@ -528,7 +544,7 @@ async function showAt(i) {
 async function init() {
   if (!root) return;
   if (SUPABASE_URL.includes('YOUR-PROJECT')) return showGate('login-required');
-  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g25', i)));
+  api = api || await importRetry(i => import(retryUrl('./api.js?v=20261217g26', i)));
   let access;
   try { access = await api.currentAccess(); } catch { access = { state: 'checking' }; }
   if (access.state !== 'allowed') { seq++; shownFor = null; return showGate(access.state); }

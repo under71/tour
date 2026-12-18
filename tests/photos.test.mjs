@@ -80,7 +80,7 @@ test('spain/index.html: 가족 사진 섹션·빠른 메뉴·스크립트', () =
   const sec = h.slice(h.indexOf('<section id="photos">'), h.indexOf('</section>', h.indexOf('<section id="photos">')));
   assert.ok(sec.includes('<h2>가족 사진</h2>') && sec.includes('id="pupload" hidden') && sec.includes('id="pgallery"'));
   assert.ok(sec.includes('로그인'));
-  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g25"></script>'));
+  assert.ok(h.includes('<script type="module" src="../journal/photos.js?v=20261217g26"></script>'));
   assert.ok(h.indexOf('<section id="photos">') > h.indexOf('<section id="journal">') && h.indexOf('<section id="photos">') < h.indexOf('<section id="lastday">'));
   assert.ok(h.includes('<a href="#journal">여행일기</a><a href="#photos">가족 사진</a>'));
   // 상단 빠른 진입: 일기 쓰기(중복) 대신 가족 사진
@@ -325,11 +325,18 @@ test('올린 사람 표시·선택 삭제: 가족 누구의 사진이든 고르�
   assert.match(js, /p\.by \|\| '알 수 없음'/);
   assert.doesNotMatch(js, /dataset\.mine/);                         // 남의 사진도 선택된다
   assert.match(js, /휴지통에서 되살릴 수 있습니다/);
-  const del = js.slice(js.indexOf('async function deletePhotos'), js.indexOf('let viewer'));
+  const del = js.slice(js.indexOf('async function removePhotos'), js.indexOf('let viewer'));
   assert.match(del, /confirm\(/);
   assert.match(del, /authFetch\(`\$\{PHOTO_API\}\/delete`, \{ method: 'POST', headers: \{ 'Content-Type': 'application\/json' \}/);
   assert.match(del, /c\.delete\(fileUrl\('thumb', p\)\); await c\.delete\(fileUrl\('photo', p\)\)/);
   assert.match(del, /loadGallery\(true\)/);
+  // 미리보기에서 바로 지우기: 같은 흐름(확인창→removePhotos), 지워지면 다음 장, 다 지우면 닫기
+  assert.match(js, /class="pbtn pvdel">지우기</);
+  const cur = js.slice(js.indexOf('async function deleteCurrent'), js.indexOf('// 휴지통: 가족 누구나'));
+  assert.match(cur, /confirm\(delAsk\(1\)\)/);
+  assert.match(cur, /removePhotos\(\[p\]\)/);
+  assert.match(cur, /vPaths\.splice\(vIdx, 1\)/);
+  assert.match(cur, /if \(!vPaths\.length\) return viewer\.close\(\)/);
   assert.doesNotMatch(js, EMAIL_RE);
   assert.match(js, /LIST_KEY = 'tp_list2'/); // 이전 형식(올린 사람 없음) 저장 목록은 버린다
   const html = read('spain/index.html');
