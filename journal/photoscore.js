@@ -168,16 +168,21 @@ export function restoreSummary(r) {
   return `${d}장 되살렸습니다.` + (ex ? ` ${ex}장은 같은 사진이 이미 있어 그대로 두었습니다.` : '') + (f ? ` ${f}장은 되살리지 못했습니다.` : '');
 }
 
-// 즐겨찾기 보기: 'all' 전체, 'me' 내 즐겨찾기, 그 밖엔 가족 이름(그 사람이 즐겨찾기한 사진)
+// 즐겨찾기는 별(star)·하트(heart) 두 가지, 사람마다 따로. 보기 'all' 또는 '<종류>:<me|가족 이름>'
+export const FAV = { star: { on: '★', off: '☆', name: '별' }, heart: { on: '♥', off: '♡', name: '하트' } };
 export function favFilter(groups, view) {
   if (view === 'all') return groups;
-  const keep = p => view === 'me' ? !!p.fav : (p.favBy || []).includes(view);
+  const [kind, who] = view.split(/:(.*)/);
+  const keep = p => who === 'me' ? !!p[kind] : (p[kind + 'By'] || []).includes(who);
   return groups.map(g => { const photos = g.photos.filter(keep); return { ...g, photos, count: photos.length }; }).filter(g => g.count);
 }
 export function favChips(groups) {
-  const ps = groups.flatMap(g => g.photos), by = new Map();
-  for (const p of ps) for (const n of p.favBy || []) by.set(n, (by.get(n) || 0) + 1);
-  const me = ps.filter(p => p.fav).length;
-  if (!me && !by.size) return [];
-  return [{ view: 'all', label: `전체 ${ps.length}` }, ...(me ? [{ view: 'me', label: `★ 내 즐겨찾기 ${me}` }] : []), ...[...by].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([n, k]) => ({ view: n, label: `★ ${n} ${k}` }))];
+  const ps = groups.flatMap(g => g.photos), out = [];
+  for (const kind of Object.keys(FAV)) {
+    const by = new Map(), me = ps.filter(p => p[kind]).length, s = FAV[kind].on;
+    for (const p of ps) for (const n of p[kind + 'By'] || []) by.set(n, (by.get(n) || 0) + 1);
+    if (me) out.push({ view: `${kind}:me`, label: `${s} 내 ${FAV[kind].name} ${me}` }); // 0장 보기는 빈 화면이라 만들지 않는다
+    for (const [n, k] of [...by].sort((a, b) => a[0].localeCompare(b[0], 'ko'))) out.push({ view: `${kind}:${n}`, label: `${s} ${n} ${k}` });
+  }
+  return out.length ? [{ view: 'all', label: `전체 ${ps.length}` }, ...out] : [];
 }

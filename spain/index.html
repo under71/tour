@@ -451,11 +451,12 @@ svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius
 #photos .pcell .pby{position:absolute;left:4px;top:4px;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 11px var(--font);color:#fff;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:99px}
 #pgallery.selecting .pcell{cursor:pointer}
 #photos .pitem{position:relative}#photos .pitem .pcell{width:100%;display:block}
-#photos .pfav{position:absolute;right:2px;bottom:2px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font:900 20px/1 var(--font);cursor:pointer}#photos .pfav[aria-pressed="true"]{color:#ffd43b}
+#photos .pfav{position:absolute;right:2px;bottom:2px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font:900 20px/1 var(--font);cursor:pointer}#photos .pfav[data-kind="star"][aria-pressed="true"]{color:#ffd43b}
 #pgallery.selecting .pfav{display:none}
 #photos .pfavbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}#photos .pchip{min-height:40px;padding:0 14px;border:1px solid var(--line,#ccd);border-radius:999px;background:var(--surface);color:var(--ink);font:700 14px var(--font);cursor:pointer}#photos .pchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
 #photos .pfavzip{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px}
-.pview .pvfav[aria-pressed="true"]{color:#b8860b}
+.pview .pvfav[data-kind="star"][aria-pressed="true"]{color:#b8860b}.pview .pvfav[data-kind="heart"][aria-pressed="true"]{color:#d6336c}
+#photos .pfav[data-kind="heart"]{bottom:auto;top:2px}#photos .pfav[data-kind="heart"][aria-pressed="true"]{color:#ff6b8b}
 .ptrash .ptlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px;max-height:70vh;overflow:auto}.ptrash li{display:flex;gap:12px;align-items:center}.ptrash li img,.ptrash li .pph{width:84px;height:84px;max-width:none;margin:0;flex:none;border-radius:10px;object-fit:cover;background:var(--accent-soft)}.ptrash li p{margin:0 0 4px}.ptrash .pvbar b{font-size:18px}
 #pgallery .pcell.sel{outline:4px solid var(--accent);outline-offset:-4px}
 #pgallery .pcell.sel::after{content:"✓";position:absolute;right:4px;top:4px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:var(--bg);font:900 14px var(--font)}

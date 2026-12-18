@@ -385,7 +385,7 @@ test('사진 크게 보기: 좌우 스와이프 방향 판정', async () => {
 
 test('사진 크게 보기: 갤러리 순서로 열고 이전·다음 버튼·키·스와이프, 늦게 온 원본은 버림', () => {
   const p = readFileSync(new URL('../journal/photos.js', import.meta.url), 'utf8');
-  assert.ok(p.includes("openPhoto(cells.map(x => ({ path: x.dataset.path, by: x.querySelector('.pby')?.textContent || '', fav: x.nextElementSibling?.getAttribute('aria-pressed') === 'true' })), cells.indexOf(c))"));
+  assert.ok(p.includes("openPhoto(cells.map(x => ({ path: x.dataset.path, by: x.querySelector('.pby')?.textContent || '', star: x.parentElement.querySelector('.pfav[data-kind=\"star\"]')?.getAttribute('aria-pressed') === 'true', heart: x.parentElement.querySelector('.pfav[data-kind=\"heart\"]')?.getAttribute('aria-pressed') === 'true' })), cells.indexOf(c))"));
   const v = p.slice(p.indexOf('async function openPhoto'), p.indexOf('async function init()'));
   assert.ok(v.includes('올린 사람 ${vPaths[i].by}') && v.includes('<span class="pvby">'), '크게 보기에도 올린 사람');
   assert.ok(v.includes('aria-label="이전 사진"') && v.includes('aria-label="다음 사진"'));
@@ -408,23 +408,27 @@ test('휴지통: 목록(올린 사람·지운 사람)·썸네일·되살리기 �
   assert.ok((js.match(/data-trash/g) || []).length >= 3, '갤러리 바와 빈 갤러리 모두 휴지통 버튼');
 });
 
-test('즐겨찾기: 보기 필터·가족별 칩, 별은 실패하면 되돌리고, zip은 1회용 주소로 브라우저가 직접 받기', async () => {
+test('즐겨찾기: 별·하트 따로 보기 필터·가족별 칩, 표시는 실패하면 되돌리고, zip은 1회용 주소로 브라우저가 직접 받기', async () => {
   const { favFilter, favChips } = await import('../journal/photoscore.js');
-  const g = [{ key: 'd1', count: 3, photos: [{ path: 'd1/a', fav: true, favBy: ['아빠', '엄마'] }, { path: 'd1/b', fav: false, favBy: ['엄마'] }, { path: 'd1/c', fav: false, favBy: [] }] },
-    { key: 'd2', count: 1, photos: [{ path: 'd2/d', fav: false, favBy: [] }] }];
+  const g = [{ key: 'd1', count: 3, photos: [{ path: 'd1/a', star: true, starBy: ['아빠', '엄마'], heart: false, heartBy: [] }, { path: 'd1/b', star: false, starBy: ['엄마'], heart: true, heartBy: ['아빠'] }, { path: 'd1/c', starBy: [], heartBy: [] }] },
+    { key: 'd2', count: 1, photos: [{ path: 'd2/d', starBy: [], heartBy: ['엄마'] }] }];
   assert.equal(favFilter(g, 'all'), g);
-  assert.deepEqual(favFilter(g, 'me').map(x => [x.key, x.count]), [['d1', 1]]);
-  assert.deepEqual(favFilter(g, '엄마').flatMap(x => x.photos.map(p => p.path)), ['d1/a', 'd1/b']);
-  assert.deepEqual(favChips(g).map(c => c.label), ['전체 4', '★ 내 즐겨찾기 1', '★ 아빠 1', '★ 엄마 2']);
-  assert.deepEqual(favChips([{ photos: [{ fav: false, favBy: [] }] }]), [], '즐겨찾기가 하나도 없으면 칩 없음');
-  assert.deepEqual(favChips([{ photos: [{ fav: false, favBy: ['엄마'] }] }]).map(c => c.view), ['all', '엄마'], '내 즐겨찾기 0이면 그 칩 없음');
+  assert.deepEqual(favFilter(g, 'star:me').map(x => [x.key, x.count]), [['d1', 1]]);
+  assert.deepEqual(favFilter(g, 'heart:me').flatMap(x => x.photos.map(p => p.path)), ['d1/b']);
+  assert.deepEqual(favFilter(g, 'star:엄마').flatMap(x => x.photos.map(p => p.path)), ['d1/a', 'd1/b']);
+  assert.deepEqual(favFilter(g, 'heart:엄마').flatMap(x => x.photos.map(p => p.path)), ['d2/d']);
+  assert.deepEqual(favChips(g).map(c => c.label), ['전체 4', '★ 내 별 1', '★ 아빠 1', '★ 엄마 2', '♥ 내 하트 1', '♥ 아빠 1', '♥ 엄마 1']);
+  assert.deepEqual(favChips([{ photos: [{ starBy: [], heartBy: [] }] }]), [], '즐겨찾기가 하나도 없으면 칩 없음');
+  assert.deepEqual(favChips([{ photos: [{ star: false, starBy: ['엄마'], heartBy: [] }] }]).map(c => c.view), ['all', 'star:엄마'], '내 별 0이면 그 칩 없음');
   const js = readFileSync(new URL('../journal/photos.js', import.meta.url), 'utf8');
   const tf = js.slice(js.indexOf('async function toggleFav'), js.indexOf('function showFav'));
   assert.ok(tf.indexOf('set(on)') < tf.indexOf('/fav') && tf.includes('set(!on)'), '먼저 바꾸고 실패하면 되돌림');
+  assert.ok(tf.includes('JSON.stringify({ path, kind, on })'));
   const dz = js.slice(js.indexOf('async function downloadZip'), js.indexOf('let viewer'));
   assert.ok(dz.includes('/zipticket') && dz.includes('a.href = PHOTO_API + t.url') && !dz.includes('.blob()'), '큰 zip을 메모리에 올리지 않음');
   assert.ok(dz.includes('e.status === 413') && dz.includes('paths.length > 300'));
-  assert.ok(js.includes('class="pfav"') && js.includes('aria-label="내 즐겨찾기"') && js.includes('class="pbtn pvfav"'));
+  assert.ok(js.includes('class="pfav" data-kind=') && js.includes('aria-label="내 ${f.name}"'));
+  assert.ok(js.includes('data-kind="star" aria-pressed="false">☆ 별') && js.includes('data-kind="heart" aria-pressed="false">♡ 하트'));
   const html = readFileSync(new URL('../spain/index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('#pgallery.selecting .pfav{display:none}'));
   const rg = js.slice(js.indexOf('function renderGallery'), js.indexOf('root.innerHTML', js.indexOf('function renderGallery')));
