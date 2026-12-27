@@ -25,10 +25,12 @@ button,select,textarea{font:inherit}
 .tabs .btn{flex:auto;padding:0 8px;text-decoration:none}
 .lt{margin:0;font-size:20px}
 .posts{margin:16px 0;padding:0;list-style:none}
+.posts .day h2{margin:28px 0 8px;font-size:18px;color:var(--accent)}
 .posts a{display:block;padding:12px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
 .posts b,.posts small{display:block}
 .posts small{color:var(--muted);font-size:13px}
 .flag{display:inline-block;padding:2px 12px;border-radius:999px;background:#ffd54a;color:#212121;font-size:14px;font-weight:700}
+figure video{display:block;max-width:100%;max-height:75vh;margin:0 auto;background:#000}
 figure>.flag{display:block;width:fit-content;margin:0 auto 6px}
 .near{display:grid;gap:8px;margin-top:32px}
 .post .near a{display:block;padding:12px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}
@@ -75,7 +77,7 @@ dialog .btn{display:flex;margin:12px auto}
 </main>
 <dialog id="viewer" aria-label="사진 크게 보기"><img alt=""><button class="btn ghost" type="button">닫기</button></dialog>
 <script type="module">
-import('../../journal/review.js?v=20261217g33&r=2').catch(() => {
+import('../../journal/review.js?v=20261217g33&r=3').catch(() => {
   document.getElementById('gateMsg').textContent = '화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.';
 });
 </script>

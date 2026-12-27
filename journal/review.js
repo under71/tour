@@ -9,7 +9,7 @@ const app = $('app'), viewer = $('viewer');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = iso => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
 const PATH = '/spain/review/';
-let post = null, seq = 0, thumbs = new Map();
+let post = null, seq = 0, thumbs = new Map(), clips = [];
 
 async function call(route, { query, json, file } = {}) {
   const token = await api.accessToken(), q = new URLSearchParams(query);
@@ -29,7 +29,7 @@ const getJson = async (route, o) => (await call(route, o)).json();
 function gate(msg, login) {
   seq++; post = null; app.hidden = true; app.innerHTML = '';
   if (viewer.open) viewer.close();
-  thumbs.forEach(u => u.then(URL.revokeObjectURL, () => {})); thumbs = new Map();
+  thumbs.forEach(u => u.then(URL.revokeObjectURL, () => {})); thumbs = new Map(); dropClips();
   $('gate').hidden = false; $('gateMsg').textContent = msg; $('login').hidden = !login; $('login').disabled = false;
 }
 $('login').onclick = async () => {
@@ -48,11 +48,12 @@ async function start() {
 // ── 글 목록 ── 주소에 글 이름(#slug)이 없으면 목록, 있으면 그 글
 const whoBar = me => `<div class="who"><span>${esc(me)}(으)로 로그인함</span><button type="button" class="link" id="out">로그아웃</button></div>`;
 const LIST = '#list';
+const dayOf = p => p?.title.match(/^\[(.+?)\]/)?.[1]; // 제목 앞의 [2일차], [총정리]
 function openList(me, posts) {
   post = null;
   $('gate').hidden = true; app.hidden = false;
   app.innerHTML = `<div class="top">${whoBar(me)}</div><h1 class="lt">글 목록</h1><p>여행 순서대로 ${posts.length}편입니다. 글을 누르면 읽고 의견을 남길 수 있습니다.</p>
-<ol class="posts">${posts.map(p => `<li><a href="#${esc(p.slug)}"><b>${esc(p.title)}</b><small>${p.published ? '공개된 글' : '비공개 초안'} · 사진 ${p.photos}장 · 의견 ${p.count}개${p.open ? ` (반영 전 ${p.open}개)` : ''}</small>${p.people ? `<span class="flag">다른 사람이 나온 사진 ${p.people}장</span>` : ''}</a></li>`).join('')}</ol>`;
+<ol class="posts">${posts.map((p, i) => `${dayOf(p) && dayOf(p) !== dayOf(posts[i - 1]) ? `<li class="day"><h2>${esc(dayOf(p))}</h2></li>` : ''}<li><a href="#${esc(p.slug)}"><b>${esc(p.title)}</b><small>${p.published ? '공개된 글' : '비공개 초안'} · 사진 ${p.photos}장${p.videos ? ` · 동영상 ${p.videos}개` : ''} · 의견 ${p.count}개${p.open ? ` (반영 전 ${p.open}개)` : ''}</small>${p.people ? `<span class="flag">다른 사람이 나온 사진 ${p.people}장</span>` : ''}</a></li>`).join('')}</ol>`;
   $('out').onclick = () => api.signOut();
 }
 
@@ -65,7 +66,7 @@ async function open(slug) {
   if (!cur) return openList(me, posts);
   const data = await getJson('post', { query: { post: cur.slug } });
   if (my !== seq) return;
-  post = data;
+  post = data; dropClips();
   $('gate').hidden = true; app.hidden = false;
   const near = (p, label) => p ? `<a href="#${esc(p.slug)}"><small>${label}</small>${esc(p.title)}</a>` : '';
   app.innerHTML = `<div class="top">${whoBar(me)}</div>
@@ -79,6 +80,7 @@ async function open(slug) {
     if (t.people) el.previousElementSibling.insertAdjacentHTML('afterbegin', '<span class="flag">다른 사람이 나온 사진</span>');
     el.className = 'rc'; el.innerHTML = '<div class="list"></div>'; el.append(form(t));
   });
+  app.querySelectorAll('figure[data-video]').forEach(clip);
   showLists();
   $('out').onclick = () => api.signOut();
   const tab = all => {
@@ -114,7 +116,8 @@ function showAll() {
   for (const t of [...post.targets, ...lost]) {
     const cs = byTarget(t.key); if (!cs.length) continue;
     const g = document.createElement('div'), i = post.targets.indexOf(t); g.className = 'g';
-    const src = t.kind === 'photo' && $('article').querySelector(`[data-target="${i}"]`)?.previousElementSibling?.querySelector('img')?.src;
+    const fig = i >= 0 && $('article').querySelector(`[data-target="${i}"]`)?.previousElementSibling;
+    const src = t.kind === 'photo' ? fig?.querySelector('img')?.src : t.kind === 'video' && fig?.querySelector('video')?.poster;
     g.innerHTML = `<h2>${src ? `<img alt="" src="${esc(src)}">` : ''}${esc(t.label)}</h2>`;
     g.append(...cs.map(c => card(c, true))); $('all').append(g);
   }
@@ -224,6 +227,21 @@ function thumb(name, url) {
     viewer.addEventListener('close', () => URL.revokeObjectURL(u), { once: true });
   };
   return s;
+}
+// ── 글에 넣은 동영상 ── 블로그용 태그 대신, 가까이 내려왔을 때 서버에서 받아 보여 준다
+const watch = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { watch.unobserve(e.target); e.target.load1(); } }), { rootMargin: '600px' });
+function dropClips() { watch.disconnect(); clips.forEach(URL.revokeObjectURL); clips = []; }
+function clip(fig) {
+  const v = Object.assign(document.createElement('video'), { controls: true, playsInline: true, muted: true, preload: 'metadata' }), name = fig.dataset.video, my = seq;
+  const msg = Object.assign(document.createElement('p'), { className: 'msg err' }); msg.setAttribute('role', 'alert');
+  v.setAttribute('aria-label', fig.querySelector('figcaption')?.textContent || '동영상');
+  fig.querySelector('object')?.replaceWith(v, msg);
+  const get = async n => { const u = await blobUrl('clip', n); if (my !== seq) { URL.revokeObjectURL(u); throw new Error('다른 글로 옮김'); } clips.push(u); return u; };
+  fig.load1 = async () => {
+    try { v.poster = await get(name.replace('.mp4', '.jpg')); v.src = await get(name); }
+    catch { msg.textContent = '동영상을 불러오지 못했습니다. 새로고침해 주세요.'; }
+  };
+  watch.observe(fig);
 }
 viewer.querySelector('button').onclick = () => viewer.close();
 viewer.onclick = e => { if (e.target === viewer) viewer.close(); };
