@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>가족 의견</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* 글 부분(.post)은 공개된 블로그 글과 같은 글꼴·크기·색 */
+:root{--accent:#a8233a;--soft:#f6e3e6;--fir:#1d5c49;--ink:#212121;--muted:#666;--line:#ddd}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#eee;color:var(--ink);font:15px/24px Roboto,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:728px;min-height:100vh;margin:0 auto;padding:16px 16px 80px;background:#fff}
+button,select,textarea{font:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--soft);color:var(--accent)}
+.btn:disabled{opacity:.55}
+.link{min-height:44px;padding:0 8px;border:0;background:none;color:var(--accent);font-weight:700;cursor:pointer}
+:is(button,select,textarea,input,a):focus-visible,.pick:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.top{display:grid;gap:8px;margin-bottom:20px}
+.top select{width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:16px}
+.who{display:flex;align-items:center;justify-content:space-between;color:var(--muted)}
+.tabs{position:sticky;top:0;z-index:2;display:flex;gap:8px;margin:0 -16px;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.tabs .btn{flex:1}
+.post{color:#757575}
+.post h1{margin:0 0 8px;color:#212121;font-size:20px;line-height:1.2}
+.post .date{margin:0 0 22px}
+.post h2{margin:18.7px 0;font-size:22.5px;line-height:1.2}
+.post h3{margin:16px 0;font-size:16px}
+.post p{margin:15px 0}
+.post a{color:#2196f3;text-decoration:none}
+.post th{font-weight:700}
+.post .end h2{color:var(--ink)}
+.rc{margin:10px 0 18px;color:var(--ink);text-align:left}
+.rc textarea{display:block;width:100%;min-height:44px;padding:9px 12px;border:1px solid #bbb;border-radius:12px;background:#fff;color:var(--ink);font-size:16px;resize:vertical}
+.rc textarea::placeholder{color:var(--muted)}
+.rc form.open textarea{min-height:96px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.pick{position:relative;overflow:hidden}
+.pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.msg{margin:6px 0 0;font-weight:700}.msg:empty{display:none}.msg.err{color:var(--accent)}
+.c{margin:0 0 8px;padding:10px 12px;border-radius:12px;background:#f5f5f5;overflow-wrap:anywhere}
+.c.done{background:#e8f3ee}
+.c p{margin:4px 0;white-space:pre-wrap}
+.c small{color:var(--muted);font-size:13px}
+.c .ok{color:var(--fir);font-weight:700;font-size:13px}
+.ph{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ph:empty{display:none}
+.ph span{position:relative}
+.ph button.im{display:block;width:92px;height:92px;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--line);cursor:pointer}
+.ph img{display:block;width:100%;height:100%;object-fit:cover}
+.ph .x{position:absolute;right:-6px;top:-6px;width:32px;height:32px;border:2px solid #fff;border-radius:50%;background:var(--ink);color:#fff;line-height:1;cursor:pointer}
+.g{margin:0 0 24px}.g h2{margin:0 0 8px;font-size:16px}
+.g h2 img{display:block;width:120px;height:90px;object-fit:cover;border-radius:8px;margin-bottom:6px}
+dialog{max-width:100vw;max-height:100vh;margin:auto;padding:0;border:0;background:none}
+dialog::backdrop{background:rgba(0,0,0,.88)}
+dialog img{display:block;max-width:96vw;max-height:82vh;margin:auto}
+dialog .btn{display:flex;margin:12px auto}
+</style>
+</head>
+<body>
+<main>
+ <div id="gate"><h1>가족 의견</h1><p id="gateMsg" role="status">로그인 상태를 확인하고 있습니다.</p><button class="btn" id="login" type="button" hidden>구글 계정으로 로그인</button></div>
+ <div id="app" hidden></div>
+</main>
+<dialog id="viewer" aria-label="사진 크게 보기"><img alt=""><button class="btn ghost" type="button">닫기</button></dialog>
+<script type="module">
+import('../../journal/review.js?v=20261217g33').catch(() => {
+  document.getElementById('gateMsg').textContent = '화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.';
+});
+</script>
+</body>
+</html>
