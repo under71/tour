@@ -45,32 +45,42 @@ async function start() {
   try { await open(location.hash.slice(1)); } catch (e) { gate(e.message, e.status === 401 || e.status === 403); }
 }
 
+// ── 글 목록 ── 주소에 글 이름(#slug)이 없으면 목록, 있으면 그 글
+const whoBar = me => `<div class="who"><span>${esc(me)}(으)로 로그인함</span><button type="button" class="link" id="out">로그아웃</button></div>`;
+const LIST = '#list';
+function openList(me, posts) {
+  post = null;
+  $('gate').hidden = true; app.hidden = false;
+  app.innerHTML = `<div class="top">${whoBar(me)}</div><h1 class="lt">글 목록</h1><p>여행 순서대로 ${posts.length}편입니다. 글을 누르면 읽고 의견을 남길 수 있습니다.</p>
+<ol class="posts">${posts.map(p => `<li><a href="#${esc(p.slug)}"><b>${esc(p.title)}</b><small>${p.published ? '공개된 글' : '비공개 초안'} · 사진 ${p.photos}장 · 의견 ${p.count}개${p.open ? ` (반영 전 ${p.open}개)` : ''}</small>${p.people ? `<span class="flag">다른 사람이 나온 사진 ${p.people}장</span>` : ''}</a></li>`).join('')}</ol>`;
+  $('out').onclick = () => api.signOut();
+}
+
 // ── 글 화면 ──
 async function open(slug) {
   const my = ++seq, { me, posts } = await getJson('posts');
-  const cur = posts.find(p => p.slug === slug) || posts[0];
-  if (!cur) throw new Error('아직 올라온 글이 없습니다.');
+  if (!posts.length) throw new Error('아직 올라온 글이 없습니다.');
+  const at = posts.findIndex(p => p.slug === slug), cur = posts[at];
+  if (my !== seq) return;
+  if (!cur) return openList(me, posts);
   const data = await getJson('post', { query: { post: cur.slug } });
   if (my !== seq) return;
   post = data;
   $('gate').hidden = true; app.hidden = false;
-  app.innerHTML = `<div class="top"><div class="who"><span>${esc(me)}(으)로 로그인함</span><button type="button" class="link" id="out">로그아웃</button></div>
-<label>글 고르기<select id="posts">${posts.map(p => `<option value="${esc(p.slug)}"${p === cur ? ' selected' : ''}>${esc(p.title)} (의견 ${p.count}, 반영 전 ${p.open})</option>`).join('')}</select></label></div>
-<div class="tabs"><button type="button" class="btn" id="tPost" aria-pressed="true">글 보기</button><button type="button" class="btn ghost" id="tAll" aria-pressed="false">의견 모아 보기</button></div>
+  const near = (p, label) => p ? `<a href="#${esc(p.slug)}"><small>${label}</small>${esc(p.title)}</a>` : '';
+  app.innerHTML = `<div class="top">${whoBar(me)}</div>
+<div class="tabs"><a class="btn ghost" href="${LIST}">글 목록</a><button type="button" class="btn" id="tPost" aria-pressed="true">글 보기</button><button type="button" class="btn ghost" id="tAll" aria-pressed="false">의견 모아 보기</button></div>
 <article class="post" id="article"><h1>${esc(post.title)}</h1><p class="date">${esc(post.date)}</p>${post.html}
-<section class="end">${post.targets.map((t, i) => t.kind === 'section' ? `<h2>${esc(t.label)}</h2><div data-target="${i}"></div>` : '').join('')}</section></article>
+<section class="end">${post.targets.map((t, i) => t.kind === 'section' ? `<h2>${esc(t.label)}</h2><div data-target="${i}"></div>` : '').join('')}</section>
+<nav class="near" aria-label="앞뒤 글">${near(posts[at - 1], '이전 글')}${near(posts[at + 1], '다음 글')}</nav></article>
 <section id="all" hidden></section>`;
   app.querySelectorAll('[data-target]').forEach(el => {
     const t = post.targets[el.dataset.target];
+    if (t.people) el.previousElementSibling.insertAdjacentHTML('afterbegin', '<span class="flag">다른 사람이 나온 사진</span>');
     el.className = 'rc'; el.innerHTML = '<div class="list"></div>'; el.append(form(t));
   });
   showLists();
   $('out').onclick = () => api.signOut();
-  $('posts').onchange = async e => {
-    if (dirty() && !confirm('저장하지 않은 의견이 있습니다. 다른 글로 갈까요?')) { e.target.value = post.slug; return; }
-    history.replaceState(null, '', '#' + e.target.value);
-    try { await open(e.target.value); scrollTo(0, 0); } catch (x) { gate(x.message, x.status === 401 || x.status === 403); }
-  };
   const tab = all => {
     $('all').hidden = !all; $('article').hidden = all;
     for (const [id, on] of [['tAll', all], ['tPost', !all]]) { $(id).setAttribute('aria-pressed', on); $(id).classList.toggle('ghost', !on); }
@@ -79,6 +89,12 @@ async function open(slug) {
   $('tPost').onclick = () => tab(false); $('tAll').onclick = () => tab(true);
 }
 const dirty = () => [...app.querySelectorAll('form')].some(f => f.changed?.());
+// 목록·앞뒤 글 링크와 뒤로 가기는 모두 주소의 # 으로 움직인다
+addEventListener('hashchange', async () => {
+  if (app.hidden) return;
+  if (dirty() && !confirm('저장하지 않은 의견이 있습니다. 다른 화면으로 갈까요?')) return history.replaceState(null, '', '#' + post.slug);
+  try { await open(location.hash.slice(1)); scrollTo(0, 0); } catch (x) { gate(x.message, x.status === 401 || x.status === 403); }
+});
 addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
 
 const byTarget = key => post.comments.filter(c => c.target === key);

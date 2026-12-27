@@ -20,10 +20,19 @@ button,select,textarea{font:inherit}
 .link{min-height:44px;padding:0 8px;border:0;background:none;color:var(--accent);font-weight:700;cursor:pointer}
 :is(button,select,textarea,input,a):focus-visible,.pick:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 .top{display:grid;gap:8px;margin-bottom:20px}
-.top select{width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:16px}
 .who{display:flex;align-items:center;justify-content:space-between;color:var(--muted)}
 .tabs{position:sticky;top:0;z-index:2;display:flex;gap:8px;margin:0 -16px;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line)}
-.tabs .btn{flex:1}
+.tabs .btn{flex:auto;padding:0 8px;text-decoration:none}
+.lt{margin:0;font-size:20px}
+.posts{margin:16px 0;padding:0;list-style:none}
+.posts a{display:block;padding:12px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.posts b,.posts small{display:block}
+.posts small{color:var(--muted);font-size:13px}
+.flag{display:inline-block;padding:2px 12px;border-radius:999px;background:#ffd54a;color:#212121;font-size:14px;font-weight:700}
+figure>.flag{display:block;width:fit-content;margin:0 auto 6px}
+.near{display:grid;gap:8px;margin-top:32px}
+.post .near a{display:block;padding:12px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}
+.near small{display:block;color:var(--muted)}
 .post{color:#757575}
 .post h1{margin:0 0 8px;color:#212121;font-size:20px;line-height:1.2}
 .post .date{margin:0 0 22px}
